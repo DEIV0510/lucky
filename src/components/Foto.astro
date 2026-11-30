@@ -1,0 +1,39 @@
+---
+// <picture> AVIF + WebP con srcset de las fotos procesadas. Nunca amplía: el ancho
+// mayor del srcset es el original.
+import imagenes from '../data/imagenes.json';
+import { srcset, src, medidas, type TipoFoto } from '../lib/imagenes';
+
+type IdFoto = keyof typeof imagenes.productos;
+interface Props {
+  id: IdFoto;
+  tipo: TipoFoto;
+  alt: string;
+  sizes: string;
+  lazy?: boolean;
+  prioridad?: boolean;
+  /** la pantalla de carga espera a esta foto */
+  carga?: boolean;
+  class?: string;
+  imgClass?: string;
+}
+const { id, tipo, alt, sizes, lazy = true, prioridad = false, carga = false, class: clase, imgClass } = Astro.props;
+const m = medidas(id, tipo);
+---
+
+<picture class={clase} data-foto={id} data-tipo={tipo}>
+  <source type="image/avif" srcset={srcset(id, tipo, 'avif')} sizes={sizes} />
+  <img
+    class={imgClass}
+    src={src(id, tipo)}
+    srcset={srcset(id, tipo, 'webp')}
+    sizes={sizes}
+    width={m.w}
+    height={m.h}
+    alt={alt}
+    loading={lazy ? 'lazy' : 'eager'}
+    decoding={prioridad ? 'sync' : 'async'}
+    fetchpriority={prioridad ? 'high' : undefined}
+    data-carga={carga ? '' : undefined}
+  />
+</picture>

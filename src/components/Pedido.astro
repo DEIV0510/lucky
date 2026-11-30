@@ -1,0 +1,76 @@
+---
+// Carrito («Pedido») en panel lateral. La lista la dibuja src/scripts/pedido-ui.ts
+// con textContent (nunca HTML armado con datos del usuario).
+import Trebol from './Trebol.astro';
+---
+
+<dialog class="pedido" id="pedido" aria-labelledby="pedido-titulo">
+  <div class="pedido__panel">
+    <header class="pedido__cab">
+      <h2 id="pedido-titulo" class="pedido__titulo">Tu pedido <span class="etiqueta" data-pedido-cuenta></span></h2>
+      <button type="button" class="pedido__cerrar" data-cerrar aria-label="Cerrar pedido">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+      </button>
+    </header>
+
+    <div class="pedido__vacio" data-pedido-vacio>
+      <Trebol class="pedido__trebol" />
+      <p>Todavía no hay nada aquí.</p>
+      <a class="btn" href="/#coleccion" data-cerrar-al-ir>Explorar colección</a>
+    </div>
+
+    <ul class="pedido__lista" data-pedido-lista aria-live="polite"></ul>
+
+    <form class="pedido__pie" data-pedido-form novalidate>
+      <div class="pedido__total">
+        <span class="etiqueta">Subtotal</span>
+        <strong class="precio" data-pedido-total>$0</strong>
+      </div>
+      <label class="campo">
+        <span class="etiqueta">Tu nombre</span>
+        <input
+          type="text"
+          name="nombre"
+          autocomplete="name"
+          maxlength="60"
+          required
+          spellcheck="false"
+          placeholder="Nombre y apellido"
+          data-pedido-nombre
+          aria-describedby="pedido-aviso"
+        />
+      </label>
+      <p class="aviso" id="pedido-aviso" data-pedido-aviso role="alert"></p>
+      <button type="submit" class="btn btn--ancho pedido__enviar">
+        <svg class="wa" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.2Z"></path></svg>
+        Continuar a WhatsApp
+      </button>
+      <p class="pedido__nota">Confirmamos disponibilidad de talla y color por WhatsApp antes de cerrar tu compra.</p>
+      <button type="button" class="pedido__vaciar enlace etiqueta" data-pedido-vaciar>Vaciar pedido</button>
+    </form>
+  </div>
+</dialog>
+
+<template id="tpl-item">
+  <li class="item">
+    <a class="item__foto foto" data-i-enlace><img alt="" width="96" height="144" loading="lazy" decoding="async" data-i-img /></a>
+    <div class="item__info">
+      <div class="item__fila">
+        <a class="item__nombre" data-i-enlace data-i-nombre></a>
+        <button type="button" class="item__quitar" data-i-quitar>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          <span class="sr">Quitar</span>
+        </button>
+      </div>
+      <p class="etiqueta item__meta" data-i-meta></p>
+      <div class="item__fila item__fila--abajo">
+        <div class="cantidad cantidad--chica">
+          <button type="button" data-i-menos aria-label="Una unidad menos">−</button>
+          <output data-i-q></output>
+          <button type="button" data-i-mas aria-label="Una unidad más">+</button>
+        </div>
+        <span class="precio item__precio" data-i-precio></span>
+      </div>
+    </div>
+  </li>
+</template>

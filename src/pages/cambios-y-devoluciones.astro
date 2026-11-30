@@ -1,0 +1,18 @@
+---
+// Las condiciones de cambio y devolución las define la tienda: se editan en src/data/politicas.ts.
+import Legal from '../layouts/Legal.astro';
+import { TIENDA } from '../data/tienda';
+import { POLITICAS, SIN_DEFINIR } from '../data/politicas';
+const d = TIENDA.direccion;
+---
+
+<Legal titulo="Cambios y devoluciones" descripcion="Condiciones de cambios y devoluciones de LUCKY STORE, Zarzal.">
+  <h2>Cambios</h2>
+  {POLITICAS.cambios.length ? POLITICAS.cambios.map((p) => <p>{p}</p>) : <p>Las condiciones de cambio de talla o referencia se informan al confirmar tu pedido. {SIN_DEFINIR}</p>}
+
+  <h2>Devoluciones</h2>
+  {POLITICAS.devoluciones.length ? POLITICAS.devoluciones.map((p) => <p>{p}</p>) : <p>{SIN_DEFINIR}</p>}
+
+  <h2>En tienda</h2>
+  <p>También puedes acercarte a {TIENDA.nombre} en {d.calle}, {d.barrio}, {d.ciudad}.</p>
+</Legal>

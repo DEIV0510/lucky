@@ -1,0 +1,204 @@
+---
+// La tienda física: recorrido real en video + dirección y cómo llegar.
+import Trebol from './Trebol.astro';
+import { TIENDA, enlaces, redes } from '../data/tienda';
+const d = TIENDA.direccion;
+---
+
+<section class="tienda oscuro" id="tienda" aria-labelledby="tienda-titulo">
+  <div class="wrap tienda__in">
+    <figure class="tienda__video" data-aparece>
+      <video
+        data-video
+        muted
+        loop
+        playsinline
+        preload="none"
+        width="480"
+        height="854"
+        poster="/video/tienda-poster.webp"
+        aria-label="Recorrido por la tienda LUCKY STORE en Zarzal"
+      >
+        <source src="/video/tienda-lucky.mp4" type="video/mp4" />
+      </video>
+      <button type="button" class="tienda__play" data-video-btn aria-label="Reproducir recorrido">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg>
+        <svg class="i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"></path></svg>
+      </button>
+      <figcaption class="etiqueta">La tienda · {d.barrio}, {d.ciudad}</figcaption>
+    </figure>
+
+    <div class="tienda__datos">
+      <h2 class="titulo" id="tienda-titulo" data-aparece>Pruébatelo<br />en {d.ciudad}</h2>
+      <address class="tienda__dir" data-aparece>
+        <span class="tienda__calle">{d.calle}</span>
+        <span>{d.barrio}</span>
+        <span>{d.ciudad}, {d.departamento}</span>
+        <span>{d.pais}</span>
+      </address>
+      {
+        TIENDA.horario.length > 0 && (
+          <dl class="tienda__horario" data-aparece>
+            {TIENDA.horario.map((h) => (
+              <div>
+                <dt class="etiqueta">{h.dias}</dt>
+                <dd>{h.horas}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      <div class="tienda__cta" data-aparece>
+        <a class="btn" href={enlaces.comoLlegar} target="_blank" rel="noopener noreferrer">
+          Cómo llegar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg>
+        </a>
+        {
+          enlaces.whatsapp && (
+            <a class="btn btn--linea" href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer">
+              WhatsApp
+            </a>
+          )
+        }
+        {
+          redes.map((r) => (
+            <a class="enlace etiqueta" href={r.href} target="_blank" rel="noopener noreferrer">
+              {r.nombre}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+    <Trebol class="tienda__trebol" />
+  </div>
+</section>
+
+<style>
+  .tienda {
+    position: relative;
+    background: var(--tinta);
+    color: var(--papel);
+    padding-block: clamp(64px, 10vw, 150px);
+    overflow: clip;
+  }
+  .tienda__in {
+    position: relative;
+    display: grid;
+    gap: 40px;
+  }
+  .tienda__video {
+    position: relative;
+    width: min(100%, 420px);
+    aspect-ratio: 480 / 854;
+    background: var(--tinta-2);
+    z-index: 1;
+  }
+  .tienda__video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tienda__video figcaption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 2.5rem 1rem 1rem;
+    background: linear-gradient(to top, rgb(11 11 11 / 0.75), transparent);
+    color: var(--papel);
+  }
+  .tienda__play {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: rgb(11 11 11 / 0.55);
+    color: var(--papel);
+    border: 1px solid rgb(243 243 239 / 0.4);
+    z-index: 2;
+  }
+  .tienda__play svg {
+    width: 18px;
+    height: 18px;
+  }
+  .tienda__play .i-pausa,
+  .tienda__play[aria-pressed='true'] .i-play {
+    display: none;
+  }
+  .tienda__play[aria-pressed='true'] .i-pausa {
+    display: block;
+  }
+  .tienda__datos {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: center;
+    gap: clamp(24px, 3.5vw, 44px);
+  }
+  .tienda__dir {
+    font-style: normal;
+    display: grid;
+    gap: 0.15rem;
+    font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+    color: rgb(243 243 239 / 0.72);
+    border-left: 1px solid var(--lima);
+    padding-left: 1.1rem;
+  }
+  .tienda__calle {
+    color: var(--papel);
+    font-stretch: 75%;
+    font-weight: 600;
+    font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+    line-height: 1.05;
+    margin-bottom: 0.3rem;
+  }
+  .tienda__horario {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .tienda__horario div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 420px;
+    border-bottom: 1px solid var(--tinta-3);
+    padding-bottom: 0.6rem;
+  }
+  .tienda__horario dt {
+    color: rgb(243 243 239 / 0.6);
+  }
+  .tienda__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  .tienda__in > :global(.tienda__trebol) {
+    position: absolute;
+    width: clamp(260px, 42vw, 620px);
+    height: auto;
+    right: -12%;
+    bottom: -18%;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .tienda__in > :global(.tienda__trebol path) {
+    fill: none;
+    stroke: var(--lima);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  @media (min-width: 860px) {
+    .tienda__in {
+      grid-template-columns: auto 1fr;
+      gap: clamp(48px, 8vw, 140px);
+      align-items: center;
+    }
+    .tienda__video {
+      width: clamp(300px, 30vw, 420px);
+    }
+  }
+</style>

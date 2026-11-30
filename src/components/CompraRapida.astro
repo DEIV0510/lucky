@@ -1,0 +1,39 @@
+---
+// Compra rápida desde el catálogo: color + talla + cantidad sin salir de la portada.
+// La rellena src/scripts/compra-rapida.ts con los datos del catálogo.
+---
+
+<dialog class="rapida" id="compra-rapida" aria-labelledby="rapida-titulo">
+  <form class="rapida__panel" data-rapida-form novalidate>
+    <button type="button" class="rapida__cerrar" data-cerrar aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+    </button>
+    <div class="rapida__foto foto" data-rapida-foto></div>
+    <div class="rapida__info">
+      <p class="etiqueta rapida__ref" data-rapida-ref></p>
+      <h2 class="rapida__titulo" id="rapida-titulo" data-rapida-nombre></h2>
+      <p class="precio rapida__precio" data-rapida-precio></p>
+
+      <fieldset class="grupo">
+        <legend class="etiqueta">Color: <span data-rapida-color></span></legend>
+        <div class="muestras" data-rapida-colores></div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend class="etiqueta">Talla</legend>
+        <div class="tallas" data-rapida-tallas></div>
+        <p class="aviso" data-rapida-aviso role="alert"></p>
+      </fieldset>
+
+      <div class="rapida__acciones">
+        <div class="cantidad">
+          <button type="button" data-q-menos aria-label="Una unidad menos">−</button>
+          <output data-q aria-live="polite">1</output>
+          <button type="button" data-q-mas aria-label="Una unidad más">+</button>
+        </div>
+        <button type="submit" class="btn rapida__btn">Agregar al pedido</button>
+      </div>
+      <a class="enlace etiqueta rapida__detalle" data-rapida-enlace href="/">Ver detalle completo</a>
+    </div>
+  </form>
+</dialog>

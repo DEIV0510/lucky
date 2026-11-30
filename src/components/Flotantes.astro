@@ -1,0 +1,200 @@
+---
+// Accesos fijos en móvil: barra de pedido (aparece cuando hay productos) y WhatsApp
+// (solo si el número está configurado en src/data/tienda.ts).
+// En escritorio: indicador de secciones a la derecha (solo portada).
+import { enlaces } from '../data/tienda';
+interface Props {
+  indicador?: boolean;
+}
+const { indicador = false } = Astro.props;
+const secciones = [
+  { id: 'inicio', t: 'Inicio' },
+  { id: 'coleccion', t: 'Colección' },
+  { id: 'angulos', t: 'Ángulos' },
+  { id: 'tienda', t: 'La tienda' },
+];
+---
+
+<div class="flot">
+  {
+    enlaces.whatsapp && (
+      <a class="flot__wa" href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escribir a LUCKY STORE por WhatsApp">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.2Z"
+          />
+        </svg>
+      </a>
+    )
+  }
+  <button type="button" class="flot__barra" data-abrir-pedido data-barra-pedido hidden aria-haspopup="dialog" aria-controls="pedido">
+    <span class="etiqueta">Tu pedido · <span data-barra-n>0</span></span>
+    <span class="precio" data-barra-total>$0</span>
+    <span class="flot__ver">Ver</span>
+  </button>
+</div>
+
+{
+  indicador && (
+    <nav class="indicador" aria-label="Secciones">
+      {secciones.map((s) => (
+        <a href={`#${s.id}`} data-ind={s.id}>
+          <span class="indicador__t etiqueta">{s.t}</span>
+          <span class="indicador__m" />
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+<style>
+  .flot {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 0 12px max(12px, env(safe-area-inset-bottom));
+  }
+  .flot > * {
+    pointer-events: auto;
+  }
+  .flot__wa {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    background: var(--tinta);
+    color: var(--lima);
+    border: 1px solid rgb(224 228 151 / 0.4);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+    transition: transform 0.4s var(--ease);
+  }
+  .flot__wa svg {
+    width: 26px;
+    height: 26px;
+  }
+  .flot__wa:active {
+    transform: scale(0.94);
+  }
+  .flot__barra {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 56px;
+    padding: 0 0 0 1rem;
+    background: var(--tinta);
+    color: var(--papel);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  }
+  .flot__barra:not([hidden]) {
+    animation: barra 0.6s var(--ease) both;
+  }
+  @keyframes barra {
+    from {
+      transform: translateY(120%);
+    }
+  }
+  .flot__barra .etiqueta {
+    color: rgb(243 243 239 / 0.75);
+  }
+  .flot__barra .precio {
+    margin-left: auto;
+    font-size: 1.15rem;
+  }
+  .flot__ver {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    padding: 0 1.2rem;
+    background: var(--lima);
+    color: var(--tinta);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  :global(html.bloqueo) .flot {
+    visibility: hidden;
+  }
+  @media (min-width: 960px) {
+    .flot {
+      display: none;
+    }
+  }
+
+  .indicador {
+    display: none;
+  }
+  @media (min-width: 1200px) {
+    .indicador {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      display: grid;
+      gap: 4px;
+    }
+    .indicador a {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      height: 26px;
+    }
+    .indicador__t {
+      opacity: 0;
+      transform: translateX(6px);
+      transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+      color: var(--tinta);
+      background: rgb(243 243 239 / 0.9);
+      padding: 2px 6px;
+    }
+    .indicador__m {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      display: grid;
+      place-items: center;
+    }
+    .indicador__m::before {
+      content: '';
+      width: 14px;
+      height: 1px;
+      background: var(--gris-claro);
+      transition: transform 0.35s var(--ease), opacity 0.35s;
+    }
+    .indicador__m::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url('/marca/trebol.svg') center / contain no-repeat;
+      transform: scale(0) rotate(-90deg);
+      transition: transform 0.5s var(--ease);
+    }
+    .indicador a:hover .indicador__t,
+    .indicador a:focus-visible .indicador__t {
+      opacity: 1;
+      transform: none;
+    }
+    .indicador a[aria-current='true'] .indicador__m::before {
+      transform: scaleX(0);
+    }
+    .indicador a[aria-current='true'] .indicador__m::after {
+      transform: none;
+    }
+    :global(html.sobre-oscuro) .indicador__t {
+      background: rgb(11 11 11 / 0.8);
+      color: var(--papel);
+    }
+  }
+</style>

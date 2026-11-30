@@ -1,0 +1,78 @@
+---
+import Base from './Base.astro';
+import { ACTUALIZADO } from '../data/politicas';
+interface Props {
+  titulo: string;
+  descripcion: string;
+}
+const { titulo, descripcion } = Astro.props;
+---
+
+<Base titulo={`${titulo} | LUCKY STORE`} descripcion={descripcion}>
+  <article class="legal">
+    <div class="wrap legal__in">
+      <header class="legal__cab">
+        <p class="etiqueta">Actualizado el {ACTUALIZADO}</p>
+        <h1 class="titulo">{titulo}</h1>
+      </header>
+      <div class="legal__txt">
+        <slot />
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .legal {
+    padding-block: calc(var(--hd) + clamp(32px, 6vw, 80px)) clamp(64px, 9vw, 120px);
+  }
+  .legal__in {
+    display: grid;
+    gap: 2rem;
+  }
+  .legal__cab {
+    display: grid;
+    gap: 1rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--tinta);
+  }
+  .legal__cab .etiqueta {
+    color: var(--gris);
+  }
+  .legal__txt {
+    max-width: 68ch;
+    display: grid;
+    gap: 1.1rem;
+    color: var(--tinta-3);
+  }
+  .legal__txt :global(h2) {
+    font-stretch: 75%;
+    font-weight: 650;
+    text-transform: uppercase;
+    font-size: 1.25rem;
+    color: var(--tinta);
+    margin-top: 1rem;
+  }
+  .legal__txt :global(ul) {
+    display: grid;
+    gap: 0.4rem;
+    padding-left: 1.1rem;
+    list-style: square;
+  }
+  .legal__txt :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (min-width: 960px) {
+    .legal__in {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: 4rem;
+      align-items: start;
+    }
+    .legal__cab {
+      position: sticky;
+      top: calc(var(--hd) + 24px);
+      border-bottom: 0;
+    }
+  }
+</style>

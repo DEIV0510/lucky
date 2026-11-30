@@ -1,0 +1,69 @@
+---
+import ProductoCard from './ProductoCard.astro';
+import { productos, totalTonos } from '../data/productos';
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+
+<section class="col" id="coleccion" aria-labelledby="col-titulo">
+  <div class="wrap">
+    <header class="col__cab">
+      <h2 class="titulo" id="col-titulo" data-aparece>Colección</h2>
+      <p class="col__cuenta etiqueta" data-aparece>
+        {pad(productos.length)} referencias · {pad(totalTonos)} tonos<br />
+        <span>Relax Fit · Baggy Extra Cargo</span>
+      </p>
+    </header>
+    <div class="col__grid">
+      {productos.map((p, i) => <ProductoCard producto={p} indice={i + 1} total={productos.length} destacado={i === 0} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .col {
+    padding-block: clamp(56px, 10vw, 140px) clamp(56px, 8vw, 120px);
+  }
+  .col__cab {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: clamp(20px, 3vw, 36px);
+    margin-bottom: clamp(24px, 4vw, 56px);
+    border-bottom: 1px solid var(--tinta);
+  }
+  .col__cuenta {
+    text-align: right;
+    color: var(--tinta);
+  }
+  .col__cuenta span {
+    color: var(--gris);
+  }
+  .col__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 12px;
+  }
+  .col__grid > :global(.pc--destacado) {
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 600px) {
+    .col__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0 clamp(14px, 2.6vw, 44px);
+      align-items: start;
+    }
+    .col__grid > :global(.pc--destacado) {
+      grid-column: auto;
+    }
+  }
+  @media (min-width: 960px) {
+    /* composición escalonada: la columna central baja, la tercera queda a media altura */
+    .col__grid > :global(.pc:nth-child(2)) {
+      margin-top: clamp(80px, 9vw, 150px);
+    }
+    .col__grid > :global(.pc:nth-child(3)) {
+      margin-top: clamp(36px, 4.5vw, 72px);
+    }
+  }
+</style>

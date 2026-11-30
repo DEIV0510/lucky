@@ -1,0 +1,138 @@
+---
+// Riel con las vistas de espalda y lado de cada tono: más producto, cero texto.
+import Foto from './Foto.astro';
+import { productos, urlProducto } from '../data/productos';
+
+const piezas = productos.flatMap((p) =>
+  p.variantes.flatMap((v) =>
+    (['espalda', 'lado'] as const).map((vista) => ({ p, v, vista })),
+  ),
+);
+---
+
+<section class="ang" id="angulos" aria-labelledby="ang-titulo">
+  <div class="wrap ang__cab">
+    <h2 class="titulo" id="ang-titulo" data-aparece>Cada ángulo</h2>
+    <div class="ang__nav">
+      <button type="button" class="ang__btn" data-riel-ant aria-label="Ver anteriores" aria-controls="riel-angulos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6"></path></svg>
+      </button>
+      <button type="button" class="ang__btn" data-riel-sig aria-label="Ver siguientes" aria-controls="riel-angulos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"></path></svg>
+      </button>
+    </div>
+  </div>
+  <ul class="ang__riel" id="riel-angulos" data-riel tabindex="0" aria-label="Vistas de espalda y lado de todos los tonos">
+    {
+      piezas.map(({ p, v, vista }) => (
+        <li class="ang__item">
+          <a href={urlProducto(p, v)}>
+            <Foto
+              id={v.foto}
+              tipo={vista}
+              alt={`${p.nombre} ${p.ref} ${v.nombre.toLowerCase()}, vista de ${vista === 'lado' ? 'lado' : 'espalda'}`}
+              sizes="(min-width: 960px) 220px, 42vw"
+              class="foto ang__foto"
+            />
+            <span class="ang__pie etiqueta">
+              <span>{p.ref} · {v.nombre}</span>
+              <span>{vista === 'lado' ? 'Lado' : 'Espalda'}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .ang {
+    padding-bottom: clamp(56px, 9vw, 130px);
+  }
+  .ang__cab {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: clamp(20px, 3vw, 40px);
+  }
+  .ang__nav {
+    display: none;
+    gap: 6px;
+  }
+  .ang__btn {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--tinta);
+    transition: background 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  .ang__btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  @media (hover: hover) {
+    .ang__btn:hover {
+      background: var(--tinta);
+      color: var(--papel);
+    }
+  }
+  .ang__btn:disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+  .ang__riel {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    padding-inline: var(--gutter);
+    padding-bottom: 6px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .ang__riel::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 1440px) {
+    .ang__riel {
+      padding-inline: calc((100vw - var(--ancho)) / 2 + var(--gutter));
+      scroll-padding-inline: calc((100vw - var(--ancho)) / 2 + var(--gutter));
+    }
+  }
+  .ang__item {
+    flex: 0 0 auto;
+    width: clamp(150px, 42vw, 220px);
+    scroll-snap-align: start;
+  }
+  .ang__item a {
+    display: block;
+  }
+  .ang__item :global(.ang__foto) {
+    aspect-ratio: 2 / 3;
+  }
+  .ang__item :global(.ang__foto img) {
+    transition: transform 0.9s var(--ease);
+  }
+  @media (hover: hover) {
+    .ang__item a:hover :global(img) {
+      transform: scale(1.05);
+    }
+  }
+  .ang__pie {
+    display: grid;
+    gap: 0.15rem;
+    padding-top: 0.6rem;
+    color: var(--gris);
+  }
+  .ang__pie span:first-child {
+    color: var(--tinta);
+  }
+  @media (min-width: 960px) {
+    .ang__nav {
+      display: flex;
+    }
+  }
+</style>

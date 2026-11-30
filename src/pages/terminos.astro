@@ -1,0 +1,45 @@
+---
+// Solo describe cómo funciona el pedido en este sitio. Pagos, envíos y garantía
+// salen de src/data/politicas.ts (vacío = se confirma por WhatsApp).
+import Legal from '../layouts/Legal.astro';
+import { TIENDA } from '../data/tienda';
+import { POLITICAS, SIN_DEFINIR } from '../data/politicas';
+const d = TIENDA.direccion;
+const bloques = [
+  { t: 'Medios de pago', l: POLITICAS.pagos },
+  { t: 'Envíos y entregas', l: POLITICAS.envios },
+  { t: 'Garantía', l: POLITICAS.garantia },
+];
+---
+
+<Legal titulo="Términos y condiciones" descripcion="Condiciones de uso de la tienda en línea de LUCKY STORE y cómo funcionan los pedidos por WhatsApp.">
+  <p>Estos términos aplican al uso de este sitio de {TIENDA.nombre}, tienda ubicada en {d.calle}, {d.barrio}, {d.ciudad}, {d.departamento}.</p>
+
+  <h2>Cómo funciona un pedido</h2>
+  <ul>
+    <li>En este sitio eliges producto, color, talla y cantidad. No se cobra nada en la página.</li>
+    <li>Al continuar, tu pedido se envía como mensaje de WhatsApp a la tienda.</li>
+    <li>La compra queda en firme solo cuando la tienda confirma por WhatsApp la disponibilidad de la talla y el color y acuerdan pago y entrega.</li>
+  </ul>
+
+  <h2>Precios</h2>
+  <p>Los precios están en pesos colombianos (COP) y son los publicados en el sitio el día de tu pedido.</p>
+
+  <h2>Fotos</h2>
+  <p>Las fotos muestran cada referencia y tono. El color puede verse un poco distinto según la pantalla de cada dispositivo.</p>
+
+  {
+    bloques.map((b) => (
+      <>
+        <h2>{b.t}</h2>
+        {b.l.length ? b.l.map((p) => <p>{p}</p>) : <p>{SIN_DEFINIR}</p>}
+      </>
+    ))
+  }
+
+  <h2>Cambios y devoluciones</h2>
+  <p>Consulta la página de <a href="/cambios-y-devoluciones/">cambios y devoluciones</a>.</p>
+
+  <h2>Datos personales</h2>
+  <p>Consulta la <a href="/privacidad/">política de privacidad</a>.</p>
+</Legal>

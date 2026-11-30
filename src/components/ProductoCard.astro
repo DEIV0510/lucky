@@ -1,0 +1,202 @@
+---
+import Foto from './Foto.astro';
+import { precio, urlProducto, type Producto } from '../data/productos';
+
+interface Props {
+  producto: Producto;
+  indice: number;
+  total: number;
+  destacado?: boolean;
+}
+const { producto: p, indice, total, destacado = false } = Astro.props;
+const v0 = p.variantes[0];
+const pad = (n: number) => String(n).padStart(2, '0');
+const tallas = `${p.tallas[0]}–${p.tallas.at(-1)}`;
+---
+
+<article class:list={['pc', { 'pc--destacado': destacado }]} data-pc={p.slug} data-aparece>
+  <a class="pc__media" href={urlProducto(p)} data-pc-enlace aria-label={`${p.nombre}, referencia ${p.ref}`}>
+    <Foto
+      id={v0.foto}
+      tipo="frente"
+      alt={`${p.nombre} referencia ${p.ref}, color ${v0.nombre.toLowerCase()}, vista frontal`}
+      sizes={destacado ? '(min-width: 1440px) 440px, (min-width: 600px) 31vw, 100vw' : '(min-width: 1440px) 440px, (min-width: 600px) 31vw, 50vw'}
+      class={`foto pc__foto vt-${p.ref}`}
+    />
+    <span class="pc__idx etiqueta">{pad(indice)}<span>/{pad(total)}</span></span>
+    <span class="pc__ver etiqueta" aria-hidden="true">Ver detalle</span>
+  </a>
+
+  <div class="pc__info">
+    <div class="pc__fila">
+      <h3 class="pc__nombre"><a href={urlProducto(p)} data-pc-enlace>{p.nombre}</a></h3>
+      <p class="pc__precio precio">{precio(p.precio)}</p>
+    </div>
+    <p class="pc__meta etiqueta">Ref. {p.ref} · <span data-pc-color>{v0.nombre}</span> · Tallas {tallas}</p>
+    <div class="pc__acciones">
+      {
+        p.variantes.length > 1 ? (
+          <div class="muestras" role="radiogroup" aria-label={`Color de ${p.nombre} ${p.ref}`}>
+            {p.variantes.map((v, i) => (
+              <button
+                type="button"
+                class={`muestra c-${v.foto}`}
+                role="radio"
+                aria-checked={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                aria-label={v.nombre}
+                title={v.nombre}
+                data-color={v.color}
+              />
+            ))}
+          </div>
+        ) : (
+          <div class="muestras">
+            <span class={`muestra activa c-${v0.foto}`} title={v0.nombre}>
+              <span class="sr">Color: {v0.nombre}</span>
+            </span>
+          </div>
+        )
+      }
+      <button type="button" class="pc__add" data-compra-rapida={p.slug} aria-label={`Elegir talla y agregar ${p.nombre} ${p.ref}`}>
+        <span>Agregar</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </button>
+    </div>
+  </div>
+</article>
+
+<style>
+  .pc {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .pc__media {
+    position: relative;
+    display: block;
+  }
+  .pc__media :global(.pc__foto) {
+    aspect-ratio: 2 / 3;
+  }
+  .pc__media :global(.pc__foto img) {
+    transition: transform 1s var(--ease);
+  }
+  .pc__idx {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    color: var(--tinta);
+  }
+  .pc__idx span {
+    color: var(--gris-claro);
+  }
+  .pc__ver {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 0.4rem 0.6rem;
+    background: var(--tinta);
+    color: var(--papel);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+  }
+  @media (hover: hover) {
+    .pc__media:hover :global(img) {
+      transform: scale(1.045);
+    }
+    .pc__media:hover .pc__ver {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .pc__info {
+    padding-top: 0.9rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+  .pc__fila {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.3rem 0.75rem;
+  }
+  @media (max-width: 599px) {
+    .pc--destacado :global(.pc__foto) {
+      aspect-ratio: 4 / 5;
+    }
+  }
+  .pc__nombre {
+    font-stretch: 62%;
+    font-weight: 650;
+    text-transform: uppercase;
+    font-size: clamp(1.15rem, 2vw, 1.6rem);
+    line-height: 1;
+    letter-spacing: 0.005em;
+  }
+  .pc__precio {
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    white-space: nowrap;
+  }
+  .pc__meta {
+    color: var(--gris);
+  }
+  .pc__acciones {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.2rem;
+    border-top: 1px solid var(--linea);
+    padding-top: 0.55rem;
+  }
+  .pc__acciones .muestras {
+    margin-left: -5px;
+  }
+  .pc__add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 40px;
+    padding: 0 0.1rem 0 0.8rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .pc__add svg {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    background: var(--tinta);
+    color: var(--papel);
+    transition: transform 0.45s var(--ease), background 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  @media (hover: hover) {
+    .pc__add:hover svg {
+      transform: rotate(90deg);
+      background: var(--lima);
+      color: var(--tinta);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .pc:not(.pc--destacado) .pc__fila {
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .pc:not(.pc--destacado) .pc__meta {
+      letter-spacing: 0;
+    }
+    .pc:not(.pc--destacado) .pc__add span {
+      display: none;
+    }
+    .pc:not(.pc--destacado) .pc__add {
+      padding: 0;
+      min-width: 40px;
+      justify-content: flex-end;
+    }
+  }
+</style>

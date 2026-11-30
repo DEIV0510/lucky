@@ -1,0 +1,36 @@
+/* Generado por scripts/fuentes.mjs — no editar a mano. */
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo.50793d5b.woff2') format('woff2');
+  font-weight: 300 800;
+  font-stretch: 62% 100%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/mono.5020655d.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local('Arial'), local('ArialMT');
+  ascent-override: 88.9575%;
+  descent-override: 21.2769%;
+  line-gap-override: 0%;
+  size-adjust: 98.6988%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local('Arial'), local('ArialMT');
+  ascent-override: 75.7861%;
+  descent-override: 22.29%;
+  line-gap-override: 0%;
+  size-adjust: 134.5893%;
+}
+:root {
+  --font: Archivo, "Archivo Fallback", Arial, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", "Courier New", ui-monospace, monospace;
+}

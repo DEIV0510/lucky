@@ -1,0 +1,352 @@
+{
+  "productos": {
+    "063-gris-oscuro": {
+      "swatch": "#2e2d32",
+      "vistas": {
+        "frente": {
+          "w": 695,
+          "h": 1042,
+          "anchos": [
+            360,
+            480,
+            640,
+            695
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "espalda": {
+          "w": 276,
+          "h": 414,
+          "anchos": [
+            240,
+            276
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "lado": {
+          "w": 277,
+          "h": 415,
+          "anchos": [
+            240,
+            277
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        }
+      },
+      "sinfondo": {
+        "w": 426,
+        "h": 947,
+        "anchos": [
+          240,
+          360,
+          426
+        ]
+      }
+    },
+    "063-negro": {
+      "swatch": "#0f0f11",
+      "vistas": {
+        "frente": {
+          "w": 669,
+          "h": 1004,
+          "anchos": [
+            360,
+            480,
+            640,
+            669
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "lado": {
+          "w": 263,
+          "h": 395,
+          "anchos": [
+            240,
+            263
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "espalda": {
+          "w": 268,
+          "h": 402,
+          "anchos": [
+            240,
+            268
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        }
+      },
+      "sinfondo": {
+        "w": 383,
+        "h": 913,
+        "anchos": [
+          240,
+          360,
+          383
+        ]
+      }
+    },
+    "063-gris-claro": {
+      "swatch": "#898888",
+      "vistas": {
+        "frente": {
+          "w": 665,
+          "h": 997,
+          "anchos": [
+            360,
+            480,
+            640,
+            665
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "espalda": {
+          "w": 243,
+          "h": 364,
+          "anchos": [
+            240,
+            243
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "lado": {
+          "w": 279,
+          "h": 418,
+          "anchos": [
+            240,
+            279
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        }
+      },
+      "sinfondo": {
+        "w": 382,
+        "h": 906,
+        "anchos": [
+          240,
+          360,
+          382
+        ]
+      }
+    },
+    "069-negro": {
+      "swatch": "#131313",
+      "vistas": {
+        "frente": {
+          "w": 669,
+          "h": 1004,
+          "anchos": [
+            360,
+            480,
+            640,
+            669
+          ],
+          "fondo": "#fefefe",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "lado": {
+          "w": 269,
+          "h": 404,
+          "anchos": [
+            240,
+            269
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "espalda": {
+          "w": 273,
+          "h": 409,
+          "anchos": [
+            240,
+            273
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        }
+      },
+      "sinfondo": {
+        "w": 441,
+        "h": 913,
+        "anchos": [
+          240,
+          360,
+          441
+        ]
+      }
+    },
+    "070-hielo": {
+      "swatch": "#8294ae",
+      "vistas": {
+        "frente": {
+          "w": 673,
+          "h": 1010,
+          "anchos": [
+            360,
+            480,
+            640,
+            673
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "espalda": {
+          "w": 365,
+          "h": 548,
+          "anchos": [
+            240,
+            320,
+            365
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "lado": {
+          "w": 249,
+          "h": 373,
+          "anchos": [
+            240,
+            249
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        }
+      },
+      "sinfondo": {
+        "w": 461,
+        "h": 918,
+        "anchos": [
+          240,
+          360,
+          461
+        ]
+      }
+    },
+    "070-dirty": {
+      "swatch": "#485f78",
+      "vistas": {
+        "frente": {
+          "w": 651,
+          "h": 976,
+          "anchos": [
+            360,
+            480,
+            640,
+            651
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "espalda": {
+          "w": 351,
+          "h": 526,
+          "anchos": [
+            240,
+            320,
+            351
+          ],
+          "fondo": "#fefefe",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        },
+        "lado": {
+          "w": 256,
+          "h": 384,
+          "anchos": [
+            240,
+            256
+          ],
+          "fondo": "#ffffff",
+          "toca": {
+            "arriba": false,
+            "abajo": false
+          }
+        }
+      },
+      "sinfondo": {
+        "w": 445,
+        "h": 887,
+        "anchos": [
+          240,
+          360,
+          445
+        ]
+      }
+    }
+  },
+  "logo": {
+    "w": 481,
+    "h": 481,
+    "anchos": [
+      96,
+      160,
+      240,
+      440,
+      481
+    ]
+  },
+  "trebol": {
+    "oscuro": "#a1af72",
+    "medio": "#bfcb79",
+    "claro": "#e0e497"
+  }
+}

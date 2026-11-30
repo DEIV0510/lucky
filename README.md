@@ -1,0 +1,124 @@
+# LUCKY STORE — tienda en línea
+
+Calle 9 #10-79, Barrio Centro, Zarzal, Valle del Cauca, Colombia.
+Tienda estática (sin servidor ni base de datos) con catálogo, ficha por producto, pedido
+y cierre por WhatsApp.
+
+## Qué tiene
+
+- **Pantalla de carga** con el logo original, trébol que florece, nombre letra a letra y barra
+  de carga real (fuentes + fotos del hero). Solo en la primera visita de la sesión, nunca con
+  movimiento reducido o ahorro de datos. Sale abriendo un trébol que deja ver la tienda.
+- **Hero** con tres jeans reales sin fondo, trébol del logo detrás, notas de referencia y precio,
+  profundidad con el puntero y al hacer scroll.
+- **Catálogo** editorial (escalonado en escritorio, dos columnas en móvil) con cambio de color
+  en la tarjeta (la foto cambia con un barrido) y **compra rápida** (color, talla, cantidad).
+- **Ficha por producto** (`/coleccion/<slug>/`): frente, espalda y lado de cada tono; color en
+  la URL (`?color=negro`) para compartir; agregar al pedido o comprar ahora.
+- **Pedido**: agregar, quitar, cantidades (1–20), subtotal por línea y total, nombre del cliente
+  y botón **Continuar a WhatsApp** con el mensaje armado (cliente, producto, referencia, color,
+  talla, cantidad, precio unitario, subtotal y total). Se guarda en el navegador.
+- **Ángulos**: riel con todas las vistas de espalda y lado.
+- **La tienda**: recorrido real en video (se carga solo al verse) + dirección + Cómo llegar.
+- Transición entre páginas con el trébol (Chrome/Edge/Safari recientes), menú móvil que se abre
+  con el trébol, indicador de secciones, barra de pedido y WhatsApp flotantes en móvil.
+- Políticas: privacidad, términos, cambios y devoluciones (con datos editables).
+
+## Tecnología
+
+Astro 7 (salida estática) + TypeScript sin frameworks de interfaz. Una sola fuente variable
+autoalojada (Archivo, ancho 62–100) + JetBrains Mono para rótulos. Fotos AVIF + WebP con
+`srcset`. Cero dependencias en el navegador.
+
+```
+src/data/tienda.ts      ← WhatsApp, redes, horario, dirección, mapa   (EDITABLE)
+src/data/productos.ts   ← catálogo: nombre, ref, precio, tallas, tonos  (EDITABLE)
+src/data/politicas.ts   ← pagos, envíos, cambios, devoluciones, garantía (EDITABLE)
+src/components/         ← Hero, Coleccion, ProductoCard, Angulos, Tienda, Pedido, CompraRapida…
+src/scripts/            ← pedido (estado), pedido-ui, compra-rapida, ficha, sitio, util
+scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor local, enlaces
+```
+
+## Datos pendientes (no se inventaron)
+
+| Dato | Dónde | Mientras esté vacío |
+|---|---|---|
+| WhatsApp de ventas | `src/data/tienda.ts` → `whatsapp` | El pedido abre WhatsApp para que el cliente elija el chat; no se muestran el botón flotante ni los enlaces de WhatsApp |
+| Instagram / TikTok / Facebook | `src/data/tienda.ts` | No aparecen |
+| Horario | `src/data/tienda.ts` → `horario` | No aparece |
+| Correo | `src/data/tienda.ts` → `correo` | No aparece |
+| Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
+| Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://lucky-store.vercel.app` en canonical, Open Graph y sitemap |
+| Disponibilidad por talla | — | No se publica: «se confirma por WhatsApp» |
+
+Ojo con el mapa: buscando solo «Calle 9 #10-79, Zarzal», Google marca otro punto. Los botones
+usan el identificador de la ficha «Lucky Store» de Google Maps (`TIENDA.mapa.placeId`).
+
+## Correr en local
+
+```bash
+npm install
+npm run dev        # http://localhost:5720 (desarrollo)
+npm run build      # compila a dist/ y regenera vercel.json con la CSP
+npm run preview    # http://localhost:5721 (dist/ con las cabeceras reales)
+npm run check      # tipos + compilación + enlaces rotos
+```
+
+Material original (no va al repositorio): copiar la carpeta `LUCKY` del cliente a `_material/` y
+correr `npm run images` (fotos), `npm run video` (requiere ffmpeg) y `npm run fonts`.
+
+### Agregar un producto
+
+1. Poner la ficha (foto del catálogo) en `_material/` y sumarla en `scripts/imagenes.config.mjs`.
+2. `npm run images` → revisar `.cache/hoja-productos.jpg`.
+3. Agregar la entrada en `src/data/productos.ts` (nombre, ref, precio, tallas, tonos).
+4. `npm run build`.
+
+## Publicar (Vercel)
+
+1. vercel.com → Add New → Project → importar `DEIV0510/lucky`. Framework: Astro (lo detecta).
+2. Variable de entorno `SITE_URL` = dominio final (ej. `https://luckystore.com.co`).
+3. Deploy. `vercel.json` ya trae HTTPS estricto, CSP y caché.
+4. Dominio: Project → Settings → Domains. Desde ahí, cada push a `main` publica.
+
+Hosting recomendado: **Vercel** (gratis para este tamaño, HTTPS automático, CDN, mitigación DDoS
+incluida). Alternativa equivalente: Cloudflare Pages. Dominio sugerido: `.com.co` o `.co`
+(registro local) o `.com`. Si se pone Cloudflare delante de Vercel: DNS en modo «solo DNS»
+(nube gris) o seguir la guía de Vercel para proxy; el WAF de Cloudflare se puede sumar.
+
+## Seguridad
+
+Implementado:
+- Sitio 100 % estático: sin servidor, base de datos, panel ni formularios que envíen datos a
+  un servidor → no hay superficie para inyección SQL, CSRF, robo de sesiones ni fuerza bruta.
+- `Content-Security-Policy` estricta: solo recursos propios; scripts y estilos en línea por
+  huella sha256 (sin `unsafe-inline`), `frame-ancestors 'none'`, `object-src 'none'`,
+  `upgrade-insecure-requests`. Se regenera sola en cada `npm run build`.
+- HSTS 2 años, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+  `Permissions-Policy` (cámara, micrófono, ubicación, pagos bloqueados), COOP,
+  `Cross-Origin-Resource-Policy` en fotos, video y fuentes (nadie las incrusta).
+- XSS: los datos del usuario (nombre, pedido) nunca se insertan como HTML (solo `textContent`).
+- Validación: el nombre se limpia (caracteres de control e invisibles fuera, 60 máx.) y solo
+  acepta letras; el pedido guardado en el navegador se valida contra el catálogo al leerlo
+  (producto, color y talla deben existir; cantidad 1–20; máx. 30 líneas).
+- Enlaces externos con `rel="noopener noreferrer"`. Sin claves ni secretos en el código.
+- `npm audit`: 0 vulnerabilidades (29-nov-2026).
+
+Externo / pendiente:
+- Rate limiting y protección anti-bots: no aplica sin formularios ni API; la capa de Vercel
+  absorbe tráfico abusivo. Si se agrega un formulario o API, añadir límite por IP y captcha.
+- Respaldo: el código vive en GitHub (`DEIV0510/lucky`) y Vercel guarda cada despliegue
+  (se puede volver a uno anterior en un clic). Guardar aparte el material original (`LUCKY`).
+- Activar 2FA en GitHub y Vercel.
+- Ningún sitio es invulnerable: revisar dependencias con `npm audit` antes de cada cambio grande.
+
+## Pruebas hechas (29-nov-2026)
+
+- 54 pruebas de punta a punta (Playwright + Chrome): pantalla de carga, imágenes, precios,
+  variantes, tallas, compra rápida, ficha con color en URL, pedido (cálculos, quitar,
+  cantidades), nombre inválido / con código, mensaje de WhatsApp, almacenamiento manipulado,
+  menú móvil, barra de pedido, video, sin desborde a 320 y 390 px, sin errores de consola ni
+  violaciones de CSP.
+- `astro check` sin errores · 0 enlaces rotos · `npm audit` limpio.
+- Lighthouse (local, sin CDN): portada móvil 96 · 100 · 100 · 100 (LCP 2,7 s simulado en 4G
+  lenta, CLS 0); portada escritorio 100 · 100 · 100 · 100; fichas móvil 100 · 100 · 100 · 100.

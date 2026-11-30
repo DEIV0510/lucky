@@ -1,0 +1,10 @@
+# LF fijo: la huella sha256 de los scripts en línea (CSP) no cambia entre equipos.
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.mp4 binary
+*.woff2 binary
+*.ico binary

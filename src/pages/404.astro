@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import Trebol from '../components/Trebol.astro';
+---
+
+<Base titulo="Página no encontrada | LUCKY STORE" descripcion="Esta página no existe. Vuelve a la colección de LUCKY STORE." noindex>
+  <section class="nf">
+    <div class="wrap nf__in">
+      <Trebol class="nf__trebol" />
+      <p class="etiqueta">Error 404</p>
+      <h1 class="titulo">Esta vez no hubo suerte</h1>
+      <p class="nf__txt">La página que buscas no existe o cambió de dirección.</p>
+      <a class="btn" href="/#coleccion">Ver la colección</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    min-height: 80svh;
+    display: grid;
+    align-items: center;
+    padding-block: calc(var(--hd) + 48px) 64px;
+  }
+  .nf__in {
+    display: grid;
+    justify-items: start;
+    gap: 1.1rem;
+  }
+  .nf__in :global(.nf__trebol) {
+    width: 72px;
+    height: 72px;
+  }
+  .nf .etiqueta {
+    color: var(--gris);
+  }
+  .nf__txt {
+    color: var(--tinta-3);
+  }
+</style>

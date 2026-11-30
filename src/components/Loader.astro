@@ -1,0 +1,241 @@
+---
+// Pantalla de carga: solo la primera visita de la sesión a la portada, nunca con
+// movimiento reducido ni ahorro de datos (lo decide el script del <head>).
+// La barra refleja carga REAL: fuentes + fotos del hero. Se va apenas todo está listo,
+// con un mínimo corto para que el logo se alcance a ver y un tope de seguridad.
+import { logo } from '../lib/imagenes';
+const letras = 'LUCKY STORE'.split('');
+---
+
+<div class="loader oscuro" aria-hidden="true">
+  <div class="loader__marca">
+    <svg class="loader__trebol" viewBox="-48 -48 96 96" focusable="false">
+      <defs>
+        <radialGradient id="lg" cx="0" cy="0" r="46" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#f1f3be"></stop>
+          <stop offset=".5" stop-color="#d6de8e"></stop>
+          <stop offset="1" stop-color="#a1af72"></stop>
+        </radialGradient>
+        <path id="lh" d="M0 6C-4-1-21.5-12-21.5-29-21.5-40.5-9-45 0-36 9-45 21.5-40.5 21.5-29 21.5-12 4-1 0 6Z"></path>
+      </defs>
+      <g fill="url(#lg)">
+        <g class="lh lh1"><use href="#lh" transform="rotate(45)"></use></g>
+        <g class="lh lh2"><use href="#lh" transform="rotate(135)"></use></g>
+        <g class="lh lh3"><use href="#lh" transform="rotate(225)"></use></g>
+        <g class="lh lh4"><use href="#lh" transform="rotate(315)"></use></g>
+      </g>
+    </svg>
+    <img
+      class="loader__logo"
+      src={logo.src(240)}
+      srcset={logo.srcset('webp')}
+      sizes="170px"
+      width="170"
+      height="170"
+      alt=""
+      fetchpriority="high"
+      decoding="sync"
+    />
+  </div>
+  <p class="loader__nombre">{letras.map((l, i) => <span class={`ln ln${i}`}>{l === ' ' ? ' ' : l}</span>)}</p>
+  <div class="loader__barra"><span></span></div>
+</div>
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    if (!d.classList.contains('intro')) return;
+    var L = document.querySelector('.loader');
+    var barra = L.querySelector('.loader__barra span');
+    var logo = L.querySelector('.loader__logo');
+    var t0 = performance.now(), pintado = 0, hechos = 0, total = 1, listo = false, fuera = false;
+    function avance() {
+      barra.style.transform = 'scaleX(' + Math.min(1, (hechos + (pintado ? 1 : 0)) / (total + 1)) + ')';
+    }
+    function marcaPintada() {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          pintado = performance.now();
+          avance();
+        });
+      });
+    }
+    if (logo.complete) marcaPintada();
+    else {
+      logo.addEventListener('load', marcaPintada);
+      logo.addEventListener('error', marcaPintada);
+    }
+    function suma() {
+      hechos++;
+      avance();
+    }
+    function salir() {
+      if (fuera) return;
+      fuera = true;
+      barra.style.transform = 'scaleX(1)';
+      d.classList.add('intro-sale');
+      setTimeout(function () {
+        d.classList.remove('intro', 'intro-sale');
+      }, 760);
+      setTimeout(function () {
+        d.classList.add('listo');
+      }, 280);
+    }
+    function revisa() {
+      var ahora = performance.now();
+      if ((listo && pintado && ahora - pintado >= 650) || ahora - t0 > 2400) salir();
+      else setTimeout(revisa, 80);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+      var fotos = [].slice.call(document.querySelectorAll('img[data-carga]'));
+      total = fotos.length + 1;
+      var pendientes = total;
+      function uno() {
+        suma();
+        if (--pendientes === 0) listo = true;
+      }
+      fotos.forEach(function (i) {
+        if (i.complete) uno();
+        else {
+          i.addEventListener('load', uno);
+          i.addEventListener('error', uno);
+        }
+      });
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(uno, uno);
+    });
+    revisa();
+  })();
+</script>
+
+<style>
+  .loader {
+    display: none;
+  }
+  :global(html.intro) .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    background: var(--tinta);
+    color: var(--papel);
+  }
+  :global(html.intro) body {
+    overflow: hidden;
+  }
+  .loader__marca {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    display: grid;
+    place-items: center;
+  }
+  .loader__trebol {
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    left: 50%;
+    top: 50%;
+    margin: -150px 0 0 -150px;
+    overflow: visible;
+  }
+  .lh {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: hoja 1s var(--ease) both;
+  }
+  .lh2 {
+    animation-delay: 0.08s;
+  }
+  .lh3 {
+    animation-delay: 0.16s;
+  }
+  .lh4 {
+    animation-delay: 0.24s;
+  }
+  @keyframes hoja {
+    from {
+      transform: scale(0.2) rotate(-60deg);
+    }
+  }
+  .loader__logo {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    animation: logo 1.2s var(--ease) both;
+  }
+  @keyframes logo {
+    from {
+      transform: scale(0.86);
+    }
+  }
+  .loader__nombre {
+    display: flex;
+    font-stretch: 100%;
+    font-weight: 500;
+    font-size: 0.78rem;
+    letter-spacing: 0.5em;
+    margin-right: -0.5em;
+    margin-top: 40px;
+  }
+  .ln {
+    animation: letra 0.7s var(--ease) both;
+  }
+  .ln1 { animation-delay: 0.05s; }
+  .ln2 { animation-delay: 0.1s; }
+  .ln3 { animation-delay: 0.15s; }
+  .ln4 { animation-delay: 0.2s; }
+  .ln5 { animation-delay: 0.25s; }
+  .ln6 { animation-delay: 0.3s; }
+  .ln7 { animation-delay: 0.35s; }
+  .ln8 { animation-delay: 0.4s; }
+  .ln9 { animation-delay: 0.45s; }
+  .ln10 { animation-delay: 0.5s; }
+  @keyframes letra {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  .loader__barra {
+    width: 120px;
+    height: 1px;
+    background: rgb(243 243 239 / 0.18);
+    overflow: hidden;
+  }
+  .loader__barra span {
+    display: block;
+    height: 100%;
+    background: var(--lima);
+    transform: scaleX(0.04);
+    transform-origin: 0 50%;
+    transition: transform 0.35s var(--ease);
+  }
+  /* salida: un trébol se abre en el centro y deja ver la tienda */
+  :global(html.intro-sale) .loader {
+    animation: loader-sale 0.76s var(--ease-io) both;
+    -webkit-mask: url('/marca/trebol-mascara.svg') 50% 50% / 0 0 no-repeat, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: url('/marca/trebol-mascara.svg') 50% 50% / 0 0 no-repeat exclude, linear-gradient(#000 0 0);
+  }
+  :global(html.intro-sale) .loader__marca,
+  :global(html.intro-sale) .loader__nombre,
+  :global(html.intro-sale) .loader__barra {
+    transition: transform 0.6s var(--ease-io), opacity 0.4s;
+    transform: scale(1.15);
+    opacity: 0;
+  }
+  @keyframes loader-sale {
+    from {
+      -webkit-mask-size: 0 0, auto;
+      mask-size: 0 0, auto;
+    }
+    to {
+      -webkit-mask-size: 520vmax 520vmax, auto;
+      mask-size: 520vmax 520vmax, auto;
+    }
+  }
+</style>

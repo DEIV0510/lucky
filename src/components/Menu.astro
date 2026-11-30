@@ -1,0 +1,213 @@
+---
+// Menú móvil a pantalla completa: se abre con una máscara de trébol que crece desde el botón.
+import Trebol from './Trebol.astro';
+import { productos, urlProducto, precio } from '../data/productos';
+import { TIENDA, enlaces, redes } from '../data/tienda';
+const items = [
+  { href: '/#coleccion', texto: 'Colección' },
+  { href: '/#angulos', texto: 'Ángulos' },
+  { href: '/#tienda', texto: 'La tienda' },
+  { href: '#contacto', texto: 'Contacto' },
+];
+const d = TIENDA.direccion;
+---
+
+<dialog class="menu oscuro" id="menu" aria-label="Menú">
+  <div class="menu__in">
+    <div class="menu__cab">
+      <span class="etiqueta">Menú</span>
+      <button type="button" class="menu__cerrar" data-cerrar aria-label="Cerrar menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+      </button>
+    </div>
+    <nav aria-label="Menú principal">
+      <ol class="menu__lista">
+        {
+          items.map((it, i) => (
+            <li>
+              <a href={it.href} data-cerrar-al-ir>
+                <span class="etiqueta">{String(i + 1).padStart(2, '0')}</span>
+                {it.texto}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <ul class="menu__prod">
+      {
+        productos.map((p) => (
+          <li>
+            <a href={urlProducto(p)} data-cerrar-al-ir>
+              <span>
+                {p.nombre} <span class="menu__ref">{p.ref}</span>
+              </span>
+              <span>{precio(p.precio)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="menu__pie etiqueta">
+      <a href={enlaces.comoLlegar} target="_blank" rel="noopener noreferrer">{d.calle} · {d.ciudad} ↗</a>
+      {enlaces.whatsapp && <a href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
+      {redes.map((r) => <a href={r.href} target="_blank" rel="noopener noreferrer">{r.nombre} ↗</a>)}
+    </div>
+  </div>
+  <Trebol class="menu__trebol" />
+</dialog>
+
+<style>
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--tinta);
+    color: var(--papel);
+    overflow: hidden auto;
+  }
+  .menu::backdrop {
+    background: transparent;
+  }
+  .menu[open] {
+    display: block;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu[open] {
+      animation: menu-abre 0.75s var(--ease-io) both;
+      -webkit-mask: url('/marca/trebol-mascara.svg') var(--ox, 90%) var(--oy, 4%) / 0 0 no-repeat;
+      mask: url('/marca/trebol-mascara.svg') var(--ox, 90%) var(--oy, 4%) / 0 0 no-repeat;
+    }
+    .menu.cierra {
+      animation: menu-cierra 0.35s var(--ease) both;
+    }
+    .menu[open] .menu__lista li {
+      animation: sube 0.8s var(--ease) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.06s);
+    }
+  }
+  @keyframes menu-abre {
+    from {
+      -webkit-mask-size: 0 0;
+      mask-size: 0 0;
+    }
+    99% {
+      -webkit-mask-size: 520vmax 520vmax;
+      mask-size: 520vmax 520vmax;
+    }
+    to {
+      -webkit-mask: none;
+      mask: none;
+    }
+  }
+  @keyframes menu-cierra {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sube {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
+  .menu__in {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    padding: 12px var(--gutter) 32px;
+  }
+  .menu__cab {
+    height: calc(var(--hd) - 12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgb(243 243 239 / 0.6);
+  }
+  .menu__cerrar {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    color: var(--papel);
+  }
+  .menu__cerrar svg {
+    width: 26px;
+    height: 26px;
+  }
+  .menu__lista li:nth-child(2) {
+    --i: 1;
+  }
+  .menu__lista li:nth-child(3) {
+    --i: 2;
+  }
+  .menu__lista li:nth-child(4) {
+    --i: 3;
+  }
+  .menu__lista a {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.8rem;
+    font-stretch: 62%;
+    font-weight: 650;
+    text-transform: uppercase;
+    font-size: clamp(3rem, 15vw, 5.5rem);
+    line-height: 0.95;
+    padding-block: 0.1rem;
+  }
+  .menu__lista .etiqueta {
+    color: var(--lima);
+    padding-top: 0.6rem;
+  }
+  .menu__prod {
+    border-top: 1px solid var(--tinta-3);
+  }
+  .menu__prod a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--tinta-3);
+    font-size: 0.95rem;
+  }
+  .menu__ref {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: rgb(243 243 239 / 0.55);
+  }
+  .menu__pie {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.4rem;
+    color: rgb(243 243 239 / 0.75);
+  }
+  .menu__pie a {
+    padding-block: 0.5rem;
+  }
+  .menu > :global(.menu__trebol) {
+    position: absolute;
+    width: 90vw;
+    max-width: 520px;
+    height: auto;
+    right: -28vw;
+    bottom: -14vw;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .menu > :global(.menu__trebol path) {
+    fill: none;
+    stroke: var(--lima);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+</style>

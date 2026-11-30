@@ -1,0 +1,41 @@
+---
+// Describe solo lo que el sitio hace de verdad: sin cookies, sin analítica, sin servidor de pedidos.
+import Legal from '../layouts/Legal.astro';
+import { TIENDA, enlaces } from '../data/tienda';
+const d = TIENDA.direccion;
+---
+
+<Legal titulo="Política de privacidad" descripcion="Cómo trata LUCKY STORE los datos de quienes visitan su tienda en línea y hacen pedidos por WhatsApp.">
+  <p>
+    Esta página explica qué datos usa el sitio de {TIENDA.nombre} ({d.calle}, {d.barrio}, {d.ciudad}, {d.departamento}, {d.pais}) y para qué.
+  </p>
+
+  <h2>Qué guardamos</h2>
+  <ul>
+    <li>El sitio no usa cookies de publicidad ni herramientas de analítica.</li>
+    <li>
+      Los productos que agregas a tu pedido y el nombre que escribes se guardan solo en tu propio navegador (almacenamiento local), para que no los pierdas si
+      cierras la página. No se envían a ningún servidor de la tienda.
+    </li>
+    <li>Puedes borrarlos cuando quieras con «Vaciar pedido» o limpiando los datos del sitio en tu navegador.</li>
+  </ul>
+
+  <h2>Cuando envías tu pedido</h2>
+  <p>
+    Al tocar «Continuar a WhatsApp», el sitio abre WhatsApp con un mensaje ya escrito con tu nombre y los productos elegidos. El mensaje solo se envía si tú lo
+    mandas desde WhatsApp. A partir de ahí, la conversación se rige también por las condiciones y la política de privacidad de WhatsApp.
+  </p>
+  <p>Esos datos sirven para responder tu pedido: confirmar disponibilidad y acordar el pago y la entrega.</p>
+
+  <h2>Tus derechos</h2>
+  <p>
+    De acuerdo con la Ley 1581 de 2012 de protección de datos personales en Colombia, puedes pedir que consultemos, actualicemos o eliminemos los datos que nos
+    hayas enviado. Escríbenos{enlaces.whatsapp ? ' por WhatsApp' : ''}{enlaces.correo ? ` o a ${TIENDA.correo}` : ''} o acércate a la tienda en {d.calle}, {d.ciudad}.
+  </p>
+
+  <h2>Servicios externos</h2>
+  <ul>
+    <li>«Cómo llegar» abre Google Maps en otra pestaña.</li>
+    <li>Los enlaces a redes sociales y a WhatsApp abren esos servicios, que tienen sus propias políticas.</li>
+  </ul>
+</Legal>

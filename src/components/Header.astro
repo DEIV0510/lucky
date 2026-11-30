@@ -1,0 +1,186 @@
+---
+import { logo } from '../lib/imagenes';
+const enlaces = [
+  { href: '/#coleccion', texto: 'Colección', id: 'coleccion' },
+  { href: '/#angulos', texto: 'Ángulos', id: 'angulos' },
+  { href: '/#tienda', texto: 'La tienda', id: 'tienda' },
+  { href: '#contacto', texto: 'Contacto', id: 'contacto' },
+];
+---
+
+<header class="hd" data-hd>
+  <div class="hd__in wrap">
+    <a class="hd__logo" href="/" aria-label="LUCKY STORE, ir al inicio">
+      <picture>
+        <source type="image/avif" srcset={logo.srcset('avif')} sizes="52px" />
+        <img src={logo.src(160)} srcset={logo.srcset('webp')} sizes="52px" width="52" height="52" alt="" decoding="async" />
+      </picture>
+    </a>
+    <nav class="hd__nav" aria-label="Principal">
+      {
+        enlaces.map((e) => (
+          <a href={e.href} data-nav={e.id}>
+            {e.texto}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="hd__acciones">
+      <button type="button" class="hd__pedido" data-abrir-pedido aria-haspopup="dialog" aria-controls="pedido">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+          <path d="M5 8h14l-1.2 12H6.2L5 8Z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path>
+        </svg>
+        <span class="hd__txt">Pedido</span>
+        <span class="hd__n" data-pedido-n aria-hidden="true">0</span>
+        <span class="sr" data-pedido-sr>Abrir pedido, sin productos</span>
+      </button>
+      <button type="button" class="hd__menu" data-abrir-menu aria-haspopup="dialog" aria-controls="menu" aria-label="Abrir menú">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .hd {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    height: var(--hd);
+    transition: transform 0.5s var(--ease), background-color 0.4s var(--ease), border-color 0.4s var(--ease);
+    border-bottom: 1px solid transparent;
+  }
+  .hd.solido {
+    background: rgb(243 243 239 / 0.94);
+    border-bottom-color: var(--linea);
+  }
+  .hd.oculto {
+    transform: translateY(-100%);
+  }
+  .hd__in {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .hd__logo img {
+    width: 52px;
+    height: 52px;
+    transition: transform 0.6s var(--ease);
+  }
+  @media (hover: hover) {
+    .hd__logo:hover img {
+      transform: rotate(-8deg);
+    }
+  }
+  .hd__nav {
+    display: none;
+  }
+  .hd__acciones {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hd__pedido {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 44px;
+    padding: 0 0.7rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .hd__pedido svg {
+    width: 24px;
+    height: 24px;
+  }
+  .hd__txt {
+    display: none;
+  }
+  .hd__n {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: grid;
+    place-items: center;
+    background: var(--tinta);
+    color: var(--papel);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    transition: background 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  .hd__n.lleno {
+    background: var(--lima);
+    color: var(--tinta);
+    box-shadow: inset 0 0 0 1px var(--tinta);
+  }
+  .hd__n.salta {
+    animation: salta 0.6s var(--ease);
+  }
+  @keyframes salta {
+    30% {
+      transform: scale(1.35);
+    }
+  }
+  .hd__menu {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-content: center;
+    gap: 6px;
+  }
+  .hd__menu span {
+    display: block;
+    width: 24px;
+    height: 1.5px;
+    background: currentColor;
+  }
+  .hd__menu span:last-child {
+    width: 16px;
+    margin-left: auto;
+  }
+  @media (min-width: 960px) {
+    .hd__nav {
+      display: flex;
+      gap: clamp(1.2rem, 2.6vw, 2.6rem);
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .hd__nav a {
+      position: relative;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 0.6rem 0;
+    }
+    .hd__nav a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0.2rem;
+      height: 1px;
+      background: var(--tinta);
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      transition: transform 0.45s var(--ease);
+    }
+    .hd__nav a:hover::after,
+    .hd__nav a[aria-current='true']::after {
+      transform: scaleX(1);
+    }
+    .hd__txt {
+      display: inline;
+    }
+    .hd__menu {
+      display: none;
+    }
+  }
+</style>

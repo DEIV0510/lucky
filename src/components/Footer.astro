@@ -1,0 +1,166 @@
+---
+import { logo } from '../lib/imagenes';
+import { productos, urlProducto } from '../data/productos';
+import { TIENDA, enlaces, redes } from '../data/tienda';
+const d = TIENDA.direccion;
+const anio = new Date().getFullYear();
+---
+
+<footer class="pie oscuro" id="contacto">
+  <div class="wrap">
+    <div class="pie__marca">
+      <picture>
+        <source type="image/avif" srcset={logo.srcset('avif')} sizes="120px" />
+        <img src={logo.src(240)} srcset={logo.srcset('webp')} sizes="120px" width="120" height="120" alt="LUCKY STORE" loading="lazy" decoding="async" />
+      </picture>
+      <p class="pie__lema display">Tu estilo.<br />Tu actitud.<br />Tu suerte.</p>
+    </div>
+
+    <div class="pie__cols">
+      <nav aria-label="Navegación del pie">
+        <h2 class="etiqueta">Navegación</h2>
+        <ul>
+          <li><a class="enlace" href="/">Inicio</a></li>
+          <li><a class="enlace" href="/#coleccion">Colección</a></li>
+          <li><a class="enlace" href="/#angulos">Ángulos</a></li>
+          <li><a class="enlace" href="/#tienda">La tienda</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Colección">
+        <h2 class="etiqueta">Colección</h2>
+        <ul>
+          {
+            productos.map((p) => (
+              <li>
+                <a class="enlace" href={urlProducto(p)}>
+                  {p.nombre} · {p.ref}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+      <div>
+        <h2 class="etiqueta">Ubicación</h2>
+        <address>
+          {TIENDA.nombre}<br />
+          {d.calle}<br />
+          {d.barrio}<br />
+          {d.ciudad}, {d.departamento}<br />
+          {d.pais}
+        </address>
+        <a class="enlace pie__llegar" href={enlaces.comoLlegar} target="_blank" rel="noopener noreferrer">Cómo llegar ↗</a>
+      </div>
+      <div>
+        <h2 class="etiqueta">Contacto</h2>
+        <ul>
+          {enlaces.whatsapp && <li><a class="enlace" href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></li>}
+          {redes.map((r) => <li><a class="enlace" href={r.href} target="_blank" rel="noopener noreferrer">{r.nombre} ↗</a></li>)}
+          {enlaces.correo && <li><a class="enlace" href={enlaces.correo}>{TIENDA.correo}</a></li>}
+          <li><a class="enlace" href={enlaces.mapa} target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pie__base">
+      <p class="etiqueta">© {anio} {TIENDA.nombre} · {d.ciudad}, {d.departamento}</p>
+      <ul class="pie__legal">
+        <li><a class="etiqueta" href="/privacidad/">Privacidad</a></li>
+        <li><a class="etiqueta" href="/terminos/">Términos y condiciones</a></li>
+        <li><a class="etiqueta" href="/cambios-y-devoluciones/">Cambios y devoluciones</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .pie {
+    background: var(--tinta);
+    color: var(--papel);
+    padding-block: clamp(56px, 8vw, 110px) 28px;
+    border-top: 1px solid var(--tinta-3);
+  }
+  .pie__marca {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding-bottom: clamp(36px, 5vw, 64px);
+    border-bottom: 1px solid var(--tinta-3);
+  }
+  .pie__marca img {
+    width: clamp(84px, 9vw, 120px);
+    height: auto;
+  }
+  .pie__lema {
+    font-size: clamp(2rem, 6vw, 4.4rem);
+    text-align: right;
+    color: var(--papel);
+  }
+  .pie__cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 20px;
+    padding-block: clamp(36px, 5vw, 64px);
+  }
+  .pie__cols h2 {
+    color: var(--lima);
+    margin-bottom: 1rem;
+  }
+  .pie__cols ul {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .pie__cols a,
+  .pie__cols address {
+    color: rgb(243 243 239 / 0.82);
+    font-size: 0.92rem;
+    font-style: normal;
+    line-height: 1.6;
+  }
+  .pie__llegar {
+    margin-top: 0.6rem;
+  }
+  .pie__base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 22px;
+    border-top: 1px solid var(--tinta-3);
+    color: rgb(243 243 239 / 0.55);
+  }
+  .pie__legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+  }
+  .pie__legal a {
+    display: inline-block;
+    padding-block: 0.4rem;
+    color: rgb(243 243 239 / 0.7);
+  }
+  @media (hover: hover) {
+    .pie__legal a:hover {
+      color: var(--papel);
+    }
+  }
+  @media (min-width: 900px) {
+    .pie__cols {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .pie__cols > :last-child,
+    .pie__cols > :nth-child(3) {
+      grid-column: span 1;
+    }
+    .pie__marca {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .pie__lema {
+      text-align: left;
+    }
+  }
+</style>

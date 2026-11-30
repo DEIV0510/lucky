@@ -1,0 +1,388 @@
+---
+import Foto from './Foto.astro';
+import Trebol from './Trebol.astro';
+import { productos, precio, urlProducto } from '../data/productos';
+
+// Composición: tres jeans reales con fondo transparente, de distintas referencias.
+const [relax, baggy69, baggy70] = productos;
+const piezas = [
+  { p: baggy69, v: baggy69.variantes[0], clase: 'izq', z: 0.6 },
+  { p: baggy70, v: baggy70.variantes[1], clase: 'centro', z: 1, lcp: true },
+  { p: relax, v: relax.variantes[2], clase: 'der', z: 0.8 },
+];
+---
+
+<section class="hero" id="inicio" data-hero aria-labelledby="hero-titulo">
+  <div class="hero__in wrap">
+    <div class="hero__texto">
+      <p class="hero__lugar etiqueta">Zarzal · Valle del Cauca</p>
+      <h1 class="hero__titulo display" id="hero-titulo">
+        <span class="linea"><span>Tu estilo.</span></span>
+        <span class="linea"><span>Tu actitud.</span></span>
+        <span class="linea"><span>Tu suerte<Trebol class="hero__punto" /></span></span>
+      </h1>
+      <p class="hero__sub">Jeans para quienes no siguen tendencias, las hacen propias.</p>
+      <div class="hero__cta">
+        <a class="btn" href="#coleccion">
+          Explorar colección
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"></path></svg>
+        </a>
+        <p class="hero__desde etiqueta">Desde <strong>{precio(relax.precio)}</strong></p>
+      </div>
+    </div>
+
+    <div class="hero__escena" data-escena aria-hidden="true">
+      <div class="capa capa--trebol" data-z="0.25"><Trebol class="hero__trebol" /></div>
+      {
+        piezas.map(({ p, v, clase, z, lcp }) => (
+          <div class={`capa capa--jean ${clase}`} data-z={z}>
+            <span class="sombra" />
+            <Foto
+              id={v.foto}
+              tipo="sinfondo"
+              alt=""
+              sizes="(min-width: 960px) 20vw, 34vw"
+              lazy={false}
+              prioridad={!!lcp}
+              carga
+              class="jean"
+            />
+            <a class="nota etiqueta" href={urlProducto(p, v)} tabindex="-1">
+              <span>Ref. {p.ref}</span>
+              <span>{precio(p.precio)}</span>
+            </a>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <a class="hero__bajar etiqueta" href="#coleccion"><span>Colección</span><i aria-hidden="true"></i></a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    padding-top: calc(var(--hd) + clamp(12px, 3vh, 40px));
+    padding-bottom: clamp(28px, 6vh, 64px);
+    overflow: clip;
+  }
+  .hero__in {
+    display: grid;
+    gap: 0;
+  }
+  /* móvil y tablet: titular → jeans → texto y botón (el producto entra en la primera pantalla) */
+  .hero__texto {
+    display: contents;
+  }
+  .hero__lugar {
+    order: 1;
+  }
+  .hero__titulo {
+    order: 2;
+  }
+  .hero__escena {
+    order: 3;
+    margin-top: clamp(14px, 3vw, 28px);
+  }
+  .hero__sub {
+    order: 4;
+  }
+  .hero__cta {
+    order: 5;
+  }
+  .hero__lugar {
+    color: var(--gris);
+    margin-bottom: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .hero__lugar::before {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+  }
+  .hero__titulo {
+    font-size: clamp(3rem, 13.5vw, 5.4rem);
+  }
+  .linea {
+    display: block;
+    overflow: clip;
+    padding-bottom: 0.04em;
+    white-space: nowrap;
+  }
+  .linea > span {
+    display: inline-flex;
+    align-items: baseline;
+  }
+  .hero__titulo :global(.hero__punto) {
+    flex: none;
+    width: 0.3em;
+    height: 0.3em;
+    margin-left: 0.05em;
+  }
+  .hero__sub {
+    max-width: 30ch;
+    margin-top: 1.2rem;
+    font-size: clamp(1rem, 1.3vw, 1.15rem);
+    line-height: 1.45;
+    color: var(--tinta-3);
+  }
+  .hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.6rem;
+    margin-top: 1.6rem;
+  }
+  .hero__desde {
+    color: var(--gris);
+  }
+  .hero__desde strong {
+    color: var(--tinta);
+    font-weight: 400;
+  }
+
+  /* escena */
+  .hero__escena {
+    position: relative;
+    aspect-ratio: 1 / 0.95;
+    width: 100%;
+    max-width: 560px;
+    justify-self: center;
+    --mx: 0;
+    --my: 0;
+    --sy: 0;
+  }
+  .capa {
+    position: absolute;
+    translate: calc(var(--mx) * var(--zz, 1) * 14px) calc(var(--my) * var(--zz, 1) * 10px + var(--sy) * var(--zz, 1) * -60px);
+    transition: translate 0.6s var(--ease);
+  }
+  .capa--trebol {
+    --zz: 0.25;
+    left: 30%;
+    top: -7%;
+    width: 64%;
+  }
+  .capa--trebol :global(.hero__trebol) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .capa--jean {
+    bottom: 0;
+  }
+  .capa--jean :global(.jean img) {
+    width: auto;
+    max-width: none;
+    height: 100%;
+  }
+  .capa--jean :global(.jean) {
+    height: 100%;
+  }
+  .izq {
+    --zz: 0.6;
+    left: 4%;
+    height: 80%;
+    bottom: 3%;
+    z-index: 1;
+  }
+  .centro {
+    --zz: 1;
+    left: 33%;
+    height: 94%;
+    z-index: 3;
+  }
+  .der {
+    --zz: 0.8;
+    left: 63%;
+    height: 76%;
+    bottom: 6%;
+    z-index: 2;
+  }
+  .sombra {
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: -2.5%;
+    height: 6%;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.28), transparent);
+    z-index: -1;
+  }
+  .nota {
+    position: absolute;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0.45rem 0.6rem;
+    background: rgb(243 243 239 / 0.86);
+    border: 1px solid var(--tinta);
+    white-space: nowrap;
+    transition: background 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  .nota::before {
+    content: '';
+    position: absolute;
+    width: 34px;
+    height: 1px;
+    background: var(--tinta);
+    top: 50%;
+  }
+  .izq .nota {
+    top: 12%;
+    right: 74%;
+  }
+  .izq .nota::before {
+    left: 100%;
+  }
+  .centro .nota {
+    top: 6%;
+    left: 84%;
+  }
+  .centro .nota::before {
+    right: 100%;
+  }
+  .der .nota {
+    top: 30%;
+    left: 92%;
+  }
+  .der .nota::before {
+    right: 100%;
+  }
+  @media (hover: hover) {
+    .nota:hover {
+      background: var(--tinta);
+      color: var(--papel);
+    }
+  }
+
+  .hero__bajar {
+    display: none;
+  }
+
+  @media (min-width: 960px) {
+    .hero {
+      min-height: min(100svh, 980px);
+      display: flex;
+      align-items: center;
+      padding-bottom: 56px;
+    }
+    .hero__in {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      align-items: center;
+      gap: 0 2rem;
+    }
+    .hero__texto {
+      display: block;
+    }
+    .hero__escena {
+      margin-top: 0;
+    }
+    .hero__titulo {
+      font-size: clamp(5rem, 8.2vw, 9.4rem);
+    }
+    .hero__escena {
+      width: min(100%, 80svh, 780px);
+      max-width: none;
+      justify-self: end;
+    }
+    .nota {
+      display: flex;
+    }
+    .hero__bajar {
+      position: absolute;
+      left: var(--gutter);
+      bottom: 22px;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      color: var(--gris);
+    }
+    .hero__bajar i {
+      position: relative;
+      width: 1px;
+      height: 34px;
+      background: var(--linea);
+      overflow: hidden;
+    }
+    .hero__bajar i::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--tinta);
+      animation: bajar 2.4s var(--ease-io) infinite;
+    }
+  }
+  @media (min-width: 1500px) {
+    .hero__in {
+      padding-inline: calc(var(--gutter) + 1vw);
+    }
+  }
+  @keyframes bajar {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  /* entrada: la escena y el titular se arman cuando la página está lista
+     (después de la pantalla de carga, si la hay). Solo transformaciones:
+     la foto principal está pintada desde el primer fotograma. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js:not(.listo)) .linea > span {
+      transform: translateY(108%);
+    }
+    :global(html.js:not(.listo)) .capa--jean {
+      transform: translateY(9%);
+    }
+    :global(html.js:not(.listo)) .capa--trebol {
+      transform: scale(0.55) rotate(-40deg);
+    }
+    :global(html.js:not(.listo)) .hero__sub,
+    :global(html.js:not(.listo)) .hero__cta,
+    :global(html.js:not(.listo)) .hero__lugar,
+    :global(html.js:not(.listo)) .nota {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    .linea > span {
+      transition: transform 1.1s var(--ease);
+    }
+    .linea:nth-child(2) > span {
+      transition-delay: 0.08s;
+    }
+    .linea:nth-child(3) > span {
+      transition-delay: 0.16s;
+    }
+    .capa--jean {
+      transition: transform 1.3s var(--ease), translate 0.6s var(--ease);
+    }
+    .izq {
+      transition-delay: 0.12s, 0s;
+    }
+    .der {
+      transition-delay: 0.22s, 0s;
+    }
+    .capa--trebol {
+      transition: transform 1.6s var(--ease), translate 0.6s var(--ease);
+    }
+    .hero__sub,
+    .hero__cta,
+    .hero__lugar,
+    .nota {
+      transition: opacity 0.9s var(--ease) 0.35s, transform 0.9s var(--ease) 0.35s, background 0.3s, color 0.3s;
+    }
+    .capa--trebol :global(.hero__trebol) {
+      animation: flota 9s ease-in-out infinite alternate;
+    }
+  }
+  @keyframes flota {
+    to {
+      transform: rotate(8deg) scale(1.02);
+    }
+  }
+</style>

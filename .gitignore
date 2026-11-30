@@ -1,0 +1,22 @@
+# dependencias y compilados
+node_modules/
+dist/
+.astro/
+.cache/
+.vercel/
+
+# material original del cliente (fotos y video sin procesar)
+_material/
+
+# entorno
+.env
+.env.*
+!.env.example
+
+# configuración local del editor
+.claude/
+
+# sistema
+.DS_Store
+Thumbs.db
+*.log

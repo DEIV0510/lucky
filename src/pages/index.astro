@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Coleccion from '../components/Coleccion.astro';
+import Angulos from '../components/Angulos.astro';
+import Tienda from '../components/Tienda.astro';
+import { productos, precio, urlProducto } from '../data/productos';
+import { srcset } from '../lib/imagenes';
+
+const site = Astro.site!;
+const lista = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Colección LUCKY STORE',
+  itemListElement: productos.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: new URL(urlProducto(p), site).href,
+    name: `${p.nombre} Ref. ${p.ref}`,
+  })),
+};
+const desde = precio(Math.min(...productos.map((p) => p.precio)));
+---
+
+<Base
+  titulo="LUCKY STORE · Jeans Baggy, Cargo y Relax Fit en Zarzal"
+  descripcion={`Tienda de ropa en Zarzal, Valle del Cauca. Jeans baggy extra cargo y relax fit para hombre, moda urbana desde ${desde}. Arma tu pedido y confírmalo por WhatsApp.`}
+  jsonld={[lista]}
+  intro
+  indicador
+  precargas={[
+    {
+      href: '/img/p/070-dirty-sinfondo-360.avif',
+      imagesrcset: srcset('070-dirty', 'sinfondo', 'avif'),
+      imagesizes: '(min-width: 960px) 20vw, 34vw',
+    },
+  ]}
+>
+  <Hero />
+  <Coleccion />
+  <Angulos />
+  <Tienda />
+</Base>
