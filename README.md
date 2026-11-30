@@ -43,7 +43,6 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 
 | Dato | Dónde | Mientras esté vacío |
 |---|---|---|
-| WhatsApp de ventas | `src/data/tienda.ts` → `whatsapp` | El pedido abre WhatsApp para que el cliente elija el chat; no se muestran el botón flotante ni los enlaces de WhatsApp |
 | Instagram / TikTok / Facebook | `src/data/tienda.ts` | No aparecen |
 | Horario | `src/data/tienda.ts` → `horario` | No aparece |
 | Correo | `src/data/tienda.ts` → `correo` | No aparece |

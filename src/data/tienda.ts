@@ -9,9 +9,9 @@ export const TIENDA = {
   nombre: 'LUCKY STORE',
   lema: 'Tu estilo. Tu actitud. Tu suerte.',
 
-  // PENDIENTE: WhatsApp de ventas con indicativo y solo dígitos. Ejemplo de formato: '573001234567'.
-  // Vacío: el pedido igual se arma y se abre WhatsApp para que el cliente elija el chat.
-  whatsapp: '',
+  // WhatsApp de ventas con indicativo y solo dígitos (320 542 5193, confirmado por el usuario el 30-nov-2026;
+  // es el teléfono de la ficha de Google Maps). Vacío: el pedido se arma y el cliente elige el chat.
+  whatsapp: '573205425193',
 
   // PENDIENTE: usuario de Instagram sin @ (ej. formato 'luckystore'). Vacío = no se muestra.
   instagram: '',
