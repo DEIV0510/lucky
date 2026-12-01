@@ -48,7 +48,7 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 | Horario | `src/data/tienda.ts` → `horario` | No aparece |
 | Correo | `src/data/tienda.ts` → `correo` | No aparece |
 | Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
-| Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://lucky-store.vercel.app` en canonical, Open Graph y sitemap |
+| Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://luckystore-zarzal.vercel.app` en canonical, Open Graph y sitemap |
 | Disponibilidad por talla | — | No se publica: «se confirma por WhatsApp» |
 
 Ojo con el mapa: buscando solo «Calle 9 #10-79, Zarzal», Google marca otro punto. Los botones
@@ -76,10 +76,14 @@ correr `npm run images` (fotos), `npm run video` (requiere ffmpeg) y `npm run fo
 
 ## Publicar (Vercel)
 
-1. vercel.com → Add New → Project → importar `DEIV0510/lucky`. Framework: Astro (lo detecta).
-2. Variable de entorno `SITE_URL` = dominio final (ej. `https://luckystore.com.co`).
-3. Deploy. `vercel.json` ya trae HTTPS estricto, CSP y caché.
-4. Dominio: Project → Settings → Domains. Desde ahí, cada push a `main` publica.
+**En vivo desde el 1-dic-2026:** https://luckystore-zarzal.vercel.app — proyecto Vercel
+`luckystore-zarzal` conectado a `DEIV0510/lucky`: **cada push a `main` publica**.
+(`lucky-store.vercel.app` es de otra persona; no usarlo.) `vercel.json` fija Astro,
+`npm run build` y la salida `dist/`, además de HTTPS estricto, CSP y caché.
+
+Dominio propio (cuando exista): Project → Settings → Domains, y cambiar la variable de entorno
+`SITE_URL` (Production) al dominio nuevo + un despliegue nuevo para que canonical, Open Graph
+y sitemap lo usen.
 
 Hosting recomendado: **Vercel** (gratis para este tamaño, HTTPS automático, CDN, mitigación DDoS
 incluida). Alternativa equivalente: Cloudflare Pages. Dominio sugerido: `.com.co` o `.co`

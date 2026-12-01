@@ -54,6 +54,10 @@ const csp = [
 
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json',
+  // Vercel lee este archivo ANTES de compilar: sin esto toma el preset «Other» y serviría public/
+  framework: 'astro',
+  buildCommand: 'npm run build',
+  outputDirectory: 'dist',
   cleanUrls: true,
   trailingSlash: true,
   headers: [
