@@ -27,7 +27,8 @@ y cierre por WhatsApp.
 ## Tecnología
 
 Astro 7 (salida estática) + TypeScript sin frameworks de interfaz. Una sola fuente variable
-autoalojada (Archivo, ancho 62–100) + JetBrains Mono para rótulos. Fotos AVIF + WebP con
+autoalojada (Archivo, ancho 62–100): condensada para titulares y a ancho normal para texto y
+rótulos (cifras tabulares; la mono anterior hacía que el 0 se leyera como 8). Fotos AVIF + WebP con
 `srcset`. Cero dependencias en el navegador.
 
 ```
@@ -43,7 +44,7 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 
 | Dato | Dónde | Mientras esté vacío |
 |---|---|---|
-| Instagram / TikTok / Facebook | `src/data/tienda.ts` | No aparecen |
+| TikTok / Facebook | `src/data/tienda.ts` | No aparecen |
 | Horario | `src/data/tienda.ts` → `horario` | No aparece |
 | Correo | `src/data/tienda.ts` → `correo` | No aparece |
 | Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
@@ -111,7 +112,20 @@ Externo / pendiente:
 - Activar 2FA en GitHub y Vercel.
 - Ningún sitio es invulnerable: revisar dependencias con `npm audit` antes de cada cambio grande.
 
-## Pruebas hechas (29-nov-2026)
+## Pruebas hechas (1-dic-2026, tras el ajuste de rótulos, hero y zonas táctiles)
+
+- 76 pruebas de punta a punta (Playwright + Chrome) sobre `dist/` con las cabeceras de
+  `vercel.json`: 8 páginas (404 incluida) con todas sus imágenes, precios y tallas de las 3
+  referencias, 6 tonos con su foto, compra rápida, ficha con color en la URL, pedido (subtotal
+  $290.000 → subir/bajar cantidad → quitar → $210.000), nombre vacío / con código, mensaje de
+  WhatsApp completo, almacenamiento manipulado, móvil 390 px (sin desborde, dos columnas,
+  menú, barra de pedido, zonas táctiles ≥ 40 px), pantalla de carga (2,3 s, no se repite en la
+  sesión, no aparece con movimiento reducido), sin errores de consola ni de CSP.
+- `astro check` 0 errores · 0 enlaces rotos · `npm audit` 0 vulnerabilidades.
+- Lighthouse (local): portada móvil 97 · 100 · 100 · 100 (LCP 2,6 s en 4G lenta simulada,
+  CLS 0, TBT 0); ficha móvil 100 · 100 · 100 · 100; escritorio 100 · 100 · 100 · 100.
+
+### Anteriores (29-nov-2026)
 
 - 54 pruebas de punta a punta (Playwright + Chrome): pantalla de carga, imágenes, precios,
   variantes, tallas, compra rápida, ficha con color en URL, pedido (cálculos, quitar,

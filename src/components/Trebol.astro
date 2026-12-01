@@ -1,20 +1,23 @@
 ---
 // Trébol de LUCKY (mismas hojas y degradado que el logo) como gráfico en línea.
 // `hojas` deja cada hoja en su propio <path> para animarlas por separado.
+// `linea` lo dibuja solo con el contorno (pathLength=1 para animar el trazo con CSS).
 interface Props {
   class?: string;
   hojas?: boolean;
   plano?: string;
+  linea?: boolean;
 }
-const { class: clase, hojas = false, plano } = Astro.props;
+const { class: clase, hojas = false, plano, linea = false } = Astro.props;
 const d = 'M0 6C-4-1-21.5-12-21.5-29-21.5-40.5-9-45 0-36 9-45 21.5-40.5 21.5-29 21.5-12 4-1 0 6Z';
 const gid = `tg-${Math.random().toString(36).slice(2, 7)}`;
-const fill = plano ?? `url(#${gid})`;
+const fill = linea ? 'none' : (plano ?? `url(#${gid})`);
+const largo = linea ? 1 : undefined;
 ---
 
 <svg class={clase} viewBox="-48 -48 96 96" aria-hidden="true" focusable="false">
   {
-    !plano && (
+    !plano && !linea && (
       <defs>
         <radialGradient id={gid} cx="0" cy="0" r="46" gradientUnits="userSpaceOnUse">
           <stop offset="0" stop-color="#f1f3be" />
@@ -25,6 +28,16 @@ const fill = plano ?? `url(#${gid})`;
     )
   }
   <g fill={fill}>
-    {[45, 135, 225, 315].map((r, i) => (hojas ? <g class={`hoja hoja-${i + 1}`}><path d={d} transform={`rotate(${r})`} /></g> : <path d={d} transform={`rotate(${r})`} />))}
+    {
+      [45, 135, 225, 315].map((r, i) =>
+        hojas ? (
+          <g class={`hoja hoja-${i + 1}`}>
+            <path d={d} transform={`rotate(${r})`} pathLength={largo} />
+          </g>
+        ) : (
+          <path d={d} transform={`rotate(${r})`} pathLength={largo} />
+        ),
+      )
+    }
   </g>
 </svg>

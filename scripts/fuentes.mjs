@@ -1,7 +1,8 @@
 // Fuentes autoalojadas (sin peticiones a Google):
 // - Archivo variable, ejes de ancho 62–100 y peso 300–800: la versión condensada es la
 //   tipografía de impacto y la normal es el texto. Una sola descarga para las dos.
-// - JetBrains Mono 400 solo para rótulos tipo etiqueta (REF, tallas, índices).
+// - Los rótulos (REF, tallas, índices, precios chicos) usan la misma Archivo a ancho normal:
+//   la mono anterior tenía el 0 con punto y a 1x se leía como 8 («$88.888», talla «38»).
 // Se recortan a los glifos del español, llevan hash en el nombre (caché inmutable) y una
 // fuente de respaldo con métricas ajustadas para que el diseño no salte al cargar.
 import fs from 'node:fs';
@@ -10,7 +11,6 @@ import crypto from 'node:crypto';
 import subsetFont from 'subset-font';
 import { createFontStack } from '@capsizecss/core';
 import archivo from '@capsizecss/metrics/archivo';
-import jetbrains from '@capsizecss/metrics/jetBrainsMono';
 import arial from '@capsizecss/metrics/arial';
 
 const OUT_DIR = 'public/fonts';
@@ -38,10 +38,8 @@ async function build(src, base, opts = {}) {
 const archivoHref = await build('node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2', 'archivo', {
   variationAxes: { wdth: { min: 62, max: 100 }, wght: { min: 300, max: 800 } },
 });
-const monoHref = await build('node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2', 'mono');
 
 const text = createFontStack([archivo, arial], { fontFaceFormat: 'styleString' });
-const mono = createFontStack([jetbrains, { ...arial, familyName: 'Courier New' }], { fontFaceFormat: 'styleString' });
 
 const css = `/* Generado por scripts/fuentes.mjs — no editar a mano. */
 @font-face {
@@ -52,21 +50,12 @@ const css = `/* Generado por scripts/fuentes.mjs — no editar a mano. */
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: 'JetBrains Mono';
-  src: url('${monoHref}') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
 ${text.fontFaces}
-${mono.fontFaces}
 :root {
   --font: ${text.fontFamily}, system-ui, sans-serif;
-  --font-mono: ${mono.fontFamily}, ui-monospace, monospace;
 }
 `;
 
 fs.writeFileSync('src/styles/fuentes.css', css);
-fs.writeFileSync('src/data/fuentes.json', JSON.stringify({ archivo: archivoHref, mono: monoHref }, null, 2) + '\n');
+fs.writeFileSync('src/data/fuentes.json', JSON.stringify({ archivo: archivoHref }, null, 2) + '\n');
 console.log('→ src/styles/fuentes.css, src/data/fuentes.json');

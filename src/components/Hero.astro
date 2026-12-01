@@ -32,7 +32,7 @@ const piezas = [
     </div>
 
     <div class="hero__escena" data-escena aria-hidden="true">
-      <div class="capa capa--trebol" data-z="0.25"><Trebol class="hero__trebol" /></div>
+      <div class="capa capa--trebol" data-z="0.25"><Trebol class="hero__trebol" linea /></div>
       {
         piezas.map(({ p, v, clase, z, lcp }) => (
           <div class={`capa capa--jean ${clase}`} data-z={z}>
@@ -160,16 +160,31 @@ const piezas = [
     translate: calc(var(--mx) * var(--zz, 1) * 14px) calc(var(--my) * var(--zz, 1) * 10px + var(--sy) * var(--zz, 1) * -60px);
     transition: translate 0.6s var(--ease);
   }
+  /* el trébol del logo en línea fina: el verde queda de acento y los jeans mandan */
   .capa--trebol {
     --zz: 0.25;
-    left: 30%;
-    top: -7%;
-    width: 64%;
+    left: -9%;
+    top: -19%;
+    width: 118%;
   }
   .capa--trebol :global(.hero__trebol) {
     width: 100%;
     height: auto;
     aspect-ratio: 1;
+    overflow: visible;
+  }
+  .capa--trebol :global(.hero__trebol path) {
+    stroke: var(--trebol-2);
+    /* unidades del viewBox (96): ≈1 px en celular y ≈1,2 px en escritorio; sin
+       vector-effect para que pathLength=1 sirva al dibujar el trazo */
+    stroke-width: 0.34;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+  @media (min-width: 960px) {
+    .capa--trebol :global(.hero__trebol path) {
+      stroke-width: 0.24;
+    }
   }
   .capa--jean {
     bottom: 0;
@@ -340,7 +355,13 @@ const piezas = [
       transform: translateY(9%);
     }
     :global(html.js:not(.listo)) .capa--trebol {
-      transform: scale(0.55) rotate(-40deg);
+      transform: scale(0.85) rotate(-25deg);
+    }
+    :global(html.js:not(.listo)) .capa--trebol :global(path) {
+      stroke-dashoffset: 1;
+    }
+    .capa--trebol :global(path) {
+      transition: stroke-dashoffset 2.4s var(--ease) 0.15s;
     }
     :global(html.js:not(.listo)) .hero__sub,
     :global(html.js:not(.listo)) .hero__cta,

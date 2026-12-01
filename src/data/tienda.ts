@@ -13,8 +13,8 @@ export const TIENDA = {
   // es el teléfono de la ficha de Google Maps). Vacío: el pedido se arma y el cliente elige el chat.
   whatsapp: '573205425193',
 
-  // PENDIENTE: usuario de Instagram sin @ (ej. formato 'luckystore'). Vacío = no se muestra.
-  instagram: '',
+  // Usuario de Instagram sin @ (confirmado por el usuario el 30-nov-2026). Vacío = no se muestra.
+  instagram: 'lucky_store_zarzal',
   // PENDIENTE (opcional): usuario de TikTok sin @ y página de Facebook (URL completa).
   tiktok: '',
   facebook: '',

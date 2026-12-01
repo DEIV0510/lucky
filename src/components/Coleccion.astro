@@ -39,6 +39,17 @@ const pad = (n: number) => String(n).padStart(2, '0');
   .col__cuenta span {
     color: var(--gris);
   }
+  /* celular: el rótulo va debajo del título, en dos líneas limpias */
+  @media (max-width: 599px) {
+    .col__cab {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.8rem;
+    }
+    .col__cuenta {
+      text-align: left;
+    }
+  }
   .col__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
