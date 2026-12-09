@@ -1,0 +1,155 @@
+---
+// Portada: entrada a Lucky Womens (línea de mujer) con cuatro categorías y su foto.
+import FotoCat from './FotoCat.astro';
+import { prendas, categorias, idsCategorias, deCategoria, mujer, urlCategoria } from '../lib/catalogo';
+import { TIENDA, enlaces } from '../data/tienda';
+
+// foto que representa cada categoría (código de la prenda)
+const portadas: [string, string][] = [
+  ['vestidos', 'LW-289'],
+  ['conjuntos', 'LW-029'],
+  ['jeans', 'LW-045'],
+  ['tops', 'LW-156'],
+];
+const tarjetas = portadas.map(([id, cod]) => {
+  const p = prendas.find((x) => x.codigo === cod)!;
+  return { id, cat: categorias[id], n: deCategoria(id).length, foto: p.fotos[0], alt: p.nombre };
+});
+const resto = idsCategorias.filter((id) => !portadas.some(([c]) => c === id));
+---
+
+<section class="mj" id="mujer" aria-labelledby="mj-titulo">
+  <div class="wrap">
+    <header class="mj__cab">
+      <div>
+        <p class="etiqueta mj__sup" data-aparece>Mujer · {mujer.length} prendas</p>
+        <h2 class="titulo" id="mj-titulo" data-aparece>Lucky Womens</h2>
+      </div>
+      <p class="mj__txt" data-aparece>
+        Vestidos, conjuntos, jeans y tops. Precio y tallas por WhatsApp{enlaces.instagramMujer ? <>; más fotos en <a class="enlace" href={enlaces.instagramMujer} target="_blank" rel="noopener noreferrer">@{TIENDA.instagramMujer}</a></> : ''}.
+      </p>
+    </header>
+
+    <ul class="mj__grid">
+      {
+        tarjetas.map((t) => (
+          <li data-aparece>
+            <a class="mj__t" href={urlCategoria(t.id)}>
+              <FotoCat foto={t.foto} alt={t.alt} sizes="(min-width: 960px) 23vw, 46vw" class="foto mj__foto" />
+              <span class="mj__nombre">{t.cat.nombre}</span>
+              <span class="etiqueta mj__n">{t.n} prendas</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="mj__pie" data-aparece>
+      <a class="btn" href="/mujer/">
+        Ver Lucky Womens
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+      </a>
+      <ul class="mj__resto">
+        {
+          resto.map((id) => (
+            <li>
+              <a class="enlace etiqueta" href={urlCategoria(id)}>
+                {categorias[id].nombre}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .mj {
+    padding-block: clamp(56px, 9vw, 130px);
+    border-top: 1px solid var(--linea);
+  }
+  .mj__cab {
+    display: grid;
+    gap: 1rem;
+    padding-bottom: clamp(20px, 3vw, 36px);
+    margin-bottom: clamp(24px, 4vw, 48px);
+    border-bottom: 1px solid var(--tinta);
+  }
+  @media (min-width: 760px) {
+    .mj__cab {
+      grid-template-columns: 1fr minmax(0, 26rem);
+      align-items: end;
+    }
+  }
+  .mj__sup {
+    color: var(--gris);
+    margin-bottom: 0.8rem;
+  }
+  .mj__txt {
+    color: var(--tinta-3);
+  }
+  .mj__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 12px;
+  }
+  @media (min-width: 960px) {
+    .mj__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(14px, 2vw, 28px);
+    }
+  }
+  .mj__t {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .mj__t :global(.mj__foto) {
+    aspect-ratio: 3 / 4;
+    margin-bottom: 0.5rem;
+  }
+  .mj__t :global(.mj__foto img) {
+    object-fit: cover;
+    object-position: 50% 15%;
+    transition: transform 1s var(--ease);
+  }
+  @media (hover: hover) {
+    .mj__t:hover :global(img) {
+      transform: scale(1.04);
+    }
+  }
+  .mj__nombre {
+    font-stretch: 62%;
+    font-weight: 650;
+    text-transform: uppercase;
+    font-size: clamp(1.2rem, 2vw, 1.6rem);
+    line-height: 1;
+  }
+  .mj__n {
+    color: var(--gris);
+  }
+  .mj__pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem 2rem;
+    margin-top: clamp(28px, 4vw, 48px);
+  }
+  .mj__resto {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+  }
+  .mj__resto a {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>

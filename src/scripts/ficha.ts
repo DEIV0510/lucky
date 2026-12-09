@@ -3,6 +3,7 @@ import { productos, precio } from '../data/productos';
 import { pedido, MAX_Q } from './pedido';
 import { abrePedidoEnNombre } from './pedido-ui';
 import { $, $$, cambiaFoto, grupoRadio, vuela } from './util';
+import { nombreVista, type Vista } from '../lib/imagenes';
 
 const raiz = $('[data-ficha]');
 const p = productos.find((x) => x.slug === raiz?.dataset.ficha);
@@ -17,8 +18,8 @@ if (raiz && p) {
   const qMenos = $<HTMLButtonElement>('[data-q-menos]', raiz)!;
   const qMas = $<HTMLButtonElement>('[data-q-mas]', raiz)!;
   const fotos = $$<HTMLPictureElement>('[data-galeria] picture', raiz);
-  const vistas = ['frente', 'espalda', 'lado'] as const;
-  const nombresVista = { frente: 'vista frontal', espalda: 'vista de espalda', lado: 'vista de lado' };
+  // la galería dice qué vistas tiene cada foto (las fichas con modelo traen «detalle» en vez de «lado»)
+  const vistas = fotos.map((pic) => pic.dataset.tipo as Vista);
 
   const pintaQ = () => {
     qOut.textContent = String(q);
@@ -43,7 +44,7 @@ if (raiz && p) {
         if (!nueva || nueva === v) return;
         v = nueva;
         $('[data-ficha-color]', raiz)!.textContent = v.nombre;
-        const alt = (k: number) => `${p.nombre} ${p.ref} color ${v.nombre.toLowerCase()}, ${nombresVista[vistas[k]]}`;
+        const alt = (k: number) => `${p.nombre} ${p.ref} color ${v.nombre.toLowerCase()}, ${nombreVista[vistas[k]]}`;
         if (inicio) fotos.forEach((pic, k) => cambiaFoto(pic, v.foto, vistas[k], alt(k), false));
         else fotos.forEach((pic, k) => setTimeout(() => cambiaFoto(pic, v.foto, vistas[k], alt(k)), k * 90));
         const u = new URL(location.href);

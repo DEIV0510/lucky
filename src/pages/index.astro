@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Coleccion from '../components/Coleccion.astro';
+import Mujer from '../components/Mujer.astro';
 import Angulos from '../components/Angulos.astro';
 import Tienda from '../components/Tienda.astro';
 import { productos, precio, urlProducto } from '../data/productos';
@@ -24,7 +25,7 @@ const desde = precio(Math.min(...productos.map((p) => p.precio)));
 
 <Base
   titulo="LUCKY STORE · Jeans Baggy, Cargo y Relax Fit en Zarzal"
-  descripcion={`Tienda de ropa en Zarzal, Valle del Cauca. Jeans baggy extra cargo y relax fit para hombre, moda urbana desde ${desde}. Arma tu pedido y confírmalo por WhatsApp.`}
+  descripcion={`Tienda de ropa en Zarzal, Valle del Cauca. Jeans baggy, cargo, skate y relax fit para hombre desde ${desde}, y Lucky Womens: vestidos, conjuntos, jeans y tops para mujer. Pide por WhatsApp.`}
   jsonld={[lista]}
   intro
   indicador
@@ -38,6 +39,7 @@ const desde = precio(Math.min(...productos.map((p) => p.precio)));
 >
   <Hero />
   <Coleccion />
+  <Mujer />
   <Angulos />
   <Tienda />
 </Base>

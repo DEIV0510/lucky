@@ -29,8 +29,12 @@ interface Props {
   indicador?: boolean;
   precargas?: Precarga[];
   noindex?: boolean;
+  /** sección del menú que se marca como actual */
+  seccion?: 'hombre' | 'mujer';
+  /** sin el botón flotante de WhatsApp (la página ya tiene el suyo) */
+  sinWhatsapp?: boolean;
 }
-const { titulo, descripcion, imagen = '/img/og-lucky-store.jpg', tipo = 'website', jsonld = [], intro = false, indicador = false, precargas = [], noindex = false } = Astro.props;
+const { titulo, descripcion, imagen = '/img/og-lucky-store.jpg', tipo = 'website', jsonld = [], intro = false, indicador = false, precargas = [], noindex = false, seccion, sinWhatsapp = false } = Astro.props;
 
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).href;
@@ -127,13 +131,13 @@ const css =
   <body>
     {intro && <Loader />}
     <a class="saltar" href="#contenido">Saltar al contenido</a>
-    <Header />
+    <Header seccion={seccion} />
     <main id="contenido">
       <slot />
     </main>
     <Footer />
-    <Flotantes indicador={indicador} />
-    <Menu />
+    <Flotantes indicador={indicador} sinWhatsapp={sinWhatsapp} />
+    <Menu seccion={seccion} />
     <Pedido />
     <CompraRapida />
     <script>

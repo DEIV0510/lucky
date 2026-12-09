@@ -4,7 +4,8 @@ import Trebol from './Trebol.astro';
 import { productos, precio, urlProducto } from '../data/productos';
 
 // Composición: tres jeans reales con fondo transparente, de distintas referencias.
-const [relax, baggy69, baggy70] = productos;
+const ref = (r: string) => productos.find((p) => p.ref === r)!;
+const [relax, baggy69, baggy70] = [ref('063'), ref('069'), ref('070')];
 const piezas = [
   { p: baggy69, v: baggy69.variantes[0], clase: 'izq', z: 0.6 },
   { p: baggy70, v: baggy70.variantes[1], clase: 'centro', z: 1, lcp: true },

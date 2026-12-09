@@ -8,6 +8,7 @@
     "build": "astro build && node scripts/seguridad.mjs",
     "preview": "node scripts/serve-dist.mjs",
     "images": "node scripts/imagenes.mjs",
+    "catalogo": "node scripts/catalogo.mjs",
     "video": "node scripts/video.mjs",
     "fonts": "node scripts/fuentes.mjs",
     "check": "astro check && npm run build && node scripts/check-links.mjs"

@@ -2,6 +2,7 @@
 import { logo } from '../lib/imagenes';
 import { productos, urlProducto } from '../data/productos';
 import { TIENDA, enlaces, redes } from '../data/tienda';
+import { categorias, idsCategorias, urlCategoria } from '../lib/catalogo';
 const d = TIENDA.direccion;
 const anio = new Date().getFullYear();
 ---
@@ -21,13 +22,26 @@ const anio = new Date().getFullYear();
         <h2 class="etiqueta">Navegación</h2>
         <ul>
           <li><a class="enlace" href="/">Inicio</a></li>
-          <li><a class="enlace" href="/#coleccion">Colección</a></li>
+          <li><a class="enlace" href="/hombre/">Hombre</a></li>
+          <li><a class="enlace" href="/mujer/">Mujer · Lucky Womens</a></li>
           <li><a class="enlace" href="/#angulos">Ángulos</a></li>
           <li><a class="enlace" href="/#tienda">La tienda</a></li>
         </ul>
+        <h2 class="etiqueta pie__h2b">Lucky Womens</h2>
+        <ul>
+          {
+            idsCategorias.map((id) => (
+              <li>
+                <a class="enlace" href={urlCategoria(id)}>
+                  {categorias[id].nombre}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
       </nav>
-      <nav aria-label="Colección">
-        <h2 class="etiqueta">Colección</h2>
+      <nav aria-label="Jeans de hombre">
+        <h2 class="etiqueta">Jeans de hombre</h2>
         <ul>
           {
             productos.map((p) => (
@@ -106,6 +120,9 @@ const anio = new Date().getFullYear();
   .pie__cols h2 {
     color: var(--lima);
     margin-bottom: 1rem;
+  }
+  .pie__cols .pie__h2b {
+    margin-top: 2rem;
   }
   .pie__cols ul {
     display: grid;

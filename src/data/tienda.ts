@@ -15,6 +15,9 @@ export const TIENDA = {
 
   // Usuario de Instagram sin @ (confirmado por el usuario el 30-nov-2026). Vacío = no se muestra.
   instagram: 'lucky_store_zarzal',
+  // Instagram de la línea de mujer «Lucky Womens», sin @. Sale de la captura que mandó el cliente con las
+  // fotos del 7-dic-2026 (perfil lucky.womens: «Emprender con Lucky Womens…»). Vacío = no se muestra.
+  instagramMujer: 'lucky.womens',
   // PENDIENTE (opcional): usuario de TikTok sin @ y página de Facebook (URL completa).
   tiktok: '',
   facebook: '',
@@ -51,6 +54,7 @@ const soloDigitos = (s: string) => s.replace(/\D/g, '');
 export const enlaces = {
   whatsapp: TIENDA.whatsapp ? `https://wa.me/${soloDigitos(TIENDA.whatsapp)}` : '',
   instagram: TIENDA.instagram ? `https://www.instagram.com/${TIENDA.instagram.replace(/^@/, '')}/` : '',
+  instagramMujer: TIENDA.instagramMujer ? `https://www.instagram.com/${TIENDA.instagramMujer.replace(/^@/, '')}/` : '',
   tiktok: TIENDA.tiktok ? `https://www.tiktok.com/@${TIENDA.tiktok.replace(/^@/, '')}` : '',
   facebook: TIENDA.facebook,
   correo: TIENDA.correo ? `mailto:${TIENDA.correo}` : '',
@@ -60,6 +64,7 @@ export const enlaces = {
 
 export const redes = [
   { nombre: 'Instagram', href: enlaces.instagram },
+  { nombre: 'Instagram Lucky Womens', href: enlaces.instagramMujer },
   { nombre: 'TikTok', href: enlaces.tiktok },
   { nombre: 'Facebook', href: enlaces.facebook },
 ].filter((r) => r.href);

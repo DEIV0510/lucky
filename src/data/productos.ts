@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import imagenes from './imagenes.json';
 
-export type Vista = 'frente' | 'espalda' | 'lado';
+export type Vista = 'frente' | 'espalda' | 'lado' | 'detalle';
 
 export interface Variante {
   /** id en la URL: ?color=negro */
@@ -45,6 +45,20 @@ export const productos: Producto[] = [
     ],
   },
   {
+    slug: 'relax-fit-tiktok-con-rotos-074',
+    nombre: 'Relax Fit TikTok con Rotos',
+    fit: 'Relax Fit',
+    ref: '074',
+    precio: 65000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'El mismo corte relajado de pierna recta, con rotos en muslos y rodillas.',
+    variantes: [
+      { color: 'negro', nombre: 'Negro', foto: '074-negro' },
+      { color: 'gris-oscuro', nombre: 'Gris oscuro', foto: '074-gris-oscuro' },
+      { color: 'gris-claro', nombre: 'Gris claro', foto: '074-gris-claro' },
+    ],
+  },
+  {
     slug: 'baggy-extra-cargo-069',
     nombre: 'Baggy Extra Cargo',
     fit: 'Baggy Cargo',
@@ -52,7 +66,10 @@ export const productos: Producto[] = [
     precio: 80000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna amplia con bolsillos cargo a los lados.',
-    variantes: [{ color: 'negro', nombre: 'Negro', foto: '069-negro' }],
+    variantes: [
+      { color: 'negro', nombre: 'Negro', foto: '069-negro' },
+      { color: 'gris', nombre: 'Gris', foto: '069-gris' },
+    ],
   },
   {
     slug: 'baggy-extra-cargo-070',
@@ -65,6 +82,85 @@ export const productos: Producto[] = [
     variantes: [
       { color: 'hielo', nombre: 'Hielo', foto: '070-hielo' },
       { color: 'dirty', nombre: 'Dirty', foto: '070-dirty' },
+    ],
+  },
+  {
+    slug: 'skate-fit-072',
+    nombre: 'Skate Fit',
+    fit: 'Skate Fit',
+    ref: '072',
+    precio: 65000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Pierna ancha y recta de cinco bolsillos, en denim de tono parejo.',
+    variantes: [
+      { color: 'stone', nombre: 'Stone', foto: '072-stone' },
+      { color: 'azul-industrial', nombre: 'Azul industrial', foto: '072-azul-industrial' },
+    ],
+  },
+  {
+    slug: 'skate-fit-073',
+    nombre: 'Skate Fit',
+    fit: 'Skate Fit',
+    ref: '073',
+    precio: 65000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Pierna ancha y recta con desgaste y rotos deshilachados.',
+    variantes: [
+      { color: 'cafe', nombre: 'Café', foto: '073-cafe' },
+      { color: 'oxidado', nombre: 'Oxidado', foto: '073-oxidado' },
+    ],
+  },
+  {
+    slug: 'skate-fit-jacquard-083',
+    nombre: 'Skate Fit Jacquard',
+    fit: 'Skate Fit',
+    ref: '083',
+    precio: 70000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Pierna ancha y recta en denim jacquard de tono verde.',
+    variantes: [{ color: 'verde', nombre: 'Verde', foto: '083-verde' }],
+  },
+  {
+    slug: 'super-baggy-doha-084',
+    nombre: 'Super Baggy Doha',
+    fit: 'Super Baggy',
+    ref: '084',
+    precio: 75000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Pierna extra amplia en denim azul a rayas.',
+    variantes: [{ color: 'azul', nombre: 'Azul', foto: '084-azul' }],
+  },
+  {
+    slug: 'skate-fit-tipo-cargo-024',
+    nombre: 'Skate Fit tipo Cargo',
+    fit: 'Skate Fit',
+    ref: '024',
+    precio: 130000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Pierna ancha con bolsillos cargo y costuras a la altura de la rodilla.',
+    variantes: [{ color: 'oxidado', nombre: 'Oxidado', foto: '024-oxidado' }],
+  },
+  {
+    slug: 'relax-fit-tiktok-liso-075',
+    nombre: 'Relax Fit TikTok Liso',
+    fit: 'Relax Fit',
+    ref: '075',
+    precio: 120000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Corte relajado de pierna recta y cinco bolsillos, en denim hielo.',
+    variantes: [{ color: 'hielo', nombre: 'Hielo', foto: '075-hielo' }],
+  },
+  {
+    slug: 'trendy-fit-desflecado-064',
+    nombre: 'Trendy Fit Desflecado',
+    fit: 'Trendy Fit',
+    ref: '064',
+    precio: 130000,
+    tallas: [28, 30, 32, 34],
+    resumen: 'Pierna amplia con franjas deshilachadas de arriba abajo.',
+    variantes: [
+      { color: 'hielo', nombre: 'Hielo', foto: '064-hielo' },
+      { color: 'stone', nombre: 'Stone', foto: '064-stone' },
     ],
   },
 ];

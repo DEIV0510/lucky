@@ -70,7 +70,7 @@ function apariciones() {
 
 // ─── sección actual (indicador lateral + menú superior) ───
 function seccionActual() {
-  const ids = ['inicio', 'coleccion', 'angulos', 'tienda'];
+  const ids = ['inicio', 'coleccion', 'mujer', 'angulos', 'tienda'];
   const secs = ids.map((id) => document.getElementById(id)).filter((s): s is HTMLElement => !!s);
   if (secs.length < 2 || !('IntersectionObserver' in window)) return;
   const marca = (id: string) => {

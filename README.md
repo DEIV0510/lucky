@@ -2,7 +2,9 @@
 
 Calle 9 #10-79, Barrio Centro, Zarzal, Valle del Cauca, Colombia.
 Tienda estática (sin servidor ni base de datos) con catálogo, ficha por producto, pedido
-y cierre por WhatsApp.
+y cierre por WhatsApp. Dos líneas: **Hombre** (11 referencias de jean con precio y tallas, al
+pedido) y **Lucky Womens** (240 prendas de mujer que se consultan por WhatsApp), más 13 prendas
+sueltas de hombre por consulta.
 
 ## Qué tiene
 
@@ -11,7 +13,8 @@ y cierre por WhatsApp.
   movimiento reducido o ahorro de datos. Sale abriendo un trébol que deja ver la tienda.
 - **Hero** con tres jeans reales sin fondo, trébol del logo detrás, notas de referencia y precio,
   profundidad con el puntero y al hacer scroll.
-- **Catálogo** editorial (escalonado en escritorio, dos columnas en móvil) con cambio de color
+- **Catálogo de jeans** (11 referencias: Relax Fit TikTok 063/074/075, Baggy Extra Cargo 069/070,
+  Skate Fit 072/073/083/024, Super Baggy Doha 084, Trendy Fit 064) con cambio de color
   en la tarjeta (la foto cambia con un barrido) y **compra rápida** (color, talla, cantidad).
 - **Ficha por producto** (`/coleccion/<slug>/`): frente, espalda y lado de cada tono; color en
   la URL (`?color=negro`) para compartir; agregar al pedido o comprar ahora.
@@ -19,6 +22,13 @@ y cierre por WhatsApp.
   y botón **Continuar a WhatsApp** con el mensaje armado (cliente, producto, referencia, color,
   talla, cantidad, precio unitario, subtotal y total). Se guarda en el navegador.
 - **Ángulos**: riel con todas las vistas de espalda y lado.
+- **Lucky Womens** (`/mujer/`, `/mujer/<categoría>/`): vestidos, conjuntos, jeans, pantalones,
+  shorts, faldas y tops. Cada prenda tiene su ficha (`/prenda/<slug>/`) con todas sus fotos,
+  código (LW-NNN), colores cuando los hay y botón **Preguntar por WhatsApp** con el nombre, el
+  código, el color y el enlace. **Sin precio ni tallas**: no venían en el material y no se
+  inventan. Nombres = descripción de lo que se ve en la foto.
+- **Hombre** (`/hombre/`): los 11 jeans + «Más prendas» (camisetas, camisas, buzos, chaquetas;
+  código LH-NNN, por consulta).
 - **La tienda**: recorrido real en video (se carga solo al verse) + dirección + Cómo llegar.
 - Transición entre páginas con el trébol (Chrome/Edge/Safari recientes), menú móvil que se abre
   con el trébol, indicador de secciones, barra de pedido y WhatsApp flotantes en móvil.
@@ -33,7 +43,11 @@ rótulos (cifras tabulares; la mono anterior hacía que el 0 se leyera como 8). 
 
 ```
 src/data/tienda.ts      ← WhatsApp, redes, horario, dirección, mapa   (EDITABLE)
-src/data/productos.ts   ← catálogo: nombre, ref, precio, tallas, tonos  (EDITABLE)
+src/data/productos.ts   ← jeans: nombre, ref, precio, tallas, tonos      (EDITABLE)
+scripts/catalogo.config.mjs ← Lucky Womens y prendas de hombre por consulta: nombre,
+                          categorías, fotos, recortes y colores        (EDITABLE)
+src/data/catalogo.json  ← lo genera npm run catalogo (no editar a mano)
+src/data/menu.ts        ← enlaces del menú
 src/data/politicas.ts   ← pagos, envíos, cambios, devoluciones, garantía (EDITABLE)
 src/components/         ← Hero, Coleccion, ProductoCard, Angulos, Tienda, Pedido, CompraRapida…
 src/scripts/            ← pedido (estado), pedido-ui, compra-rapida, ficha, sitio, util
@@ -50,6 +64,8 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 | Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
 | Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://luckystore-zarzal.vercel.app` en canonical, Open Graph y sitemap |
 | Disponibilidad por talla | — | No se publica: «se confirma por WhatsApp» |
+| Precio y tallas de Lucky Womens y prendas sueltas de hombre | — (no venían en el material) | Botón «Preguntar por WhatsApp» |
+| Instagram de Lucky Womens | `src/data/tienda.ts` → `instagramMujer` | Tomado de la captura del perfil lucky.womens que vino con las fotos |
 
 Ojo con el mapa: buscando solo «Calle 9 #10-79, Zarzal», Google marca otro punto. Los botones
 usan el identificador de la ficha «Lucky Store» de Google Maps (`TIENDA.mapa.placeId`).
@@ -65,7 +81,23 @@ npm run check      # tipos + compilación + enlaces rotos
 ```
 
 Material original (no va al repositorio): copiar la carpeta `LUCKY` del cliente a `_material/` y
-correr `npm run images` (fotos), `npm run video` (requiere ffmpeg) y `npm run fonts`.
+correr `npm run images` (fotos de los jeans), `npm run catalogo` (Lucky Womens y prendas de
+hombre por consulta; lee `_material/dic/`), `npm run video` (requiere ffmpeg) y `npm run fonts`.
+
+### Fotos del envío del 7-dic-2026 (`_material/dic/`)
+
+298 fotos únicas (se quitaron los duplicados exactos; `mapa.json` guarda el nombre original).
+001–023 son fichas de los jeans (`npm run images`); el resto va al catálogo de consulta
+(`npm run catalogo`), que recorta y separa collages, quita bordes y exporta AVIF 360/540/720 +
+WebP 540 + un JPEG para la vista previa del enlace. Revisar `.cache/hoja-catalogo-*.jpg`.
+
+- Quedaron fuera a propósito: 098 y 188 (capturas de pantalla de Instagram) y 137, 138, 171,
+  177, 276, 280 (la misma foto que otra ya usada).
+- Limpiezas: logo del fabricante tapado en 139 (sobre fondo blanco), marcas de agua de esquina
+  recortadas en 053, 275, 283 y 287, texto e ilustraciones fuera en 052, 109, 110 y 194, trébol
+  fuera en 136, tomas repetidas de collage fuera en 061, 145 y 298.
+- Las fotos de los jeans 024, 064 y 075 salen de fichas pequeñas: llegan a 400 px de ancho.
+- `npm run catalogo` avisa si alguna foto 024–298 queda sin usar y sin motivo.
 
 ### Agregar un producto
 
@@ -116,7 +148,17 @@ Externo / pendiente:
 - Activar 2FA en GitHub y Vercel.
 - Ningún sitio es invulnerable: revisar dependencias con `npm audit` antes de cada cambio grande.
 
-## Pruebas hechas (1-dic-2026, tras el ajuste de rótulos, hero y zonas táctiles)
+## Pruebas hechas (9-dic-2026, fotos nuevas: 11 jeans + Lucky Womens)
+
+- Playwright + Chrome sobre `dist/`: los 11 jeans (color, talla, agregar al pedido, fotos de la
+  ficha), las 262 páginas nuevas (Hombre, Mujer, 7 categorías y 253 fichas) con todas sus fotos
+  cargadas, un solo h1 y enlace de WhatsApp correcto; sin desborde a 360 px; sin errores de
+  consola ni respuestas 4xx.
+- `astro check` 0 errores · 278 páginas · 0 enlaces rotos.
+- Lighthouse móvil: `/mujer/` 98 · 100 · 100 · 100 (LCP 2,4 s, CLS 0); ficha de prenda
+  99 · 100 · 100 · 100 (LCP 2,0 s, CLS 0).
+
+### 1-dic-2026 (ajuste de rótulos, hero y zonas táctiles)
 
 - 76 pruebas de punta a punta (Playwright + Chrome) sobre `dist/` con las cabeceras de
   `vercel.json`: 8 páginas (404 incluida) con todas sus imágenes, precios y tallas de las 3

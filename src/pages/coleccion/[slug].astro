@@ -5,7 +5,7 @@ import ProductoCard from '../../components/ProductoCard.astro';
 import Trebol from '../../components/Trebol.astro';
 import { productos, precio, urlProducto, type Producto } from '../../data/productos';
 import { TIENDA, enlaces } from '../../data/tienda';
-import { srcset } from '../../lib/imagenes';
+import { srcset, src, vistasExtra, nombreVista } from '../../lib/imagenes';
 
 export function getStaticPaths() {
   return productos.map((p) => ({ params: { slug: p.slug }, props: { p } }));
@@ -21,6 +21,7 @@ const v0 = p.variantes[0];
 const otros = productos.filter((o) => o !== p);
 const d = TIENDA.direccion;
 const tallas = p.tallas.join(' · ');
+const extra = vistasExtra(v0.foto);
 
 // Datos estructurados: un ProductGroup con una variante por color (sin existencias ni reseñas).
 const url = new URL(urlProducto(p), site).href;
@@ -38,7 +39,7 @@ const grupo = {
     name: `${p.nombre} Ref. ${p.ref} ${v.nombre}`,
     sku: `${p.ref}-${v.color}`,
     color: v.nombre,
-    image: new URL(`/img/p/${v.foto}-frente-640.webp`, site).href,
+    image: new URL(src(v.foto, 'frente', 640), site).href,
     url: new URL(urlProducto(p, v), site).href,
     offers: {
       '@type': 'Offer',
@@ -64,10 +65,10 @@ const migas = {
 <Base
   titulo={`${p.nombre} Ref. ${p.ref} · ${precio(p.precio)} | LUCKY STORE Zarzal`}
   descripcion={`${p.nombre} referencia ${p.ref}: ${p.variantes.map((v) => v.nombre.toLowerCase()).join(', ')}. Tallas ${p.tallas.join(', ')}. ${precio(p.precio)}. Pídelo por WhatsApp o pruébatelo en LUCKY STORE, Zarzal.`}
-  imagen={`/img/p/${v0.foto}-frente-640.webp`}
+  imagen={src(v0.foto, 'frente', 640)}
   tipo="product"
   jsonld={[grupo, migas]}
-  precargas={[{ href: `/img/p/${v0.foto}-frente-640.avif`, imagesrcset: srcset(v0.foto, 'frente', 'avif'), imagesizes: '(min-width: 960px) 46vw, 100vw' }]}
+  precargas={[{ href: src(v0.foto, 'frente', 640).replace(/.webp$/, '.avif'), imagesrcset: srcset(v0.foto, 'frente', 'avif'), imagesizes: '(min-width: 960px) 46vw, 100vw' }]}
 >
   <article class="ficha" data-ficha={p.slug}>
     <div class="wrap ficha__in">
@@ -86,8 +87,9 @@ const migas = {
           class={`foto ficha__principal vt-${p.ref}`}
         />
         <div class="ficha__vistas">
-          <Foto id={v0.foto} tipo="espalda" alt={`${p.nombre} ${p.ref} color ${v0.nombre.toLowerCase()}, vista de espalda`} sizes="(min-width: 960px) 23vw, 50vw" class="foto ficha__vista" />
-          <Foto id={v0.foto} tipo="lado" alt={`${p.nombre} ${p.ref} color ${v0.nombre.toLowerCase()}, vista de lado`} sizes="(min-width: 960px) 23vw, 50vw" class="foto ficha__vista" />
+          {extra.map((vista) => (
+            <Foto id={v0.foto} tipo={vista} alt={`${p.nombre} ${p.ref} color ${v0.nombre.toLowerCase()}, ${nombreVista[vista]}`} sizes="(min-width: 960px) 23vw, 50vw" class="foto ficha__vista" />
+          ))}
         </div>
       </div>
 

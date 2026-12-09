@@ -300,12 +300,75 @@ function muestra(img, r, prod) {
   return hex([mediana(R_), mediana(G_), mediana(B_)]);
 }
 
+// Ficha con modelo: la foto del panel chico entera (sin la línea del marco ni el blanco de sobra).
+function recorteModelo(img, r) {
+  const { data, W } = img;
+  const m = 6;
+  const R = { x: r.x + m, y: r.y + m, w: r.w - 2 * m, h: r.h - 2 * m };
+  let x0 = R.w, y0 = R.h, x1 = -1, y1 = -1;
+  for (let y = 0; y < R.h; y++)
+    for (let x = 0; x < R.w; x++)
+      if (minc(data, ((R.y + y) * W + R.x + x) * 3) < 235) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const buf = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++) data.copy(buf, y * w * 3, ((R.y + y0 + y) * W + R.x + x0) * 3, ((R.y + y0 + y) * W + R.x + x0 + w) * 3);
+  // tono de la muestra: franja central (cadera a rodilla), sin blancos
+  const R_ = [], G_ = [], B_ = [];
+  for (let y = Math.round(h * 0.4); y < h * 0.75; y += 2)
+    for (let x = Math.round(w * 0.3); x < w * 0.7; x += 2) {
+      const i = (y * w + x) * 3;
+      if (Math.min(buf[i], buf[i + 1], buf[i + 2]) > 235) continue;
+      R_.push(buf[i]); G_.push(buf[i + 1]); B_.push(buf[i + 2]);
+    }
+  return { buf, w, h, swatch: hex([mediana(R_), mediana(G_), mediana(B_)]), toca: { arriba: y0 <= 2, abajo: y1 >= R.h - 3 } };
+}
+
+// Lienzo 2:3 blanco; si la foto llega al borde superior (modelo cortado en la cintura), va pegada arriba.
+async function lienzoModelo(rec) {
+  let W = Math.round(rec.w * 1.06);
+  let H = Math.round((W * 3) / 2);
+  if (H < rec.h) { H = rec.h; W = Math.round((H * 2) / 3); }
+  const src = await sharp(rec.buf, { raw: { width: rec.w, height: rec.h, channels: 3 } }).png().toBuffer();
+  const top = rec.toca.arriba ? 0 : rec.toca.abajo ? H - rec.h : Math.round((H - rec.h) / 2);
+  const png = await sharp({ create: { width: W, height: H, channels: 3, background: '#ffffff' } })
+    .composite([{ input: src, left: Math.round((W - rec.w) / 2), top }])
+    .png()
+    .toBuffer();
+  return { png, W, H };
+}
+
 // ---------- productos ----------
 const hoja = [];
 for (const f of fichas) {
   const img = await leer(path.join(MATERIAL, f.archivo));
   const lay = paneles(img);
   const entrada = { swatch: null, vistas: {} };
+
+  if (f.modo === 'modelo') {
+    for (const [k, vista] of f.paneles.entries()) {
+      const rec = recorteModelo(img, lay.chicos[k]);
+      const { png, W, H } = await lienzoModelo(rec);
+      const anchos = vista === 'frente' ? [360, 480, 640] : [240, 320];
+      const ws = await exportar(png, `${OUT_P}/${f.id}-${vista}`, anchos, W);
+      entrada.vistas[vista] = { w: W, h: H, anchos: ws, fondo: '#ffffff', toca: rec.toca };
+      hoja.push({ png, W, H, rotulo: `${f.id} ${vista}` });
+      if (vista === 'frente') {
+        entrada.swatch = rec.swatch;
+        const rgba = transparente(rec);
+        const raw = { width: rec.w, height: rec.h, channels: 4 };
+        const wsT = await exportar({ buf: rgba, raw }, `${OUT_P}/${f.id}-sinfondo`, [240, 360, 480], rec.w, { alpha: true, avifQ: 60, webpQ: 84 });
+        entrada.sinfondo = { w: rec.w, h: rec.h, anchos: wsT };
+      }
+      console.log(`${f.id} ${vista}: foto ${rec.w}×${rec.h} → lienzo ${W}×${H}${rec.toca.arriba ? ' · pegada arriba' : ''}`);
+    }
+    manifest.productos[f.id] = entrada;
+    continue;
+  }
 
   const tareas = [{ vista: 'frente', r: lay.grande }];
   f.paneles.forEach((v, k) => { if (v !== 'frente') tareas.push({ vista: v, r: lay.chicos[k] }); });

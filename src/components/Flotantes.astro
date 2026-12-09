@@ -5,11 +5,14 @@
 import { enlaces } from '../data/tienda';
 interface Props {
   indicador?: boolean;
+  /** la página ya tiene su propio botón de WhatsApp (ficha de consulta): no se repite el flotante */
+  sinWhatsapp?: boolean;
 }
-const { indicador = false } = Astro.props;
+const { indicador = false, sinWhatsapp = false } = Astro.props;
 const secciones = [
   { id: 'inicio', t: 'Inicio' },
   { id: 'coleccion', t: 'Colección' },
+  { id: 'mujer', t: 'Mujer' },
   { id: 'angulos', t: 'Ángulos' },
   { id: 'tienda', t: 'La tienda' },
 ];
@@ -17,7 +20,7 @@ const secciones = [
 
 <div class="flot">
   {
-    enlaces.whatsapp && (
+    enlaces.whatsapp && !sinWhatsapp && (
       <a class="flot__wa" href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escribir a LUCKY STORE por WhatsApp">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path

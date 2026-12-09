@@ -1,11 +1,12 @@
 ---
 import { logo } from '../lib/imagenes';
-const enlaces = [
-  { href: '/#coleccion', texto: 'Colección', id: 'coleccion' },
-  { href: '/#angulos', texto: 'Ángulos', id: 'angulos' },
-  { href: '/#tienda', texto: 'La tienda', id: 'tienda' },
-  { href: '#contacto', texto: 'Contacto', id: 'contacto' },
-];
+import { menu } from '../data/menu';
+
+interface Props {
+  seccion?: 'hombre' | 'mujer';
+}
+const { seccion } = Astro.props;
+const enlaces = menu;
 ---
 
 <header class="hd" data-hd>
@@ -19,7 +20,7 @@ const enlaces = [
     <nav class="hd__nav" aria-label="Principal">
       {
         enlaces.map((e) => (
-          <a href={e.href} data-nav={e.id}>
+          <a href={e.href} data-nav={e.id} aria-current={e.seccion && e.seccion === seccion ? 'page' : undefined}>
             {e.texto}
           </a>
         ))
@@ -179,7 +180,8 @@ const enlaces = [
       transition: transform 0.45s var(--ease);
     }
     .hd__nav a:hover::after,
-    .hd__nav a[aria-current='true']::after {
+    .hd__nav a[aria-current='true']::after,
+    .hd__nav a[aria-current='page']::after {
       transform: scaleX(1);
     }
     .hd__txt {

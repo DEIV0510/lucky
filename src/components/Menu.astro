@@ -3,12 +3,13 @@
 import Trebol from './Trebol.astro';
 import { productos, urlProducto, precio } from '../data/productos';
 import { TIENDA, enlaces, redes } from '../data/tienda';
-const items = [
-  { href: '/#coleccion', texto: 'Colección' },
-  { href: '/#angulos', texto: 'Ángulos' },
-  { href: '/#tienda', texto: 'La tienda' },
-  { href: '#contacto', texto: 'Contacto' },
-];
+import { menu as items } from '../data/menu';
+import { categorias, idsCategorias, deCategoria, urlCategoria } from '../lib/catalogo';
+
+interface Props {
+  seccion?: 'hombre' | 'mujer';
+}
+const { seccion } = Astro.props;
 const d = TIENDA.direccion;
 ---
 
@@ -25,7 +26,7 @@ const d = TIENDA.direccion;
         {
           items.map((it, i) => (
             <li>
-              <a href={it.href} data-cerrar-al-ir>
+              <a href={it.href} data-cerrar-al-ir aria-current={it.seccion && it.seccion === seccion ? 'page' : undefined}>
                 <span class="etiqueta">{String(i + 1).padStart(2, '0')}</span>
                 {it.texto}
               </a>
@@ -34,6 +35,7 @@ const d = TIENDA.direccion;
         }
       </ol>
     </nav>
+    <h2 class="etiqueta menu__sub">Jeans de hombre</h2>
     <ul class="menu__prod">
       {
         productos.map((p) => (
@@ -43,6 +45,19 @@ const d = TIENDA.direccion;
                 {p.nombre} <span class="menu__ref">{p.ref}</span>
               </span>
               <span>{precio(p.precio)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <h2 class="etiqueta menu__sub">Lucky Womens</h2>
+    <ul class="menu__prod">
+      {
+        idsCategorias.map((id) => (
+          <li>
+            <a href={urlCategoria(id)} data-cerrar-al-ir>
+              <span>{categorias[id].nombre}</span>
+              <span>{deCategoria(id).length}</span>
             </a>
           </li>
         ))
@@ -170,6 +185,13 @@ const d = TIENDA.direccion;
   }
   .menu__prod {
     border-top: 1px solid var(--tinta-3);
+  }
+  .menu__sub {
+    color: rgb(243 243 239 / 0.55);
+    margin-bottom: -24px;
+  }
+  .menu__lista a[aria-current='page'] {
+    color: var(--lima);
   }
   .menu__prod a {
     display: flex;

@@ -1,0 +1,89 @@
+---
+// Categorías de Lucky Womens con su cantidad. En celular se desliza de lado.
+import { categorias, idsCategorias, deCategoria, mujer, urlCategoria } from '../lib/catalogo';
+
+interface Props {
+  actual?: string;
+}
+const { actual } = Astro.props;
+const items = [
+  { href: '/mujer/', nombre: 'Todo', n: mujer.length, id: '' },
+  ...idsCategorias.map((id) => ({ href: urlCategoria(id), nombre: categorias[id].nombre, n: deCategoria(id).length, id })),
+];
+---
+
+<nav class="cn" aria-label="Categorías de Lucky Womens">
+  <ul class="cn__lista">
+    {
+      items.map((it) => (
+        <li>
+          <a href={it.href} aria-current={(actual ?? '') === it.id ? 'page' : undefined}>
+            {it.nombre}
+            <span class="cifra">{it.n}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .cn {
+    border-block: 1px solid var(--linea);
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cn::-webkit-scrollbar {
+    display: none;
+  }
+  .cn__lista {
+    display: flex;
+    gap: clamp(18px, 3vw, 40px);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .cn a {
+    position: relative;
+    display: inline-flex;
+    gap: 0.4rem;
+    min-height: 48px;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gris);
+    transition: color 0.3s var(--ease);
+  }
+  .cn a span {
+    font-size: 0.7rem;
+    color: var(--gris-claro);
+  }
+  .cn a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--tinta);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease);
+  }
+  .cn a[aria-current='page'] {
+    color: var(--tinta);
+  }
+  .cn a[aria-current='page']::after {
+    transform: none;
+  }
+  @media (hover: hover) {
+    .cn a:hover {
+      color: var(--tinta);
+    }
+  }
+</style>

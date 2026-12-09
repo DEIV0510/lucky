@@ -1,6 +1,10 @@
 ---
 import ProductoCard from './ProductoCard.astro';
+import FotoCat from './FotoCat.astro';
 import { productos, totalTonos } from '../data/productos';
+import { hombre, prendas } from '../lib/catalogo';
+// cierre de la grilla: las prendas de hombre que se cotizan por WhatsApp
+const portadaMas = prendas.find((p) => p.codigo === 'LH-167') ?? hombre[0];
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
@@ -10,11 +14,23 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <h2 class="titulo" id="col-titulo" data-aparece>Colección</h2>
       <p class="col__cuenta etiqueta" data-aparece>
         {pad(productos.length)} referencias · {pad(totalTonos)} tonos<br />
-        <span>Relax Fit · Baggy Extra Cargo</span>
+        <span>Relax · Baggy · Skate · Super Baggy</span>
       </p>
     </header>
     <div class="col__grid">
       {productos.map((p, i) => <ProductoCard producto={p} indice={i + 1} total={productos.length} destacado={i === 0} />)}
+      {
+        hombre.length > 0 && (
+          <a class="col__mas" href="/hombre/#mas-prendas" data-aparece>
+            <FotoCat foto={portadaMas.fotos[0]} alt={portadaMas.nombre} sizes="(min-width: 600px) 31vw, 40vw" class="foto col__mfoto" />
+            <span class="col__mtxt">
+              <span class="col__mtit">Más prendas de hombre</span>
+              <span class="etiqueta col__mmeta">{hombre.length} prendas · precio por WhatsApp</span>
+              <span class="etiqueta col__mver">Ver →</span>
+            </span>
+          </a>
+        )
+      }
     </div>
   </div>
 </section>
@@ -68,13 +84,61 @@ const pad = (n: number) => String(n).padStart(2, '0');
       grid-column: auto;
     }
   }
-  @media (min-width: 960px) {
-    /* composición escalonada: la columna central baja, la tercera queda a media altura */
-    .col__grid > :global(.pc:nth-child(2)) {
-      margin-top: clamp(80px, 9vw, 150px);
+  @media (min-width: 600px) {
+    .col__grid {
+      row-gap: clamp(40px, 5vw, 64px);
     }
-    .col__grid > :global(.pc:nth-child(3)) {
-      margin-top: clamp(36px, 4.5vw, 72px);
+  }
+  /* cierre: en celular ocupa el ancho completo, foto a la izquierda */
+  .col__mas {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    gap: 1rem;
+    align-items: end;
+    border-top: 1px solid var(--tinta);
+    padding-top: 12px;
+  }
+  .col__mas :global(.col__mfoto) {
+    aspect-ratio: 3 / 4;
+  }
+  .col__mas :global(.col__mfoto img) {
+    object-fit: cover;
+    object-position: 50% 20%;
+    transition: transform 1s var(--ease);
+  }
+  .col__mtxt {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .col__mtit {
+    font-stretch: 62%;
+    font-weight: 650;
+    text-transform: uppercase;
+    font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+    line-height: 1;
+  }
+  .col__mmeta {
+    color: var(--gris);
+  }
+  .col__mver {
+    margin-top: 0.4rem;
+  }
+  @media (min-width: 600px) {
+    .col__mas {
+      grid-column: auto;
+      grid-template-columns: 1fr;
+      align-items: start;
+      border-top: 0;
+      padding-top: 0;
+    }
+    .col__mas :global(.col__mfoto) {
+      aspect-ratio: 2 / 3;
+    }
+  }
+  @media (hover: hover) {
+    .col__mas:hover :global(img) {
+      transform: scale(1.045);
     }
   }
 </style>

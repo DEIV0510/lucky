@@ -1,11 +1,14 @@
 ---
-// Riel con las vistas de espalda y lado de cada tono: más producto, cero texto.
+// Riel con las vistas de espalda y lado (u otra vista, en las fichas con modelo) de cada tono.
 import Foto from './Foto.astro';
 import { productos, urlProducto } from '../data/productos';
+import { vistasExtra, nombreVista } from '../lib/imagenes';
+
+const rotulo = { espalda: 'Espalda', lado: 'Lado', detalle: 'Otra vista' } as const;
 
 const piezas = productos.flatMap((p) =>
   p.variantes.flatMap((v) =>
-    (['espalda', 'lado'] as const).map((vista) => ({ p, v, vista })),
+    vistasExtra(v.foto).map((vista) => ({ p, v, vista })),
   ),
 );
 ---
@@ -30,13 +33,13 @@ const piezas = productos.flatMap((p) =>
             <Foto
               id={v.foto}
               tipo={vista}
-              alt={`${p.nombre} ${p.ref} ${v.nombre.toLowerCase()}, vista de ${vista === 'lado' ? 'lado' : 'espalda'}`}
+              alt={`${p.nombre} ${p.ref} ${v.nombre.toLowerCase()}, ${nombreVista[vista]}`}
               sizes="(min-width: 960px) 220px, 42vw"
               class="foto ang__foto"
             />
             <span class="ang__pie etiqueta">
               <span>{p.ref} · {v.nombre}</span>
-              <span>{vista === 'lado' ? 'Lado' : 'Espalda'}</span>
+              <span>{rotulo[vista]}</span>
             </span>
           </a>
         </li>

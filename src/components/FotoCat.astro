@@ -1,0 +1,19 @@
+---
+// <picture> de una foto del catálogo de consulta (AVIF + WebP, nunca ampliada).
+import { srcsetCat, srcCat, medidasCat, type FotoCat } from '../lib/catalogo';
+
+interface Props {
+  foto: FotoCat;
+  alt: string;
+  sizes: string;
+  lazy?: boolean;
+  class?: string;
+}
+const { foto, alt, sizes, lazy = true, class: clase } = Astro.props;
+const m = medidasCat(foto);
+---
+
+<picture class={clase}>
+  <source type="image/avif" srcset={srcsetCat(foto, 'avif')} sizes={sizes} />
+  <img src={srcCat(foto)} srcset={srcsetCat(foto, 'webp')} sizes={sizes} width={m.w} height={m.h} alt={alt} loading={lazy ? 'lazy' : 'eager'} decoding="async" />
+</picture>

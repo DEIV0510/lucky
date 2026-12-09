@@ -1,0 +1,34 @@
+---
+import PrendaCard from './PrendaCard.astro';
+import type { Prenda } from '../lib/catalogo';
+
+interface Props {
+  prendas: Prenda[];
+  /** cuántas tarjetas cargan sin esperar al scroll (las primeras en pantalla) */
+  primeras?: number;
+}
+const { prendas, primeras = 0 } = Astro.props;
+---
+
+<div class="gp">
+  {prendas.map((p, i) => <PrendaCard prenda={p} lazy={i >= primeras} />)}
+</div>
+
+<style>
+  .gp {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 12px;
+  }
+  @media (min-width: 600px) {
+    .gp {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 44px clamp(14px, 2vw, 28px);
+    }
+  }
+  @media (min-width: 960px) {
+    .gp {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>
