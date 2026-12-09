@@ -1,10 +1,10 @@
 ---
 // Ficha de una prenda de consulta (ropa de mujer o prendas sueltas de hombre):
-// fotos, código y botón para preguntar precio y tallas por WhatsApp. Sin precio inventado.
+// fotos, código, precio si es jean y botón para preguntar por WhatsApp. Sin precio inventado.
 import Base from '../../layouts/Base.astro';
 import FotoCat from '../../components/FotoCat.astro';
 import GridPrendas from '../../components/GridPrendas.astro';
-import { prendas, categorias, deCategoria, hombre, urlCategoria, urlPrenda, consulta, type Prenda } from '../../lib/catalogo';
+import { prendas, categorias, deCategoria, hombre, urlCategoria, urlPrenda, consulta, textoPrecio, type Prenda } from '../../lib/catalogo';
 import { TIENDA, enlaces } from '../../data/tienda';
 
 export function getStaticPaths() {
@@ -17,6 +17,8 @@ const d = TIENDA.direccion;
 const esMujer = p.linea === 'mujer';
 const principal = p.cats[0];
 const wa = consulta(p, url);
+// lo que falta saber por WhatsApp
+const falta = !p.precio ? 'el precio, las tallas' : p.soloJean ? 'el precio de lo demás, las tallas' : 'las tallas';
 
 // color de cada foto (si la prenda viene en varios colores)
 const colorDe = (i: number) => p.colores?.find((c) => i >= c.desde && i < c.hasta)?.nombre;
@@ -45,7 +47,7 @@ const alt = (i: number) => {
 
 <Base
   titulo={`${p.nombre} · ${p.codigo} | LUCKY STORE`}
-  descripcion={`${p.nombre} (código ${p.codigo}) en LUCKY STORE, ${d.ciudad}. Pregunta precio y tallas por WhatsApp o ven a la tienda en la ${d.calle}.`}
+  descripcion={`${p.nombre} (código ${p.codigo}) en LUCKY STORE, ${d.ciudad}.${p.precio ? ` ${textoPrecio(p)}.` : ''} Pregunta ${p.precio && !p.soloJean ? 'tallas' : 'precio y tallas'} por WhatsApp o ven a la tienda en la ${d.calle}.`}
   imagen={p.og}
   jsonld={[migas]}
   seccion={esMujer ? 'mujer' : 'hombre'}
@@ -89,7 +91,16 @@ const alt = (i: number) => {
       <div class="pf__info">
         <p class="etiqueta pf__cod">{p.codigo}</p>
         <h1 class="pf__nombre">{p.nombre}</h1>
-        <p class="pf__precio">Precio y tallas por WhatsApp</p>
+        {
+          p.precio ? (
+            <p class="pf__precio">
+              <span class="precio pf__valor">{textoPrecio(p)}</span>
+              <span class="pf__falta">{p.soloJean ? 'Lo demás y las tallas, por WhatsApp' : 'Tallas por WhatsApp'}</span>
+            </p>
+          ) : (
+            <p class="pf__precio">Precio y tallas por WhatsApp</p>
+          )
+        }
 
         {
           p.colores && (
@@ -115,7 +126,7 @@ const alt = (i: number) => {
             </a>
           )
         }
-        <p class="pf__nota">Te respondemos con el precio, las tallas y si está disponible. El mensaje lleva el código {p.codigo} y el enlace de esta prenda.</p>
+        <p class="pf__nota">Te respondemos con {falta} y si está disponible. El mensaje lleva el código <span>{p.codigo}</span> y el enlace de esta prenda.</p>
 
         <dl class="pf__datos">
           <div>
@@ -281,6 +292,14 @@ const alt = (i: number) => {
   }
   .pf__precio {
     font-size: 1.05rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+  .pf__valor {
+    font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  }
+  .pf__falta {
+    color: var(--tinta-3);
   }
   .pf__colores {
     border: 0;
@@ -329,6 +348,9 @@ const alt = (i: number) => {
   }
   .pf__wa {
     margin-top: 0.4rem;
+  }
+  .pf__nota span {
+    white-space: nowrap;
   }
   .pf__nota {
     font-size: 0.85rem;

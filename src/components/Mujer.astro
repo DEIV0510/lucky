@@ -1,7 +1,7 @@
 ---
 // Portada: entrada a la ropa de mujer con cuatro categorías y su foto.
 import FotoCat from './FotoCat.astro';
-import { prendas, categorias, idsCategorias, deCategoria, mujer, urlCategoria } from '../lib/catalogo';
+import { prendas, categorias, idsCategorias, deCategoria, mujer, urlCategoria, precioJean } from '../lib/catalogo';
 
 // foto que representa cada categoría (código de la prenda)
 const portadas: [string, string][] = [
@@ -25,7 +25,7 @@ const resto = idsCategorias.filter((id) => !portadas.some(([c]) => c === id));
         <h2 class="titulo" id="mj-titulo" data-aparece>Mujer</h2>
       </div>
       <p class="mj__txt" data-aparece>
-        Vestidos, conjuntos, jeans y tops. Precio y tallas por WhatsApp.
+        Vestidos, conjuntos, jeans y tops. {precioJean ? `Jeans a ${precioJean}; lo demás, precio y tallas por WhatsApp.` : 'Precio y tallas por WhatsApp.'}
       </p>
     </header>
 

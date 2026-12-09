@@ -21,6 +21,11 @@
 //  137 (=136), 138 (=139, menos resolución), 171 (=141), 177 (=140), 276 (=261), 280 (=259).
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Precio de cada jean (pesos). Lo llevan las prendas de la categoría «jeans» y las de hombre con
+// `jean: true`. Si la foto es un conjunto (el nombre no empieza por «Jean»), el precio es solo del jean
+// y lo demás se pregunta por WhatsApp. El resto del catálogo va sin precio.
+export const PRECIO_JEAN = 150000;
+
 export const categorias = {
   vestidos: { nombre: 'Vestidos', singular: 'Vestido', intro: 'Cortos, largos, de satén, de tul y de encaje.' },
   conjuntos: { nombre: 'Conjuntos', singular: 'Conjunto', intro: 'Dos piezas que combinan: top y falda, short o pantalón.' },
@@ -310,15 +315,15 @@ export const prendas = [
   // ── hombre: prendas sueltas (fotos con modelo, sin ficha ni precio) ──
   { c: '071', n: 'Camiseta oversize azul estampada', t: ['hombre'], linea: 'hombre' },
   { c: '114', n: 'Camiseta café oversize y pantalón beige', t: ['hombre'], linea: 'hombre' },
-  { c: '115', n: 'Camiseta polo roja y jean claro con rotos', t: ['hombre'], linea: 'hombre' },
+  { c: '115', n: 'Camiseta polo roja y jean claro con rotos', t: ['hombre'], linea: 'hombre', jean: true },
   { c: '116', n: 'Camisa negra y pantalón negro', t: ['hombre'], linea: 'hombre' },
-  { c: '117', n: 'Camisa blanca y jean claro', t: ['hombre'], linea: 'hombre' },
+  { c: '117', n: 'Camisa blanca y jean claro', t: ['hombre'], linea: 'hombre', jean: true },
   { c: '118', n: 'Buzo negro sin mangas con ojaletes', t: ['hombre'], linea: 'hombre', f: [{ n: '118', partes: true }, '122'] },
   { c: '120', n: 'Camisa café de manga corta', t: ['hombre'], linea: 'hombre' },
-  { c: '123', n: 'Camiseta negra deslavada y jean con rotos', t: ['hombre'], linea: 'hombre' },
-  { c: '128', n: 'Camiseta blanca estampada y jean gris', t: ['hombre'], linea: 'hombre' },
+  { c: '123', n: 'Camiseta negra deslavada y jean con rotos', t: ['hombre'], linea: 'hombre', jean: true },
+  { c: '128', n: 'Camiseta blanca estampada y jean gris', t: ['hombre'], linea: 'hombre', jean: true },
   { c: '160', n: 'Camiseta negra y bermuda de jean', t: ['hombre'], linea: 'hombre' },
   { c: '161', n: 'Esqueleto negro y pantalón cargo verde oliva', t: ['hombre'], linea: 'hombre' },
-  { c: '162', n: 'Camiseta blanca y jean ancho con rotos', t: ['hombre'], linea: 'hombre' },
+  { c: '162', n: 'Camiseta blanca y jean ancho con rotos', t: ['hombre'], linea: 'hombre', jean: true },
   { c: '167', n: 'Chaqueta de jean con parches', t: ['hombre'], linea: 'hombre', f: [{ n: '167', partes: true }] },
 ];

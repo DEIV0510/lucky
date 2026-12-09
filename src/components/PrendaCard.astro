@@ -1,7 +1,7 @@
 ---
-// Tarjeta de una prenda de consulta: foto, nombre, código y «Precio por WhatsApp».
+// Tarjeta de una prenda de consulta: foto, nombre, código y precio (solo jeans) o «Precio por WhatsApp».
 import FotoCat from './FotoCat.astro';
-import { urlPrenda, angosta, type Prenda } from '../lib/catalogo';
+import { urlPrenda, angosta, textoPrecio, type Prenda } from '../lib/catalogo';
 
 interface Props {
   prenda: Prenda;
@@ -27,7 +27,7 @@ const tonos = p.colores?.length ?? 0;
   <p class="pr__meta etiqueta">
     {p.codigo}{tonos > 1 && <> · {tonos} colores</>}
   </p>
-  <p class="pr__precio">Precio por WhatsApp</p>
+  <p class:list={['pr__precio', { 'precio pr__precio--valor': p.precio }]}>{textoPrecio(p)}</p>
 </article>
 
 <style>
@@ -86,5 +86,8 @@ const tonos = p.colores?.length ?? 0;
     margin-top: 0.15rem;
     font-size: 0.82rem;
     color: var(--tinta);
+  }
+  .pr__precio--valor {
+    font-size: clamp(1rem, 1.5vw, 1.2rem);
   }
 </style>

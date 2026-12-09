@@ -35,7 +35,7 @@ export const productos: Producto[] = [
     nombre: 'Relax Fit TikTok Liso',
     fit: 'Relax Fit',
     ref: '063',
-    precio: 65000,
+    precio: 150000,
     tallas: [28, 30, 32, 34, 36],
     resumen: 'Corte relajado de pierna recta y cinco bolsillos. Liso: sin rotos ni desgastes.',
     variantes: [
@@ -49,7 +49,7 @@ export const productos: Producto[] = [
     nombre: 'Relax Fit TikTok con Rotos',
     fit: 'Relax Fit',
     ref: '074',
-    precio: 65000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'El mismo corte relajado de pierna recta, con rotos en muslos y rodillas.',
     variantes: [
@@ -63,7 +63,7 @@ export const productos: Producto[] = [
     nombre: 'Baggy Extra Cargo',
     fit: 'Baggy Cargo',
     ref: '069',
-    precio: 80000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna amplia con bolsillos cargo a los lados.',
     variantes: [
@@ -76,7 +76,7 @@ export const productos: Producto[] = [
     nombre: 'Baggy Extra Cargo',
     fit: 'Baggy Cargo',
     ref: '070',
-    precio: 80000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna amplia con bolsillos cargo a los lados.',
     variantes: [
@@ -89,7 +89,7 @@ export const productos: Producto[] = [
     nombre: 'Skate Fit',
     fit: 'Skate Fit',
     ref: '072',
-    precio: 65000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna ancha y recta de cinco bolsillos, en denim de tono parejo.',
     variantes: [
@@ -102,7 +102,7 @@ export const productos: Producto[] = [
     nombre: 'Skate Fit',
     fit: 'Skate Fit',
     ref: '073',
-    precio: 65000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna ancha y recta con desgaste y rotos deshilachados.',
     variantes: [
@@ -115,7 +115,7 @@ export const productos: Producto[] = [
     nombre: 'Skate Fit Jacquard',
     fit: 'Skate Fit',
     ref: '083',
-    precio: 70000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna ancha y recta en denim jacquard de tono verde.',
     variantes: [{ color: 'verde', nombre: 'Verde', foto: '083-verde' }],
@@ -125,7 +125,7 @@ export const productos: Producto[] = [
     nombre: 'Super Baggy Doha',
     fit: 'Super Baggy',
     ref: '084',
-    precio: 75000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna extra amplia en denim azul a rayas.',
     variantes: [{ color: 'azul', nombre: 'Azul', foto: '084-azul' }],
@@ -135,7 +135,7 @@ export const productos: Producto[] = [
     nombre: 'Skate Fit tipo Cargo',
     fit: 'Skate Fit',
     ref: '024',
-    precio: 130000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna ancha con bolsillos cargo y costuras a la altura de la rodilla.',
     variantes: [{ color: 'oxidado', nombre: 'Oxidado', foto: '024-oxidado' }],
@@ -145,7 +145,7 @@ export const productos: Producto[] = [
     nombre: 'Relax Fit TikTok Liso',
     fit: 'Relax Fit',
     ref: '075',
-    precio: 120000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Corte relajado de pierna recta y cinco bolsillos, en denim hielo.',
     variantes: [{ color: 'hielo', nombre: 'Hielo', foto: '075-hielo' }],
@@ -155,7 +155,7 @@ export const productos: Producto[] = [
     nombre: 'Trendy Fit Desflecado',
     fit: 'Trendy Fit',
     ref: '064',
-    precio: 130000,
+    precio: 150000,
     tallas: [28, 30, 32, 34],
     resumen: 'Pierna amplia con franjas deshilachadas de arriba abajo.',
     variantes: [
@@ -166,6 +166,12 @@ export const productos: Producto[] = [
 ];
 
 export const precio = (n: number) => '$' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** «a $150.000» si todas las referencias valen lo mismo; si no, «desde $X» */
+const precios = productos.map((p) => p.precio);
+export const precioUnico = new Set(precios).size === 1;
+export const precioMin = Math.min(...precios);
+export const rangoPrecio = `${precioUnico ? 'a' : 'desde'} ${precio(precioMin)}`;
 
 export const urlProducto = (p: Producto, v?: Variante) =>
   `/coleccion/${p.slug}/${v && v !== p.variantes[0] ? `?color=${v.color}` : ''}`;

@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import CatNav from '../../components/CatNav.astro';
 import GridPrendas from '../../components/GridPrendas.astro';
-import { categorias, idsCategorias, deCategoria, mujer, urlCategoria } from '../../lib/catalogo';
+import { categorias, idsCategorias, deCategoria, mujer, urlCategoria, precioJean } from '../../lib/catalogo';
 import { TIENDA } from '../../data/tienda';
 
 const site = Astro.site!;
@@ -26,7 +26,7 @@ const lista = {
 
 <Base
   titulo="Ropa para mujer en Zarzal | LUCKY STORE"
-  descripcion={`Vestidos, conjuntos, jeans, pantalones, faldas y tops para mujer en Zarzal, Valle del Cauca. ${mujer.length} prendas: pregunta precio y tallas por WhatsApp o visítanos en la ${d.calle}.`}
+  descripcion={`Vestidos, conjuntos, jeans, pantalones, faldas y tops para mujer en Zarzal, Valle del Cauca. ${mujer.length} prendas${precioJean ? `, jeans a ${precioJean}` : ''}: pregunta precio y tallas por WhatsApp o visítanos en la ${d.calle}.`}
   jsonld={[lista]}
   seccion="mujer"
 >
@@ -35,7 +35,7 @@ const lista = {
       <p class="etiqueta cat__sup">LUCKY STORE · Mujer</p>
       <h1 class="titulo" id="m-titulo">Mujer</h1>
       <p class="cat__lead">
-        {mujer.length} prendas para mujer. El precio y las tallas te los damos por WhatsApp, o ven a verlas a la {d.calle}, {d.ciudad}.
+        {mujer.length} prendas para mujer.{precioJean ? ` Los jeans están a ${precioJean}; el precio de lo demás y las tallas te los damos por WhatsApp,` : ' El precio y las tallas te los damos por WhatsApp,'} o ven a verlas a la {d.calle}, {d.ciudad}.
       </p>
     </header>
 

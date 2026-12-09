@@ -16,7 +16,7 @@ sueltas de hombre por consulta.
   movimiento reducido o ahorro de datos. Sale abriendo un trébol que deja ver la tienda.
 - **Hero** con tres jeans reales sin fondo, trébol del logo detrás, notas de referencia y precio,
   profundidad con el puntero y al hacer scroll.
-- **Catálogo de jeans** (11 referencias: Relax Fit TikTok 063/074/075, Baggy Extra Cargo 069/070,
+- **Catálogo de jeans** (11 referencias, todas a $150.000 desde el 9-dic-2026: Relax Fit TikTok 063/074/075, Baggy Extra Cargo 069/070,
   Skate Fit 072/073/083/024, Super Baggy Doha 084, Trendy Fit 064) con cambio de color
   en la tarjeta (la foto cambia con un barrido) y **compra rápida** (color, talla, cantidad).
 - **Ficha por producto** (`/coleccion/<slug>/`): frente, espalda y lado de cada tono; color en
@@ -28,8 +28,9 @@ sueltas de hombre por consulta.
 - **Mujer** (`/mujer/`, `/mujer/<categoría>/`): vestidos, conjuntos, jeans, pantalones,
   shorts, faldas y tops. Cada prenda tiene su ficha (`/prenda/<slug>/`) con todas sus fotos,
   código (M-NNN), colores cuando los hay y botón **Preguntar por WhatsApp** con el nombre, el
-  código, el color y el enlace. **Sin precio ni tallas**: no venían en el material y no se
-  inventan. Nombres = descripción de lo que se ve en la foto.
+  código, el color y el enlace. **Solo los jeans tienen precio** ($150.000, `PRECIO_JEAN` en
+  `scripts/catalogo.config.mjs`; en fotos de conjunto se muestra «Jean $150.000» y lo demás se
+  pregunta). Lo demás va sin precio y ninguna prenda tiene tallas publicadas. Nombres = descripción de lo que se ve en la foto.
 - **Hombre** (`/hombre/`): los 11 jeans + «Más prendas» (camisetas, camisas, buzos, chaquetas;
   código H-NNN, por consulta).
 - **La tienda**: recorrido real en video (se carga solo al verse) + dirección + Cómo llegar.
@@ -67,7 +68,7 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 | Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
 | Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://luckystore-zarzal.vercel.app` en canonical, Open Graph y sitemap |
 | Disponibilidad por talla | — | No se publica: «se confirma por WhatsApp» |
-| Precio y tallas de la ropa de mujer y prendas sueltas de hombre | — (no venían en el material) | Botón «Preguntar por WhatsApp» |
+| Precio de lo que no es jean y tallas de la ropa de mujer y prendas sueltas de hombre | — (no venían en el material) | Botón «Preguntar por WhatsApp» |
 
 Ojo con el mapa: buscando solo «Calle 9 #10-79, Zarzal», Google marca otro punto. Los botones
 usan el identificador de la ficha «Lucky Store» de Google Maps (`TIENDA.mapa.placeId`).

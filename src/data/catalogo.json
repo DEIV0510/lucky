@@ -209,7 +209,8 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-031",
@@ -657,7 +658,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-051",
@@ -681,7 +684,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-052",
@@ -1528,7 +1533,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-083",
@@ -1600,7 +1607,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-086",
@@ -1648,7 +1657,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-088",
@@ -1696,7 +1707,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-090",
@@ -1815,7 +1828,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-189",
@@ -1849,7 +1864,8 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-097",
@@ -1920,7 +1936,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-101",
@@ -1944,7 +1962,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-102",
@@ -2122,7 +2142,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-109",
@@ -2260,7 +2282,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-119",
@@ -2308,7 +2332,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-124",
@@ -2378,7 +2404,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-127",
@@ -2450,7 +2478,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-131",
@@ -2498,7 +2528,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-133",
@@ -2570,7 +2602,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-136",
@@ -2634,7 +2668,8 @@
      ],
      "webp": 394
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-140",
@@ -2666,7 +2701,8 @@
      ],
      "webp": 536
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-141",
@@ -2999,7 +3035,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-149",
@@ -3119,7 +3157,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-154",
@@ -3587,7 +3627,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-175",
@@ -3619,7 +3661,8 @@
      ],
      "webp": 537
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-176",
@@ -3651,7 +3694,8 @@
      ],
      "webp": 537
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-178",
@@ -4111,7 +4155,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-201",
@@ -4135,7 +4181,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-202",
@@ -4303,7 +4351,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-209",
@@ -4350,7 +4400,8 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000
   },
   {
    "codigo": "M-211",
@@ -4422,7 +4473,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-214",
@@ -4518,7 +4571,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-218",
@@ -4542,7 +4597,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-219",
@@ -4637,7 +4694,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-223",
@@ -4996,7 +5055,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-238",
@@ -5068,7 +5129,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-241",
@@ -5282,7 +5345,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-250",
@@ -5354,7 +5419,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-253",
@@ -5450,7 +5517,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-257",
@@ -5700,7 +5769,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-267",
@@ -5724,7 +5795,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "M-268",
@@ -6533,7 +6606,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "H-116",
@@ -6579,7 +6654,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "H-118",
@@ -6668,7 +6745,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "H-128",
@@ -6691,7 +6770,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "H-160",
@@ -6760,7 +6841,9 @@
      ],
      "webp": 540
     }
-   ]
+   ],
+   "precio": 150000,
+   "soloJean": true
   },
   {
    "codigo": "H-167",

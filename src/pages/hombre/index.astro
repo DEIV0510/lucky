@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ProductoCard from '../../components/ProductoCard.astro';
 import GridPrendas from '../../components/GridPrendas.astro';
-import { productos, urlProducto, precio } from '../../data/productos';
+import { productos, urlProducto, rangoPrecio } from '../../data/productos';
 import { hombre } from '../../lib/catalogo';
 import { TIENDA } from '../../data/tienda';
 
@@ -15,12 +15,11 @@ const lista = {
   name: 'Jeans para hombre · LUCKY STORE',
   itemListElement: productos.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(urlProducto(p), site).href, name: `${p.nombre} Ref. ${p.ref}` })),
 };
-const desde = precio(Math.min(...productos.map((p) => p.precio)));
 ---
 
 <Base
   titulo="Hombre · Jeans baggy, cargo, skate y relax fit en Zarzal | LUCKY STORE"
-  descripcion={`Jeans para hombre en Zarzal desde ${desde}: baggy extra cargo, relax fit, skate fit y super baggy, con tallas y precio. Además camisetas, camisas, buzos y chaquetas por consulta.`}
+  descripcion={`Jeans para hombre en Zarzal ${rangoPrecio}: baggy extra cargo, relax fit, skate fit y super baggy, con tallas y precio. Además camisetas, camisas, buzos y chaquetas por consulta.`}
   jsonld={[lista]}
   seccion="hombre"
 >
@@ -35,7 +34,7 @@ const desde = precio(Math.min(...productos.map((p) => p.precio)));
 
     <div class="hb__bcab">
       <h2 class="hb__h2">Jeans</h2>
-      <p class="etiqueta hb__cuenta">{pad(productos.length)} referencias · desde {desde}</p>
+      <p class="etiqueta hb__cuenta">{pad(productos.length)} referencias · {rangoPrecio}</p>
     </div>
     <div class="hb__grid">
       {productos.map((p, i) => <ProductoCard producto={p} indice={i + 1} total={productos.length} />)}

@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import sharp from 'sharp';
-import { prendas, categorias } from './catalogo.config.mjs';
+import { prendas, categorias, PRECIO_JEAN } from './catalogo.config.mjs';
 
 const DIR = '_material/dic';
 const OUT = 'public/catalogo';
@@ -227,7 +227,10 @@ for (const p of prendas) {
   if (slugs.has(s)) throw new Error(`slug repetido ${s}`);
   slugs.add(s);
   for (const t of p.t) if (t !== 'hombre' && !categorias[t]) throw new Error(`categoría desconocida ${t} en ${p.c}`);
-  salida.push({ codigo, linea, slug: s, nombre: p.n, cats: p.t, og: `/catalogo/${og}`, fotos, ...(colores.length ? { colores } : {}) });
+  // precio solo para los jeans; en un conjunto (nombre que no empieza por «Jean») es el del jean
+  const conJean = p.t.includes('jeans') || p.jean;
+  const precio = conJean ? { precio: PRECIO_JEAN, ...(/^jean\b/i.test(p.n) ? {} : { soloJean: true }) } : {};
+  salida.push({ codigo, linea, slug: s, nombre: p.n, cats: p.t, og: `/catalogo/${og}`, fotos, ...precio, ...(colores.length ? { colores } : {}) });
   console.log(`${codigo} ${p.n}: ${fotos.length} foto(s)${colores.length ? ' · ' + colores.map((c) => c.nombre).join('/') : ''}`);
 }
 
