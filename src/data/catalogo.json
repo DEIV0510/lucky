@@ -38,7 +38,7 @@
  },
  "prendas": [
   {
-   "codigo": "LW-024",
+   "codigo": "M-024",
    "linea": "mujer",
    "slug": "conjunto-negro-de-encaje-top-y-falda-de-volantes-024",
    "nombre": "Conjunto negro de encaje: top y falda de volantes",
@@ -62,7 +62,7 @@
    ]
   },
   {
-   "codigo": "LW-025",
+   "codigo": "M-025",
    "linea": "mujer",
    "slug": "vestido-corto-verde-esmeralda-025",
    "nombre": "Vestido corto verde esmeralda",
@@ -85,7 +85,7 @@
    ]
   },
   {
-   "codigo": "LW-026",
+   "codigo": "M-026",
    "linea": "mujer",
    "slug": "vestido-corto-blanco-de-volantes-026",
    "nombre": "Vestido corto blanco de volantes",
@@ -108,7 +108,7 @@
    ]
   },
   {
-   "codigo": "LW-027",
+   "codigo": "M-027",
    "linea": "mujer",
    "slug": "vestido-corto-negro-de-saten-con-volantes-027",
    "nombre": "Vestido corto negro de satén con volantes",
@@ -131,7 +131,7 @@
    ]
   },
   {
-   "codigo": "LW-028",
+   "codigo": "M-028",
    "linea": "mujer",
    "slug": "vestido-largo-rojo-de-un-hombro-028",
    "nombre": "Vestido largo rojo de un hombro",
@@ -154,7 +154,7 @@
    ]
   },
   {
-   "codigo": "LW-029",
+   "codigo": "M-029",
    "linea": "mujer",
    "slug": "conjunto-lila-de-encaje-top-y-falda-de-volantes-029",
    "nombre": "Conjunto lila de encaje: top y falda de volantes",
@@ -178,7 +178,7 @@
    ]
   },
   {
-   "codigo": "LW-045",
+   "codigo": "M-045",
    "linea": "mujer",
    "slug": "jean-ancho-estampado-oscuro-045",
    "nombre": "Jean ancho estampado oscuro",
@@ -212,7 +212,7 @@
    ]
   },
   {
-   "codigo": "LW-031",
+   "codigo": "M-031",
    "linea": "mujer",
    "slug": "vestido-largo-vinotinto-con-abertura-031",
    "nombre": "Vestido largo vinotinto con abertura",
@@ -235,7 +235,7 @@
    ]
   },
   {
-   "codigo": "LW-032",
+   "codigo": "M-032",
    "linea": "mujer",
    "slug": "conjunto-rosado-de-top-halter-y-falda-larga-032",
    "nombre": "Conjunto rosado de top halter y falda larga",
@@ -259,7 +259,7 @@
    ]
   },
   {
-   "codigo": "LW-033",
+   "codigo": "M-033",
    "linea": "mujer",
    "slug": "conjunto-amarillo-calado-chaleco-y-pantalon-033",
    "nombre": "Conjunto amarillo calado: chaleco y pantalón",
@@ -283,7 +283,7 @@
    ]
   },
   {
-   "codigo": "LW-034",
+   "codigo": "M-034",
    "linea": "mujer",
    "slug": "vestido-corto-rosado-de-flores-034",
    "nombre": "Vestido corto rosado de flores",
@@ -306,7 +306,7 @@
    ]
   },
   {
-   "codigo": "LW-035",
+   "codigo": "M-035",
    "linea": "mujer",
    "slug": "vestido-corto-azul-cielo-bordado-035",
    "nombre": "Vestido corto azul cielo bordado",
@@ -329,7 +329,7 @@
    ]
   },
   {
-   "codigo": "LW-036",
+   "codigo": "M-036",
    "linea": "mujer",
    "slug": "vestido-corto-halter-beige-de-volantes-036",
    "nombre": "Vestido corto halter beige de volantes",
@@ -352,7 +352,7 @@
    ]
   },
   {
-   "codigo": "LW-037",
+   "codigo": "M-037",
    "linea": "mujer",
    "slug": "conjunto-verde-azulado-top-halter-y-falda-de-volantes-037",
    "nombre": "Conjunto verde azulado: top halter y falda de volantes",
@@ -376,7 +376,7 @@
    ]
   },
   {
-   "codigo": "LW-038",
+   "codigo": "M-038",
    "linea": "mujer",
    "slug": "conjunto-azul-cielo-top-y-pantalon-ancho-038",
    "nombre": "Conjunto azul cielo: top y pantalón ancho",
@@ -400,7 +400,7 @@
    ]
   },
   {
-   "codigo": "LW-039",
+   "codigo": "M-039",
    "linea": "mujer",
    "slug": "vestido-largo-de-saten-rosa-palo-039",
    "nombre": "Vestido largo de satén rosa palo",
@@ -423,7 +423,7 @@
    ]
   },
   {
-   "codigo": "LW-040",
+   "codigo": "M-040",
    "linea": "mujer",
    "slug": "conjunto-vinotinto-top-halter-y-pantalon-040",
    "nombre": "Conjunto vinotinto: top halter y pantalón",
@@ -447,7 +447,7 @@
    ]
   },
   {
-   "codigo": "LW-041",
+   "codigo": "M-041",
    "linea": "mujer",
    "slug": "vestido-corto-azul-petroleo-con-lazos-041",
    "nombre": "Vestido corto azul petróleo con lazos",
@@ -470,7 +470,7 @@
    ]
   },
   {
-   "codigo": "LW-042",
+   "codigo": "M-042",
    "linea": "mujer",
    "slug": "conjunto-crema-top-y-pantalon-ancho-042",
    "nombre": "Conjunto crema: top y pantalón ancho",
@@ -494,7 +494,7 @@
    ]
   },
   {
-   "codigo": "LW-043",
+   "codigo": "M-043",
    "linea": "mujer",
    "slug": "conjunto-azul-cielo-calado-camisa-y-pantalon-043",
    "nombre": "Conjunto azul cielo calado: camisa y pantalón",
@@ -518,7 +518,7 @@
    ]
   },
   {
-   "codigo": "LW-044",
+   "codigo": "M-044",
    "linea": "mujer",
    "slug": "body-cafe-estampado-y-short-blanco-044",
    "nombre": "Body café estampado y short blanco",
@@ -542,7 +542,7 @@
    ]
   },
   {
-   "codigo": "LW-046",
+   "codigo": "M-046",
    "linea": "mujer",
    "slug": "vestido-corto-vinotinto-de-cuello-halter-046",
    "nombre": "Vestido corto vinotinto de cuello halter",
@@ -565,7 +565,7 @@
    ]
   },
   {
-   "codigo": "LW-047",
+   "codigo": "M-047",
    "linea": "mujer",
    "slug": "conjunto-blanco-de-encaje-top-y-pantalon-047",
    "nombre": "Conjunto blanco de encaje: top y pantalón",
@@ -589,7 +589,7 @@
    ]
   },
   {
-   "codigo": "LW-048",
+   "codigo": "M-048",
    "linea": "mujer",
    "slug": "vestido-corto-azul-cielo-de-encaje-048",
    "nombre": "Vestido corto azul cielo de encaje",
@@ -612,7 +612,7 @@
    ]
   },
   {
-   "codigo": "LW-049",
+   "codigo": "M-049",
    "linea": "mujer",
    "slug": "conjunto-caramelo-top-con-lazo-y-pantalon-049",
    "nombre": "Conjunto caramelo: top con lazo y pantalón",
@@ -636,7 +636,7 @@
    ]
   },
   {
-   "codigo": "LW-050",
+   "codigo": "M-050",
    "linea": "mujer",
    "slug": "corse-blanco-de-encaje-y-jean-gris-ancho-050",
    "nombre": "Corsé blanco de encaje y jean gris ancho",
@@ -660,7 +660,7 @@
    ]
   },
   {
-   "codigo": "LW-051",
+   "codigo": "M-051",
    "linea": "mujer",
    "slug": "blusa-crema-y-jean-ancho-estampado-051",
    "nombre": "Blusa crema y jean ancho estampado",
@@ -684,7 +684,7 @@
    ]
   },
   {
-   "codigo": "LW-052",
+   "codigo": "M-052",
    "linea": "mujer",
    "slug": "bermuda-cafe-oscuro-052",
    "nombre": "Bermuda café oscuro",
@@ -717,7 +717,7 @@
    ]
   },
   {
-   "codigo": "LW-053",
+   "codigo": "M-053",
    "linea": "mujer",
    "slug": "vestido-corto-frambuesa-de-cuello-halter-053",
    "nombre": "Vestido corto frambuesa de cuello halter",
@@ -740,7 +740,7 @@
    ]
   },
   {
-   "codigo": "LW-054",
+   "codigo": "M-054",
    "linea": "mujer",
    "slug": "vestido-corto-calado-de-volantes-054",
    "nombre": "Vestido corto calado de volantes",
@@ -802,7 +802,7 @@
    ]
   },
   {
-   "codigo": "LW-057",
+   "codigo": "M-057",
    "linea": "mujer",
    "slug": "corse-rojo-de-hombros-descubiertos-057",
    "nombre": "Corsé rojo de hombros descubiertos",
@@ -825,7 +825,7 @@
    ]
   },
   {
-   "codigo": "LW-058",
+   "codigo": "M-058",
    "linea": "mujer",
    "slug": "body-cafe-de-mangas-transparentes-058",
    "nombre": "Body café de mangas transparentes",
@@ -848,7 +848,7 @@
    ]
   },
   {
-   "codigo": "LW-059",
+   "codigo": "M-059",
    "linea": "mujer",
    "slug": "chaleco-halter-con-cuello-059",
    "nombre": "Chaleco halter con cuello",
@@ -890,7 +890,7 @@
    ]
   },
   {
-   "codigo": "LW-060",
+   "codigo": "M-060",
    "linea": "mujer",
    "slug": "chaleco-cruzado-con-cuello-060",
    "nombre": "Chaleco cruzado con cuello",
@@ -933,7 +933,7 @@
    ]
   },
   {
-   "codigo": "LW-061",
+   "codigo": "M-061",
    "linea": "mujer",
    "slug": "pantalon-ancho-con-pretina-de-contraste-061",
    "nombre": "Pantalón ancho con pretina de contraste",
@@ -966,7 +966,7 @@
    ]
   },
   {
-   "codigo": "LW-062",
+   "codigo": "M-062",
    "linea": "mujer",
    "slug": "top-de-malla-manga-larga-062",
    "nombre": "Top de malla manga larga",
@@ -1010,7 +1010,7 @@
    ]
   },
   {
-   "codigo": "LW-063",
+   "codigo": "M-063",
    "linea": "mujer",
    "slug": "conjunto-de-top-con-cordones-y-pantalon-063",
    "nombre": "Conjunto de top con cordones y pantalón",
@@ -1053,7 +1053,7 @@
    ]
   },
   {
-   "codigo": "LW-064",
+   "codigo": "M-064",
    "linea": "mujer",
    "slug": "vestido-corto-rojo-fruncido-manga-larga-064",
    "nombre": "Vestido corto rojo fruncido manga larga",
@@ -1076,7 +1076,7 @@
    ]
   },
   {
-   "codigo": "LW-065",
+   "codigo": "M-065",
    "linea": "mujer",
    "slug": "blusa-halter-beige-y-short-negro-065",
    "nombre": "Blusa halter beige y short negro",
@@ -1100,7 +1100,7 @@
    ]
   },
   {
-   "codigo": "LW-066",
+   "codigo": "M-066",
    "linea": "mujer",
    "slug": "body-rosado-y-falda-plisada-beige-066",
    "nombre": "Body rosado y falda plisada beige",
@@ -1124,7 +1124,7 @@
    ]
   },
   {
-   "codigo": "LW-067",
+   "codigo": "M-067",
    "linea": "mujer",
    "slug": "vestido-corto-azul-rey-de-lentejuelas-067",
    "nombre": "Vestido corto azul rey de lentejuelas",
@@ -1147,7 +1147,7 @@
    ]
   },
   {
-   "codigo": "LW-068",
+   "codigo": "M-068",
    "linea": "mujer",
    "slug": "camiseta-estampada-y-bermuda-de-jean-068",
    "nombre": "Camiseta estampada y bermuda de jean",
@@ -1171,7 +1171,7 @@
    ]
   },
   {
-   "codigo": "LW-069",
+   "codigo": "M-069",
    "linea": "mujer",
    "slug": "vestido-corto-negro-brillante-de-un-hombro-069",
    "nombre": "Vestido corto negro brillante de un hombro",
@@ -1194,7 +1194,7 @@
    ]
   },
   {
-   "codigo": "LW-070",
+   "codigo": "M-070",
    "linea": "mujer",
    "slug": "top-caramelo-y-falda-de-tul-cafe-070",
    "nombre": "Top caramelo y falda de tul café",
@@ -1218,7 +1218,7 @@
    ]
   },
   {
-   "codigo": "LW-072",
+   "codigo": "M-072",
    "linea": "mujer",
    "slug": "chaleco-de-jean-y-short-blanco-072",
    "nombre": "Chaleco de jean y short blanco",
@@ -1242,7 +1242,7 @@
    ]
   },
   {
-   "codigo": "LW-073",
+   "codigo": "M-073",
    "linea": "mujer",
    "slug": "vestido-corto-de-saten-cafe-de-un-hombro-073",
    "nombre": "Vestido corto de satén café de un hombro",
@@ -1276,7 +1276,7 @@
    ]
   },
   {
-   "codigo": "LW-074",
+   "codigo": "M-074",
    "linea": "mujer",
    "slug": "vestido-corto-con-corse-transparente-074",
    "nombre": "Vestido corto con corsé transparente",
@@ -1322,7 +1322,7 @@
    ]
   },
   {
-   "codigo": "LW-075",
+   "codigo": "M-075",
    "linea": "mujer",
    "slug": "vestido-corto-de-saten-cafe-de-cuello-halter-075",
    "nombre": "Vestido corto de satén café de cuello halter",
@@ -1356,7 +1356,7 @@
    ]
   },
   {
-   "codigo": "LW-076",
+   "codigo": "M-076",
    "linea": "mujer",
    "slug": "conjunto-de-chaleco-y-pantalon-con-franja-bordada-076",
    "nombre": "Conjunto de chaleco y pantalón con franja bordada",
@@ -1403,7 +1403,7 @@
    ]
   },
   {
-   "codigo": "LW-078",
+   "codigo": "M-078",
    "linea": "mujer",
    "slug": "vestido-largo-de-saten-cafe-corte-sirena-078",
    "nombre": "Vestido largo de satén café, corte sirena",
@@ -1436,7 +1436,7 @@
    ]
   },
   {
-   "codigo": "LW-079",
+   "codigo": "M-079",
    "linea": "mujer",
    "slug": "vestido-largo-negro-de-saten-corte-sirena-079",
    "nombre": "Vestido largo negro de satén, corte sirena",
@@ -1459,7 +1459,7 @@
    ]
   },
   {
-   "codigo": "LW-080",
+   "codigo": "M-080",
    "linea": "mujer",
    "slug": "corse-rojo-y-pantalon-cargo-blanco-080",
    "nombre": "Corsé rojo y pantalón cargo blanco",
@@ -1483,7 +1483,7 @@
    ]
   },
   {
-   "codigo": "LW-081",
+   "codigo": "M-081",
    "linea": "mujer",
    "slug": "chaleco-cafe-y-falda-plisada-blanca-081",
    "nombre": "Chaleco café y falda plisada blanca",
@@ -1507,7 +1507,7 @@
    ]
   },
   {
-   "codigo": "LW-082",
+   "codigo": "M-082",
    "linea": "mujer",
    "slug": "top-negro-asimetrico-y-jean-animal-print-082",
    "nombre": "Top negro asimétrico y jean animal print",
@@ -1531,7 +1531,7 @@
    ]
   },
   {
-   "codigo": "LW-083",
+   "codigo": "M-083",
    "linea": "mujer",
    "slug": "top-polo-tejido-a-rayas-y-pantalon-cargo-blanco-083",
    "nombre": "Top polo tejido a rayas y pantalón cargo blanco",
@@ -1555,7 +1555,7 @@
    ]
   },
   {
-   "codigo": "LW-084",
+   "codigo": "M-084",
    "linea": "mujer",
    "slug": "conjunto-rosado-de-flores-con-volantes-084",
    "nombre": "Conjunto rosado de flores con volantes",
@@ -1579,7 +1579,7 @@
    ]
   },
   {
-   "codigo": "LW-085",
+   "codigo": "M-085",
    "linea": "mujer",
    "slug": "corse-negro-y-jean-blanco-085",
    "nombre": "Corsé negro y jean blanco",
@@ -1603,7 +1603,7 @@
    ]
   },
   {
-   "codigo": "LW-086",
+   "codigo": "M-086",
    "linea": "mujer",
    "slug": "top-crema-y-short-de-jean-086",
    "nombre": "Top crema y short de jean",
@@ -1627,7 +1627,7 @@
    ]
   },
   {
-   "codigo": "LW-087",
+   "codigo": "M-087",
    "linea": "mujer",
    "slug": "top-halter-rosado-y-jean-con-encaje-087",
    "nombre": "Top halter rosado y jean con encaje",
@@ -1651,7 +1651,7 @@
    ]
   },
   {
-   "codigo": "LW-088",
+   "codigo": "M-088",
    "linea": "mujer",
    "slug": "corse-negro-y-falda-blanca-de-lunares-088",
    "nombre": "Corsé negro y falda blanca de lunares",
@@ -1675,7 +1675,7 @@
    ]
   },
   {
-   "codigo": "LW-089",
+   "codigo": "M-089",
    "linea": "mujer",
    "slug": "corse-blanco-halter-y-jean-oscuro-089",
    "nombre": "Corsé blanco halter y jean oscuro",
@@ -1699,7 +1699,7 @@
    ]
   },
   {
-   "codigo": "LW-090",
+   "codigo": "M-090",
    "linea": "mujer",
    "slug": "blusa-de-malla-negra-y-pantalon-cargo-negro-090",
    "nombre": "Blusa de malla negra y pantalón cargo negro",
@@ -1723,7 +1723,7 @@
    ]
   },
   {
-   "codigo": "LW-091",
+   "codigo": "M-091",
    "linea": "mujer",
    "slug": "blusa-lila-manga-larga-y-falda-de-jean-091",
    "nombre": "Blusa lila manga larga y falda de jean",
@@ -1747,7 +1747,7 @@
    ]
   },
   {
-   "codigo": "LW-092",
+   "codigo": "M-092",
    "linea": "mujer",
    "slug": "vestido-corto-rojo-de-tul-092",
    "nombre": "Vestido corto rojo de tul",
@@ -1770,7 +1770,7 @@
    ]
   },
   {
-   "codigo": "LW-093",
+   "codigo": "M-093",
    "linea": "mujer",
    "slug": "chaleco-blanco-calado-y-short-blanco-093",
    "nombre": "Chaleco blanco calado y short blanco",
@@ -1794,7 +1794,7 @@
    ]
   },
   {
-   "codigo": "LW-094",
+   "codigo": "M-094",
    "linea": "mujer",
    "slug": "corse-rojo-con-aberturas-y-jean-roto-094",
    "nombre": "Corsé rojo con aberturas y jean roto",
@@ -1818,7 +1818,7 @@
    ]
   },
   {
-   "codigo": "LW-189",
+   "codigo": "M-189",
    "linea": "mujer",
    "slug": "jean-negro-ancho-con-brillantes-189",
    "nombre": "Jean negro ancho con brillantes",
@@ -1852,7 +1852,7 @@
    ]
   },
   {
-   "codigo": "LW-097",
+   "codigo": "M-097",
    "linea": "mujer",
    "slug": "vestido-corto-rojo-de-volantes-097",
    "nombre": "Vestido corto rojo de volantes",
@@ -1875,7 +1875,7 @@
    ]
   },
   {
-   "codigo": "LW-099",
+   "codigo": "M-099",
    "linea": "mujer",
    "slug": "conjunto-blanco-calado-camisa-y-short-099",
    "nombre": "Conjunto blanco calado: camisa y short",
@@ -1899,7 +1899,7 @@
    ]
   },
   {
-   "codigo": "LW-100",
+   "codigo": "M-100",
    "linea": "mujer",
    "slug": "blusa-crema-tejida-y-jean-ancho-100",
    "nombre": "Blusa crema tejida y jean ancho",
@@ -1923,7 +1923,7 @@
    ]
   },
   {
-   "codigo": "LW-101",
+   "codigo": "M-101",
    "linea": "mujer",
    "slug": "corse-rojo-y-jean-claro-roto-101",
    "nombre": "Corsé rojo y jean claro roto",
@@ -1947,7 +1947,7 @@
    ]
   },
   {
-   "codigo": "LW-102",
+   "codigo": "M-102",
    "linea": "mujer",
    "slug": "camisa-negra-bordada-y-short-blanco-102",
    "nombre": "Camisa negra bordada y short blanco",
@@ -1971,7 +1971,7 @@
    ]
   },
   {
-   "codigo": "LW-103",
+   "codigo": "M-103",
    "linea": "mujer",
    "slug": "top-blanco-calado-y-pantalon-negro-103",
    "nombre": "Top blanco calado y pantalón negro",
@@ -1995,7 +1995,7 @@
    ]
   },
   {
-   "codigo": "LW-104",
+   "codigo": "M-104",
    "linea": "mujer",
    "slug": "top-blanco-de-vuelos-y-falda-short-rosada-104",
    "nombre": "Top blanco de vuelos y falda short rosada",
@@ -2019,7 +2019,7 @@
    ]
   },
   {
-   "codigo": "LW-105",
+   "codigo": "M-105",
    "linea": "mujer",
    "slug": "vestido-camisero-vinotinto-105",
    "nombre": "Vestido camisero vinotinto",
@@ -2053,7 +2053,7 @@
    ]
   },
   {
-   "codigo": "LW-106",
+   "codigo": "M-106",
    "linea": "mujer",
    "slug": "blusa-azul-estampada-y-short-negro-106",
    "nombre": "Blusa azul estampada y short negro",
@@ -2077,7 +2077,7 @@
    ]
   },
   {
-   "codigo": "LW-107",
+   "codigo": "M-107",
    "linea": "mujer",
    "slug": "top-negro-y-pantalon-animal-print-107",
    "nombre": "Top negro y pantalón animal print",
@@ -2101,7 +2101,7 @@
    ]
   },
   {
-   "codigo": "LW-108",
+   "codigo": "M-108",
    "linea": "mujer",
    "slug": "blusa-roja-y-jean-negro-ancho-108",
    "nombre": "Blusa roja y jean negro ancho",
@@ -2125,7 +2125,7 @@
    ]
   },
   {
-   "codigo": "LW-109",
+   "codigo": "M-109",
    "linea": "mujer",
    "slug": "top-amarillo-y-bermuda-de-jean-109",
    "nombre": "Top amarillo y bermuda de jean",
@@ -2148,7 +2148,7 @@
    ]
   },
   {
-   "codigo": "LW-184",
+   "codigo": "M-184",
    "linea": "mujer",
    "slug": "vestido-corto-vinotinto-de-tul-184",
    "nombre": "Vestido corto vinotinto de tul",
@@ -2181,7 +2181,7 @@
    ]
   },
   {
-   "codigo": "LW-111",
+   "codigo": "M-111",
    "linea": "mujer",
    "slug": "vestido-corto-negro-de-espalda-descubierta-111",
    "nombre": "Vestido corto negro de espalda descubierta",
@@ -2215,7 +2215,7 @@
    ]
   },
   {
-   "codigo": "LW-112",
+   "codigo": "M-112",
    "linea": "mujer",
    "slug": "chaleco-blanco-y-falda-globo-beige-112",
    "nombre": "Chaleco blanco y falda globo beige",
@@ -2239,7 +2239,7 @@
    ]
   },
   {
-   "codigo": "LW-113",
+   "codigo": "M-113",
    "linea": "mujer",
    "slug": "top-crema-con-tiras-y-jean-roto-113",
    "nombre": "Top crema con tiras y jean roto",
@@ -2263,7 +2263,7 @@
    ]
   },
   {
-   "codigo": "LW-119",
+   "codigo": "M-119",
    "linea": "mujer",
    "slug": "corse-rojo-y-pantalon-blanco-119",
    "nombre": "Corsé rojo y pantalón blanco",
@@ -2287,7 +2287,7 @@
    ]
   },
   {
-   "codigo": "LW-121",
+   "codigo": "M-121",
    "linea": "mujer",
    "slug": "top-halter-verde-y-jean-gris-121",
    "nombre": "Top halter verde y jean gris",
@@ -2311,7 +2311,7 @@
    ]
   },
   {
-   "codigo": "LW-124",
+   "codigo": "M-124",
    "linea": "mujer",
    "slug": "vestido-corto-negro-de-tul-124",
    "nombre": "Vestido corto negro de tul",
@@ -2334,7 +2334,7 @@
    ]
   },
   {
-   "codigo": "LW-125",
+   "codigo": "M-125",
    "linea": "mujer",
    "slug": "vestido-corto-azul-cielo-fruncido-125",
    "nombre": "Vestido corto azul cielo fruncido",
@@ -2357,7 +2357,7 @@
    ]
   },
   {
-   "codigo": "LW-126",
+   "codigo": "M-126",
    "linea": "mujer",
    "slug": "blusa-de-malla-vinotinto-y-jean-claro-126",
    "nombre": "Blusa de malla vinotinto y jean claro",
@@ -2381,7 +2381,7 @@
    ]
   },
   {
-   "codigo": "LW-127",
+   "codigo": "M-127",
    "linea": "mujer",
    "slug": "top-tejido-crema-y-short-beige-127",
    "nombre": "Top tejido crema y short beige",
@@ -2405,7 +2405,7 @@
    ]
   },
   {
-   "codigo": "LW-129",
+   "codigo": "M-129",
    "linea": "mujer",
    "slug": "blusa-de-malla-con-brillantes-y-short-de-jean-129",
    "nombre": "Blusa de malla con brillantes y short de jean",
@@ -2429,7 +2429,7 @@
    ]
   },
   {
-   "codigo": "LW-130",
+   "codigo": "M-130",
    "linea": "mujer",
    "slug": "body-blanco-y-jean-gris-ancho-130",
    "nombre": "Body blanco y jean gris ancho",
@@ -2453,7 +2453,7 @@
    ]
   },
   {
-   "codigo": "LW-131",
+   "codigo": "M-131",
    "linea": "mujer",
    "slug": "camiseta-cafe-y-falda-short-blanca-131",
    "nombre": "Camiseta café y falda short blanca",
@@ -2477,7 +2477,7 @@
    ]
   },
   {
-   "codigo": "LW-132",
+   "codigo": "M-132",
    "linea": "mujer",
    "slug": "blusa-amarilla-de-hombros-descubiertos-132",
    "nombre": "Blusa amarilla de hombros descubiertos",
@@ -2501,7 +2501,7 @@
    ]
   },
   {
-   "codigo": "LW-133",
+   "codigo": "M-133",
    "linea": "mujer",
    "slug": "blusa-negra-tejida-y-short-blanco-133",
    "nombre": "Blusa negra tejida y short blanco",
@@ -2525,7 +2525,7 @@
    ]
   },
   {
-   "codigo": "LW-134",
+   "codigo": "M-134",
    "linea": "mujer",
    "slug": "corse-de-jean-y-short-blanco-134",
    "nombre": "Corsé de jean y short blanco",
@@ -2549,7 +2549,7 @@
    ]
   },
   {
-   "codigo": "LW-135",
+   "codigo": "M-135",
    "linea": "mujer",
    "slug": "top-rosado-y-jean-claro-ancho-135",
    "nombre": "Top rosado y jean claro ancho",
@@ -2573,7 +2573,7 @@
    ]
   },
   {
-   "codigo": "LW-136",
+   "codigo": "M-136",
    "linea": "mujer",
    "slug": "bermuda-de-jean-con-rotos-136",
    "nombre": "Bermuda de jean con rotos",
@@ -2605,7 +2605,7 @@
    ]
   },
   {
-   "codigo": "LW-139",
+   "codigo": "M-139",
    "linea": "mujer",
    "slug": "jean-ancho-azul-claro-con-rotos-139",
    "nombre": "Jean ancho azul claro con rotos",
@@ -2637,7 +2637,7 @@
    ]
   },
   {
-   "codigo": "LW-140",
+   "codigo": "M-140",
    "linea": "mujer",
    "slug": "jean-ancho-beige-jaspeado-140",
    "nombre": "Jean ancho beige jaspeado",
@@ -2669,7 +2669,7 @@
    ]
   },
   {
-   "codigo": "LW-141",
+   "codigo": "M-141",
    "linea": "mujer",
    "slug": "bermuda-de-jean-clara-con-rotos-141",
    "nombre": "Bermuda de jean clara con rotos",
@@ -2701,7 +2701,7 @@
    ]
   },
   {
-   "codigo": "LW-142",
+   "codigo": "M-142",
    "linea": "mujer",
    "slug": "top-de-malla-cuello-alto-142",
    "nombre": "Top de malla cuello alto",
@@ -2753,7 +2753,7 @@
    ]
   },
   {
-   "codigo": "LW-143",
+   "codigo": "M-143",
    "linea": "mujer",
    "slug": "pantalon-ancho-de-tela-143",
    "nombre": "Pantalón ancho de tela",
@@ -2807,7 +2807,7 @@
    ]
   },
   {
-   "codigo": "LW-144",
+   "codigo": "M-144",
    "linea": "mujer",
    "slug": "conjunto-blanco-polo-y-pantalon-con-franja-144",
    "nombre": "Conjunto blanco: polo y pantalón con franja",
@@ -2860,7 +2860,7 @@
    ]
   },
   {
-   "codigo": "LW-145",
+   "codigo": "M-145",
    "linea": "mujer",
    "slug": "pantalon-ancho-de-tela-con-boton-145",
    "nombre": "Pantalón ancho de tela con botón",
@@ -2902,7 +2902,7 @@
    ]
   },
   {
-   "codigo": "LW-146",
+   "codigo": "M-146",
    "linea": "mujer",
    "slug": "pantalon-recto-de-tela-146",
    "nombre": "Pantalón recto de tela",
@@ -2954,7 +2954,7 @@
    ]
   },
   {
-   "codigo": "LW-147",
+   "codigo": "M-147",
    "linea": "mujer",
    "slug": "chaleco-tejido-beige-y-short-negro-147",
    "nombre": "Chaleco tejido beige y short negro",
@@ -2978,7 +2978,7 @@
    ]
   },
   {
-   "codigo": "LW-148",
+   "codigo": "M-148",
    "linea": "mujer",
    "slug": "corse-negro-y-jean-ancho-azul-148",
    "nombre": "Corsé negro y jean ancho azul",
@@ -3002,7 +3002,7 @@
    ]
   },
   {
-   "codigo": "LW-149",
+   "codigo": "M-149",
    "linea": "mujer",
    "slug": "conjunto-beige-calado-camisa-y-falda-149",
    "nombre": "Conjunto beige calado: camisa y falda",
@@ -3026,7 +3026,7 @@
    ]
   },
   {
-   "codigo": "LW-150",
+   "codigo": "M-150",
    "linea": "mujer",
    "slug": "chaleco-tejido-de-cerezas-150",
    "nombre": "Chaleco tejido de cerezas",
@@ -3050,7 +3050,7 @@
    ]
   },
   {
-   "codigo": "LW-151",
+   "codigo": "M-151",
    "linea": "mujer",
    "slug": "camiseta-estampada-y-falda-plisada-camel-151",
    "nombre": "Camiseta estampada y falda plisada camel",
@@ -3074,7 +3074,7 @@
    ]
   },
   {
-   "codigo": "LW-152",
+   "codigo": "M-152",
    "linea": "mujer",
    "slug": "corse-blanco-y-pantalon-vinotinto-152",
    "nombre": "Corsé blanco y pantalón vinotinto",
@@ -3098,7 +3098,7 @@
    ]
   },
   {
-   "codigo": "LW-153",
+   "codigo": "M-153",
    "linea": "mujer",
    "slug": "corse-salmon-y-jean-animal-print-153",
    "nombre": "Corsé salmón y jean animal print",
@@ -3122,7 +3122,7 @@
    ]
   },
   {
-   "codigo": "LW-154",
+   "codigo": "M-154",
    "linea": "mujer",
    "slug": "vestido-corto-amarillo-de-volantes-154",
    "nombre": "Vestido corto amarillo de volantes",
@@ -3145,7 +3145,7 @@
    ]
   },
   {
-   "codigo": "LW-155",
+   "codigo": "M-155",
    "linea": "mujer",
    "slug": "top-oxido-y-falda-de-tul-blanca-155",
    "nombre": "Top óxido y falda de tul blanca",
@@ -3169,7 +3169,7 @@
    ]
   },
   {
-   "codigo": "LW-156",
+   "codigo": "M-156",
    "linea": "mujer",
    "slug": "corse-de-saten-con-transparencias-156",
    "nombre": "Corsé de satén con transparencias",
@@ -3296,7 +3296,7 @@
    ]
   },
   {
-   "codigo": "LW-159",
+   "codigo": "M-159",
    "linea": "mujer",
    "slug": "corse-rosa-claro-y-short-vinotinto-159",
    "nombre": "Corsé rosa claro y short vinotinto",
@@ -3320,7 +3320,7 @@
    ]
   },
   {
-   "codigo": "LW-163",
+   "codigo": "M-163",
    "linea": "mujer",
    "slug": "blusa-de-saten-con-nudo-163",
    "nombre": "Blusa de satén con nudo",
@@ -3367,7 +3367,7 @@
    ]
   },
   {
-   "codigo": "LW-164",
+   "codigo": "M-164",
    "linea": "mujer",
    "slug": "corse-vinotinto-y-pantalon-blanco-164",
    "nombre": "Corsé vinotinto y pantalón blanco",
@@ -3401,7 +3401,7 @@
    ]
   },
   {
-   "codigo": "LW-165",
+   "codigo": "M-165",
    "linea": "mujer",
    "slug": "corse-lila-y-pantalon-negro-de-pretina-blanca-165",
    "nombre": "Corsé lila y pantalón negro de pretina blanca",
@@ -3425,7 +3425,7 @@
    ]
   },
   {
-   "codigo": "LW-168",
+   "codigo": "M-168",
    "linea": "mujer",
    "slug": "top-camel-asimetrico-y-short-blanco-168",
    "nombre": "Top camel asimétrico y short blanco",
@@ -3449,7 +3449,7 @@
    ]
   },
   {
-   "codigo": "LW-169",
+   "codigo": "M-169",
    "linea": "mujer",
    "slug": "corse-basico-de-copas-169",
    "nombre": "Corsé básico de copas",
@@ -3494,7 +3494,7 @@
    ]
   },
   {
-   "codigo": "LW-170",
+   "codigo": "M-170",
    "linea": "mujer",
    "slug": "corse-cafe-y-falda-globo-rosa-170",
    "nombre": "Corsé café y falda globo rosa",
@@ -3518,7 +3518,7 @@
    ]
   },
   {
-   "codigo": "LW-172",
+   "codigo": "M-172",
    "linea": "mujer",
    "slug": "blusa-crema-calada-con-lazos-172",
    "nombre": "Blusa crema calada con lazos",
@@ -3542,7 +3542,7 @@
    ]
   },
   {
-   "codigo": "LW-173",
+   "codigo": "M-173",
    "linea": "mujer",
    "slug": "corse-taupe-y-falda-plisada-cafe-173",
    "nombre": "Corsé taupe y falda plisada café",
@@ -3566,7 +3566,7 @@
    ]
   },
   {
-   "codigo": "LW-174",
+   "codigo": "M-174",
    "linea": "mujer",
    "slug": "conjunto-de-jean-top-con-nudo-y-jean-ancho-174",
    "nombre": "Conjunto de jean: top con nudo y jean ancho",
@@ -3590,7 +3590,7 @@
    ]
   },
   {
-   "codigo": "LW-175",
+   "codigo": "M-175",
    "linea": "mujer",
    "slug": "jean-azul-oscuro-con-rotos-175",
    "nombre": "Jean azul oscuro con rotos",
@@ -3622,7 +3622,7 @@
    ]
   },
   {
-   "codigo": "LW-176",
+   "codigo": "M-176",
    "linea": "mujer",
    "slug": "jean-ancho-gris-jaspeado-176",
    "nombre": "Jean ancho gris jaspeado",
@@ -3654,7 +3654,7 @@
    ]
   },
   {
-   "codigo": "LW-178",
+   "codigo": "M-178",
    "linea": "mujer",
    "slug": "top-rosado-drapeado-y-short-blanco-178",
    "nombre": "Top rosado drapeado y short blanco",
@@ -3678,7 +3678,7 @@
    ]
   },
   {
-   "codigo": "LW-179",
+   "codigo": "M-179",
    "linea": "mujer",
    "slug": "conjunto-cafe-de-tul-top-halter-y-falda-179",
    "nombre": "Conjunto café de tul: top halter y falda",
@@ -3702,7 +3702,7 @@
    ]
   },
   {
-   "codigo": "LW-180",
+   "codigo": "M-180",
    "linea": "mujer",
    "slug": "vestido-corto-vinotinto-fruncido-180",
    "nombre": "Vestido corto vinotinto fruncido",
@@ -3725,7 +3725,7 @@
    ]
   },
   {
-   "codigo": "LW-181",
+   "codigo": "M-181",
    "linea": "mujer",
    "slug": "corse-blanco-y-pantalon-cargo-negro-181",
    "nombre": "Corsé blanco y pantalón cargo negro",
@@ -3749,7 +3749,7 @@
    ]
   },
   {
-   "codigo": "LW-182",
+   "codigo": "M-182",
    "linea": "mujer",
    "slug": "vestido-corto-negro-de-tul-con-cuello-halter-182",
    "nombre": "Vestido corto negro de tul con cuello halter",
@@ -3772,7 +3772,7 @@
    ]
   },
   {
-   "codigo": "LW-183",
+   "codigo": "M-183",
    "linea": "mujer",
    "slug": "corse-cafe-y-falda-de-tul-rosada-183",
    "nombre": "Corsé café y falda de tul rosada",
@@ -3796,7 +3796,7 @@
    ]
   },
   {
-   "codigo": "LW-185",
+   "codigo": "M-185",
    "linea": "mujer",
    "slug": "corse-amarillo-y-falda-estampada-185",
    "nombre": "Corsé amarillo y falda estampada",
@@ -3820,7 +3820,7 @@
    ]
   },
   {
-   "codigo": "LW-186",
+   "codigo": "M-186",
    "linea": "mujer",
    "slug": "camiseta-estampada-y-falda-blanca-de-volantes-186",
    "nombre": "Camiseta estampada y falda blanca de volantes",
@@ -3844,7 +3844,7 @@
    ]
   },
   {
-   "codigo": "LW-187",
+   "codigo": "M-187",
    "linea": "mujer",
    "slug": "body-blanco-cruzado-y-falda-short-camel-187",
    "nombre": "Body blanco cruzado y falda short camel",
@@ -3868,7 +3868,7 @@
    ]
   },
   {
-   "codigo": "LW-190",
+   "codigo": "M-190",
    "linea": "mujer",
    "slug": "top-negro-de-botones-y-pantalon-blanco-190",
    "nombre": "Top negro de botones y pantalón blanco",
@@ -3892,7 +3892,7 @@
    ]
   },
   {
-   "codigo": "LW-191",
+   "codigo": "M-191",
    "linea": "mujer",
    "slug": "vestido-largo-azul-estampado-191",
    "nombre": "Vestido largo azul estampado",
@@ -3915,7 +3915,7 @@
    ]
   },
   {
-   "codigo": "LW-193",
+   "codigo": "M-193",
    "linea": "mujer",
    "slug": "camiseta-de-limones-y-falda-plisada-verde-193",
    "nombre": "Camiseta de limones y falda plisada verde",
@@ -3939,7 +3939,7 @@
    ]
   },
   {
-   "codigo": "LW-194",
+   "codigo": "M-194",
    "linea": "mujer",
    "slug": "pantalon-ancho-amarillo-pastel-194",
    "nombre": "Pantalón ancho amarillo pastel",
@@ -3972,7 +3972,7 @@
    ]
   },
   {
-   "codigo": "LW-195",
+   "codigo": "M-195",
    "linea": "mujer",
    "slug": "top-beige-asimetrico-y-short-vinotinto-195",
    "nombre": "Top beige asimétrico y short vinotinto",
@@ -3996,7 +3996,7 @@
    ]
   },
   {
-   "codigo": "LW-196",
+   "codigo": "M-196",
    "linea": "mujer",
    "slug": "vestido-largo-tejido-verde-menta-196",
    "nombre": "Vestido largo tejido verde menta",
@@ -4019,7 +4019,7 @@
    ]
   },
   {
-   "codigo": "LW-197",
+   "codigo": "M-197",
    "linea": "mujer",
    "slug": "vestido-largo-blanco-de-gasa-197",
    "nombre": "Vestido largo blanco de gasa",
@@ -4042,7 +4042,7 @@
    ]
   },
   {
-   "codigo": "LW-198",
+   "codigo": "M-198",
    "linea": "mujer",
    "slug": "top-blanco-y-short-rosado-198",
    "nombre": "Top blanco y short rosado",
@@ -4066,7 +4066,7 @@
    ]
   },
   {
-   "codigo": "LW-199",
+   "codigo": "M-199",
    "linea": "mujer",
    "slug": "conjunto-beige-chaleco-y-short-199",
    "nombre": "Conjunto beige: chaleco y short",
@@ -4090,7 +4090,7 @@
    ]
   },
   {
-   "codigo": "LW-200",
+   "codigo": "M-200",
    "linea": "mujer",
    "slug": "top-rojo-de-botones-y-jean-roto-200",
    "nombre": "Top rojo de botones y jean roto",
@@ -4114,7 +4114,7 @@
    ]
   },
   {
-   "codigo": "LW-201",
+   "codigo": "M-201",
    "linea": "mujer",
    "slug": "corse-negro-y-jean-claro-201",
    "nombre": "Corsé negro y jean claro",
@@ -4138,7 +4138,7 @@
    ]
   },
   {
-   "codigo": "LW-202",
+   "codigo": "M-202",
    "linea": "mujer",
    "slug": "blusa-cafe-de-vuelos-y-short-blanco-202",
    "nombre": "Blusa café de vuelos y short blanco",
@@ -4162,7 +4162,7 @@
    ]
   },
   {
-   "codigo": "LW-203",
+   "codigo": "M-203",
    "linea": "mujer",
    "slug": "body-crema-y-pantalon-negro-203",
    "nombre": "Body crema y pantalón negro",
@@ -4186,7 +4186,7 @@
    ]
   },
   {
-   "codigo": "LW-204",
+   "codigo": "M-204",
    "linea": "mujer",
    "slug": "top-negro-y-falda-animal-print-204",
    "nombre": "Top negro y falda animal print",
@@ -4210,7 +4210,7 @@
    ]
   },
   {
-   "codigo": "LW-205",
+   "codigo": "M-205",
    "linea": "mujer",
    "slug": "chaleco-taupe-y-pantalon-blanco-205",
    "nombre": "Chaleco taupe y pantalón blanco",
@@ -4234,7 +4234,7 @@
    ]
   },
   {
-   "codigo": "LW-206",
+   "codigo": "M-206",
    "linea": "mujer",
    "slug": "blusa-verde-salvia-de-un-hombro-206",
    "nombre": "Blusa verde salvia de un hombro",
@@ -4258,7 +4258,7 @@
    ]
   },
   {
-   "codigo": "LW-207",
+   "codigo": "M-207",
    "linea": "mujer",
    "slug": "corse-crema-con-mono-y-pantalon-negro-207",
    "nombre": "Corsé crema con moño y pantalón negro",
@@ -4282,7 +4282,7 @@
    ]
   },
   {
-   "codigo": "LW-208",
+   "codigo": "M-208",
    "linea": "mujer",
    "slug": "top-rojo-de-vuelos-y-jean-claro-roto-208",
    "nombre": "Top rojo de vuelos y jean claro roto",
@@ -4306,7 +4306,7 @@
    ]
   },
   {
-   "codigo": "LW-209",
+   "codigo": "M-209",
    "linea": "mujer",
    "slug": "pantalon-cargo-negro-con-cordon-209",
    "nombre": "Pantalón cargo negro con cordón",
@@ -4330,7 +4330,7 @@
    ]
   },
   {
-   "codigo": "LW-210",
+   "codigo": "M-210",
    "linea": "mujer",
    "slug": "jean-ancho-destruido-210",
    "nombre": "Jean ancho destruido",
@@ -4353,7 +4353,7 @@
    ]
   },
   {
-   "codigo": "LW-211",
+   "codigo": "M-211",
    "linea": "mujer",
    "slug": "corse-taupe-y-pantalon-blanco-211",
    "nombre": "Corsé taupe y pantalón blanco",
@@ -4377,7 +4377,7 @@
    ]
   },
   {
-   "codigo": "LW-212",
+   "codigo": "M-212",
    "linea": "mujer",
    "slug": "body-blanco-y-falda-short-verde-menta-212",
    "nombre": "Body blanco y falda short verde menta",
@@ -4401,7 +4401,7 @@
    ]
   },
   {
-   "codigo": "LW-213",
+   "codigo": "M-213",
    "linea": "mujer",
    "slug": "top-blanco-strapless-y-jean-ancho-213",
    "nombre": "Top blanco strapless y jean ancho",
@@ -4425,7 +4425,7 @@
    ]
   },
   {
-   "codigo": "LW-214",
+   "codigo": "M-214",
    "linea": "mujer",
    "slug": "camisa-beige-y-short-blanco-214",
    "nombre": "Camisa beige y short blanco",
@@ -4449,7 +4449,7 @@
    ]
   },
   {
-   "codigo": "LW-215",
+   "codigo": "M-215",
    "linea": "mujer",
    "slug": "conjunto-beige-con-estampado-azul-chaleco-y-short-215",
    "nombre": "Conjunto beige con estampado azul: chaleco y short",
@@ -4473,7 +4473,7 @@
    ]
   },
   {
-   "codigo": "LW-216",
+   "codigo": "M-216",
    "linea": "mujer",
    "slug": "top-nude-y-pantalon-cargo-negro-216",
    "nombre": "Top nude y pantalón cargo negro",
@@ -4497,7 +4497,7 @@
    ]
   },
   {
-   "codigo": "LW-217",
+   "codigo": "M-217",
    "linea": "mujer",
    "slug": "top-beige-y-jean-negro-ancho-217",
    "nombre": "Top beige y jean negro ancho",
@@ -4521,7 +4521,7 @@
    ]
   },
   {
-   "codigo": "LW-218",
+   "codigo": "M-218",
    "linea": "mujer",
    "slug": "body-cafe-transparente-y-jean-blanco-218",
    "nombre": "Body café transparente y jean blanco",
@@ -4545,7 +4545,7 @@
    ]
   },
   {
-   "codigo": "LW-219",
+   "codigo": "M-219",
    "linea": "mujer",
    "slug": "corse-verde-de-encaje-219",
    "nombre": "Corsé verde de encaje",
@@ -4569,7 +4569,7 @@
    ]
   },
   {
-   "codigo": "LW-220",
+   "codigo": "M-220",
    "linea": "mujer",
    "slug": "vestido-corto-rojo-drapeado-220",
    "nombre": "Vestido corto rojo drapeado",
@@ -4592,7 +4592,7 @@
    ]
   },
   {
-   "codigo": "LW-221",
+   "codigo": "M-221",
    "linea": "mujer",
    "slug": "camiseta-fucsia-y-short-blanco-221",
    "nombre": "Camiseta fucsia y short blanco",
@@ -4616,7 +4616,7 @@
    ]
   },
   {
-   "codigo": "LW-222",
+   "codigo": "M-222",
    "linea": "mujer",
    "slug": "body-durazno-y-jean-ancho-claro-222",
    "nombre": "Body durazno y jean ancho claro",
@@ -4640,7 +4640,7 @@
    ]
   },
   {
-   "codigo": "LW-223",
+   "codigo": "M-223",
    "linea": "mujer",
    "slug": "camisa-blanca-anudada-y-short-azul-223",
    "nombre": "Camisa blanca anudada y short azul",
@@ -4664,7 +4664,7 @@
    ]
   },
   {
-   "codigo": "LW-224",
+   "codigo": "M-224",
    "linea": "mujer",
    "slug": "blusa-de-saten-verde-y-pantalon-blanco-224",
    "nombre": "Blusa de satén verde y pantalón blanco",
@@ -4688,7 +4688,7 @@
    ]
   },
   {
-   "codigo": "LW-225",
+   "codigo": "M-225",
    "linea": "mujer",
    "slug": "blusa-verde-lima-de-vuelos-y-short-blanco-225",
    "nombre": "Blusa verde lima de vuelos y short blanco",
@@ -4712,7 +4712,7 @@
    ]
   },
   {
-   "codigo": "LW-226",
+   "codigo": "M-226",
    "linea": "mujer",
    "slug": "vestido-corto-cafe-fruncido-226",
    "nombre": "Vestido corto café fruncido",
@@ -4735,7 +4735,7 @@
    ]
   },
   {
-   "codigo": "LW-227",
+   "codigo": "M-227",
    "linea": "mujer",
    "slug": "blusa-de-malla-estampada-y-falda-short-negra-227",
    "nombre": "Blusa de malla estampada y falda short negra",
@@ -4759,7 +4759,7 @@
    ]
   },
   {
-   "codigo": "LW-228",
+   "codigo": "M-228",
    "linea": "mujer",
    "slug": "body-halter-amarillo-y-bermuda-de-jean-228",
    "nombre": "Body halter amarillo y bermuda de jean",
@@ -4783,7 +4783,7 @@
    ]
   },
   {
-   "codigo": "LW-229",
+   "codigo": "M-229",
    "linea": "mujer",
    "slug": "conjunto-frambuesa-chaleco-y-short-229",
    "nombre": "Conjunto frambuesa: chaleco y short",
@@ -4807,7 +4807,7 @@
    ]
   },
   {
-   "codigo": "LW-230",
+   "codigo": "M-230",
    "linea": "mujer",
    "slug": "blusa-cafe-y-falda-plisada-blanca-230",
    "nombre": "Blusa café y falda plisada blanca",
@@ -4831,7 +4831,7 @@
    ]
   },
   {
-   "codigo": "LW-231",
+   "codigo": "M-231",
    "linea": "mujer",
    "slug": "conjunto-beige-chaleco-y-falda-globo-231",
    "nombre": "Conjunto beige: chaleco y falda globo",
@@ -4855,7 +4855,7 @@
    ]
   },
   {
-   "codigo": "LW-232",
+   "codigo": "M-232",
    "linea": "mujer",
    "slug": "pantalon-ancho-estampado-de-flores-232",
    "nombre": "Pantalón ancho estampado de flores",
@@ -4879,7 +4879,7 @@
    ]
   },
   {
-   "codigo": "LW-233",
+   "codigo": "M-233",
    "linea": "mujer",
    "slug": "body-blanco-manga-larga-y-short-negro-233",
    "nombre": "Body blanco manga larga y short negro",
@@ -4903,7 +4903,7 @@
    ]
   },
   {
-   "codigo": "LW-234",
+   "codigo": "M-234",
    "linea": "mujer",
    "slug": "corse-negro-y-falda-animal-print-234",
    "nombre": "Corsé negro y falda animal print",
@@ -4927,7 +4927,7 @@
    ]
   },
   {
-   "codigo": "LW-235",
+   "codigo": "M-235",
    "linea": "mujer",
    "slug": "top-blanco-asimetrico-y-falda-short-de-jean-235",
    "nombre": "Top blanco asimétrico y falda short de jean",
@@ -4951,7 +4951,7 @@
    ]
   },
   {
-   "codigo": "LW-236",
+   "codigo": "M-236",
    "linea": "mujer",
    "slug": "blusa-de-saten-champana-y-pantalon-azul-236",
    "nombre": "Blusa de satén champaña y pantalón azul",
@@ -4975,7 +4975,7 @@
    ]
   },
   {
-   "codigo": "LW-237",
+   "codigo": "M-237",
    "linea": "mujer",
    "slug": "top-cafe-y-jean-ancho-237",
    "nombre": "Top café y jean ancho",
@@ -4999,7 +4999,7 @@
    ]
   },
   {
-   "codigo": "LW-238",
+   "codigo": "M-238",
    "linea": "mujer",
    "slug": "conjunto-beige-chaleco-y-pantalon-de-pretina-doble-238",
    "nombre": "Conjunto beige: chaleco y pantalón de pretina doble",
@@ -5023,7 +5023,7 @@
    ]
   },
   {
-   "codigo": "LW-239",
+   "codigo": "M-239",
    "linea": "mujer",
    "slug": "blusa-de-flores-y-pantalon-durazno-239",
    "nombre": "Blusa de flores y pantalón durazno",
@@ -5047,7 +5047,7 @@
    ]
   },
   {
-   "codigo": "LW-240",
+   "codigo": "M-240",
    "linea": "mujer",
    "slug": "corse-rojo-y-jean-con-franjas-240",
    "nombre": "Corsé rojo y jean con franjas",
@@ -5071,7 +5071,7 @@
    ]
   },
   {
-   "codigo": "LW-241",
+   "codigo": "M-241",
    "linea": "mujer",
    "slug": "top-beige-de-un-hombro-y-short-blanco-241",
    "nombre": "Top beige de un hombro y short blanco",
@@ -5095,7 +5095,7 @@
    ]
   },
   {
-   "codigo": "LW-242",
+   "codigo": "M-242",
    "linea": "mujer",
    "slug": "top-negro-y-pantalon-animal-print-242",
    "nombre": "Top negro y pantalón animal print",
@@ -5119,7 +5119,7 @@
    ]
   },
   {
-   "codigo": "LW-243",
+   "codigo": "M-243",
    "linea": "mujer",
    "slug": "pantalon-ancho-estampado-de-hojas-243",
    "nombre": "Pantalón ancho estampado de hojas",
@@ -5165,7 +5165,7 @@
    ]
   },
   {
-   "codigo": "LW-244",
+   "codigo": "M-244",
    "linea": "mujer",
    "slug": "conjunto-de-jean-top-con-nudo-y-falda-244",
    "nombre": "Conjunto de jean: top con nudo y falda",
@@ -5189,7 +5189,7 @@
    ]
   },
   {
-   "codigo": "LW-245",
+   "codigo": "M-245",
    "linea": "mujer",
    "slug": "top-tejido-de-colores-y-pantalon-cargo-oxido-245",
    "nombre": "Top tejido de colores y pantalón cargo óxido",
@@ -5213,7 +5213,7 @@
    ]
   },
   {
-   "codigo": "LW-247",
+   "codigo": "M-247",
    "linea": "mujer",
    "slug": "body-blanco-de-encaje-y-falda-de-jean-gris-247",
    "nombre": "Body blanco de encaje y falda de jean gris",
@@ -5237,7 +5237,7 @@
    ]
   },
   {
-   "codigo": "LW-248",
+   "codigo": "M-248",
    "linea": "mujer",
    "slug": "conjunto-aguamarina-chaleco-y-pantalon-cargo-248",
    "nombre": "Conjunto aguamarina: chaleco y pantalón cargo",
@@ -5261,7 +5261,7 @@
    ]
   },
   {
-   "codigo": "LW-249",
+   "codigo": "M-249",
    "linea": "mujer",
    "slug": "top-blanco-con-cordones-y-jean-gris-249",
    "nombre": "Top blanco con cordones y jean gris",
@@ -5285,7 +5285,7 @@
    ]
   },
   {
-   "codigo": "LW-250",
+   "codigo": "M-250",
    "linea": "mujer",
    "slug": "blusa-blanca-cuello-alto-y-pantalon-negro-250",
    "nombre": "Blusa blanca cuello alto y pantalón negro",
@@ -5309,7 +5309,7 @@
    ]
   },
   {
-   "codigo": "LW-251",
+   "codigo": "M-251",
    "linea": "mujer",
    "slug": "blusa-azul-de-flores-y-short-blanco-251",
    "nombre": "Blusa azul de flores y short blanco",
@@ -5333,7 +5333,7 @@
    ]
   },
   {
-   "codigo": "LW-252",
+   "codigo": "M-252",
    "linea": "mujer",
    "slug": "top-panuelo-rojo-y-jean-ancho-252",
    "nombre": "Top pañuelo rojo y jean ancho",
@@ -5357,7 +5357,7 @@
    ]
   },
   {
-   "codigo": "LW-253",
+   "codigo": "M-253",
    "linea": "mujer",
    "slug": "top-rojo-de-vuelos-y-pantalon-blanco-253",
    "nombre": "Top rojo de vuelos y pantalón blanco",
@@ -5381,7 +5381,7 @@
    ]
   },
   {
-   "codigo": "LW-254",
+   "codigo": "M-254",
    "linea": "mujer",
    "slug": "conjunto-cafe-chaleco-y-pantalon-de-pretina-doble-254",
    "nombre": "Conjunto café: chaleco y pantalón de pretina doble",
@@ -5405,7 +5405,7 @@
    ]
   },
   {
-   "codigo": "LW-255",
+   "codigo": "M-255",
    "linea": "mujer",
    "slug": "top-nude-y-falda-negra-de-volantes-255",
    "nombre": "Top nude y falda negra de volantes",
@@ -5429,7 +5429,7 @@
    ]
   },
   {
-   "codigo": "LW-256",
+   "codigo": "M-256",
    "linea": "mujer",
    "slug": "blusa-roja-de-saten-y-jean-oscuro-256",
    "nombre": "Blusa roja de satén y jean oscuro",
@@ -5453,7 +5453,7 @@
    ]
   },
   {
-   "codigo": "LW-257",
+   "codigo": "M-257",
    "linea": "mujer",
    "slug": "bralette-negro-de-encaje-y-pantalon-ancho-257",
    "nombre": "Bralette negro de encaje y pantalón ancho",
@@ -5477,7 +5477,7 @@
    ]
   },
   {
-   "codigo": "LW-258",
+   "codigo": "M-258",
    "linea": "mujer",
    "slug": "top-azul-rey-y-pantalon-blanco-258",
    "nombre": "Top azul rey y pantalón blanco",
@@ -5501,7 +5501,7 @@
    ]
   },
   {
-   "codigo": "LW-259",
+   "codigo": "M-259",
    "linea": "mujer",
    "slug": "corse-negro-y-short-blanco-259",
    "nombre": "Corsé negro y short blanco",
@@ -5525,7 +5525,7 @@
    ]
   },
   {
-   "codigo": "LW-260",
+   "codigo": "M-260",
    "linea": "mujer",
    "slug": "corse-negro-con-brillantes-y-pantalon-cargo-champana-260",
    "nombre": "Corsé negro con brillantes y pantalón cargo champaña",
@@ -5549,7 +5549,7 @@
    ]
   },
   {
-   "codigo": "LW-261",
+   "codigo": "M-261",
    "linea": "mujer",
    "slug": "conjunto-negro-cargo-camisa-y-short-261",
    "nombre": "Conjunto negro cargo: camisa y short",
@@ -5573,7 +5573,7 @@
    ]
   },
   {
-   "codigo": "LW-262",
+   "codigo": "M-262",
    "linea": "mujer",
    "slug": "blusa-dorada-y-pantalon-negro-262",
    "nombre": "Blusa dorada y pantalón negro",
@@ -5597,7 +5597,7 @@
    ]
   },
   {
-   "codigo": "LW-263",
+   "codigo": "M-263",
    "linea": "mujer",
    "slug": "vestido-largo-rosado-de-espalda-descubierta-263",
    "nombre": "Vestido largo rosado de espalda descubierta",
@@ -5631,7 +5631,7 @@
    ]
   },
   {
-   "codigo": "LW-264",
+   "codigo": "M-264",
    "linea": "mujer",
    "slug": "chaleco-negro-y-short-blanco-264",
    "nombre": "Chaleco negro y short blanco",
@@ -5655,7 +5655,7 @@
    ]
   },
   {
-   "codigo": "LW-265",
+   "codigo": "M-265",
    "linea": "mujer",
    "slug": "corse-blanco-de-encaje-y-pantalon-beige-265",
    "nombre": "Corsé blanco de encaje y pantalón beige",
@@ -5679,7 +5679,7 @@
    ]
   },
   {
-   "codigo": "LW-266",
+   "codigo": "M-266",
    "linea": "mujer",
    "slug": "corse-negro-y-jean-oscuro-ancho-266",
    "nombre": "Corsé negro y jean oscuro ancho",
@@ -5703,7 +5703,7 @@
    ]
   },
   {
-   "codigo": "LW-267",
+   "codigo": "M-267",
    "linea": "mujer",
    "slug": "chaleco-beige-y-jean-estampado-267",
    "nombre": "Chaleco beige y jean estampado",
@@ -5727,7 +5727,7 @@
    ]
   },
   {
-   "codigo": "LW-268",
+   "codigo": "M-268",
    "linea": "mujer",
    "slug": "blusa-de-malla-floral-y-short-crema-268",
    "nombre": "Blusa de malla floral y short crema",
@@ -5751,7 +5751,7 @@
    ]
   },
   {
-   "codigo": "LW-269",
+   "codigo": "M-269",
    "linea": "mujer",
    "slug": "corse-blanco-y-falda-negra-de-jean-269",
    "nombre": "Corsé blanco y falda negra de jean",
@@ -5775,7 +5775,7 @@
    ]
   },
   {
-   "codigo": "LW-270",
+   "codigo": "M-270",
    "linea": "mujer",
    "slug": "body-negro-de-encaje-y-falda-cargo-de-jean-270",
    "nombre": "Body negro de encaje y falda cargo de jean",
@@ -5799,7 +5799,7 @@
    ]
   },
   {
-   "codigo": "LW-271",
+   "codigo": "M-271",
    "linea": "mujer",
    "slug": "conjunto-beige-top-y-short-con-encaje-271",
    "nombre": "Conjunto beige: top y short con encaje",
@@ -5823,7 +5823,7 @@
    ]
   },
   {
-   "codigo": "LW-272",
+   "codigo": "M-272",
    "linea": "mujer",
    "slug": "conjunto-negro-chaleco-y-short-272",
    "nombre": "Conjunto negro: chaleco y short",
@@ -5847,7 +5847,7 @@
    ]
   },
   {
-   "codigo": "LW-273",
+   "codigo": "M-273",
    "linea": "mujer",
    "slug": "vestido-largo-de-terciopelo-azul-273",
    "nombre": "Vestido largo de terciopelo azul",
@@ -5870,7 +5870,7 @@
    ]
   },
   {
-   "codigo": "LW-274",
+   "codigo": "M-274",
    "linea": "mujer",
    "slug": "conjunto-beige-con-ribete-blanco-chaleco-y-short-274",
    "nombre": "Conjunto beige con ribete blanco: chaleco y short",
@@ -5894,7 +5894,7 @@
    ]
   },
   {
-   "codigo": "LW-275",
+   "codigo": "M-275",
    "linea": "mujer",
    "slug": "enterizo-corto-dorado-de-encaje-275",
    "nombre": "Enterizo corto dorado de encaje",
@@ -5917,7 +5917,7 @@
    ]
   },
   {
-   "codigo": "LW-277",
+   "codigo": "M-277",
    "linea": "mujer",
    "slug": "conjunto-amarillo-calado-top-y-short-277",
    "nombre": "Conjunto amarillo calado: top y short",
@@ -5941,7 +5941,7 @@
    ]
   },
   {
-   "codigo": "LW-278",
+   "codigo": "M-278",
    "linea": "mujer",
    "slug": "vestido-corto-verde-menta-de-flores-278",
    "nombre": "Vestido corto verde menta de flores",
@@ -5964,7 +5964,7 @@
    ]
   },
   {
-   "codigo": "LW-279",
+   "codigo": "M-279",
    "linea": "mujer",
    "slug": "vestido-corto-rosado-manga-larga-279",
    "nombre": "Vestido corto rosado manga larga",
@@ -5987,7 +5987,7 @@
    ]
   },
   {
-   "codigo": "LW-281",
+   "codigo": "M-281",
    "linea": "mujer",
    "slug": "vestido-largo-de-flores-con-abertura-281",
    "nombre": "Vestido largo de flores con abertura",
@@ -6033,7 +6033,7 @@
    ]
   },
   {
-   "codigo": "LW-282",
+   "codigo": "M-282",
    "linea": "mujer",
    "slug": "corse-de-jean-y-pantalon-beige-282",
    "nombre": "Corsé de jean y pantalón beige",
@@ -6057,7 +6057,7 @@
    ]
   },
   {
-   "codigo": "LW-284",
+   "codigo": "M-284",
    "linea": "mujer",
    "slug": "corse-verde-oliva-y-falda-short-blanca-284",
    "nombre": "Corsé verde oliva y falda short blanca",
@@ -6081,7 +6081,7 @@
    ]
   },
   {
-   "codigo": "LW-285",
+   "codigo": "M-285",
    "linea": "mujer",
    "slug": "vestido-corto-negro-de-vuelo-285",
    "nombre": "Vestido corto negro de vuelo",
@@ -6104,7 +6104,7 @@
    ]
   },
   {
-   "codigo": "LW-286",
+   "codigo": "M-286",
    "linea": "mujer",
    "slug": "top-blanco-y-falda-negra-de-volantes-286",
    "nombre": "Top blanco y falda negra de volantes",
@@ -6128,7 +6128,7 @@
    ]
   },
   {
-   "codigo": "LW-287",
+   "codigo": "M-287",
    "linea": "mujer",
    "slug": "vestido-corto-de-saten-verde-con-brillantes-287",
    "nombre": "Vestido corto de satén verde con brillantes",
@@ -6151,7 +6151,7 @@
    ]
   },
   {
-   "codigo": "LW-288",
+   "codigo": "M-288",
    "linea": "mujer",
    "slug": "vestido-corto-rojo-con-flecos-288",
    "nombre": "Vestido corto rojo con flecos",
@@ -6174,7 +6174,7 @@
    ]
   },
   {
-   "codigo": "LW-289",
+   "codigo": "M-289",
    "linea": "mujer",
    "slug": "vestido-corto-de-saten-verde-esmeralda-289",
    "nombre": "Vestido corto de satén verde esmeralda",
@@ -6197,7 +6197,7 @@
    ]
   },
   {
-   "codigo": "LW-290",
+   "codigo": "M-290",
    "linea": "mujer",
    "slug": "vestido-corto-dorado-metalizado-290",
    "nombre": "Vestido corto dorado metalizado",
@@ -6220,7 +6220,7 @@
    ]
   },
   {
-   "codigo": "LW-291",
+   "codigo": "M-291",
    "linea": "mujer",
    "slug": "vestido-corto-negro-de-cuello-halter-291",
    "nombre": "Vestido corto negro de cuello halter",
@@ -6243,7 +6243,7 @@
    ]
   },
   {
-   "codigo": "LW-292",
+   "codigo": "M-292",
    "linea": "mujer",
    "slug": "conjunto-crema-calado-top-y-falda-de-volantes-292",
    "nombre": "Conjunto crema calado: top y falda de volantes",
@@ -6286,7 +6286,7 @@
    ]
   },
   {
-   "codigo": "LW-293",
+   "codigo": "M-293",
    "linea": "mujer",
    "slug": "conjunto-crema-blusa-de-vuelo-y-pantalon-293",
    "nombre": "Conjunto crema: blusa de vuelo y pantalón",
@@ -6329,7 +6329,7 @@
    ]
   },
   {
-   "codigo": "LW-294",
+   "codigo": "M-294",
    "linea": "mujer",
    "slug": "blusa-calada-con-lazos-y-pantalon-taupe-294",
    "nombre": "Blusa calada con lazos y pantalón taupe",
@@ -6353,7 +6353,7 @@
    ]
   },
   {
-   "codigo": "LW-295",
+   "codigo": "M-295",
    "linea": "mujer",
    "slug": "blusa-blanca-calada-y-pantalon-cargo-beige-295",
    "nombre": "Blusa blanca calada y pantalón cargo beige",
@@ -6377,7 +6377,7 @@
    ]
   },
   {
-   "codigo": "LW-296",
+   "codigo": "M-296",
    "linea": "mujer",
    "slug": "conjunto-cafe-top-asimetrico-y-pantalon-296",
    "nombre": "Conjunto café: top asimétrico y pantalón",
@@ -6401,7 +6401,7 @@
    ]
   },
   {
-   "codigo": "LW-297",
+   "codigo": "M-297",
    "linea": "mujer",
    "slug": "top-polo-a-rayas-y-bermuda-de-jean-oscura-297",
    "nombre": "Top polo a rayas y bermuda de jean oscura",
@@ -6425,7 +6425,7 @@
    ]
   },
   {
-   "codigo": "LW-298",
+   "codigo": "M-298",
    "linea": "mujer",
    "slug": "camisa-larga-oversize-298",
    "nombre": "Camisa larga oversize",
@@ -6467,7 +6467,7 @@
    ]
   },
   {
-   "codigo": "LH-071",
+   "codigo": "H-071",
    "linea": "hombre",
    "slug": "camiseta-oversize-azul-estampada-071",
    "nombre": "Camiseta oversize azul estampada",
@@ -6490,7 +6490,7 @@
    ]
   },
   {
-   "codigo": "LH-114",
+   "codigo": "H-114",
    "linea": "hombre",
    "slug": "camiseta-cafe-oversize-y-pantalon-beige-114",
    "nombre": "Camiseta café oversize y pantalón beige",
@@ -6513,7 +6513,7 @@
    ]
   },
   {
-   "codigo": "LH-115",
+   "codigo": "H-115",
    "linea": "hombre",
    "slug": "camiseta-polo-roja-y-jean-claro-con-rotos-115",
    "nombre": "Camiseta polo roja y jean claro con rotos",
@@ -6536,7 +6536,7 @@
    ]
   },
   {
-   "codigo": "LH-116",
+   "codigo": "H-116",
    "linea": "hombre",
    "slug": "camisa-negra-y-pantalon-negro-116",
    "nombre": "Camisa negra y pantalón negro",
@@ -6559,7 +6559,7 @@
    ]
   },
   {
-   "codigo": "LH-117",
+   "codigo": "H-117",
    "linea": "hombre",
    "slug": "camisa-blanca-y-jean-claro-117",
    "nombre": "Camisa blanca y jean claro",
@@ -6582,7 +6582,7 @@
    ]
   },
   {
-   "codigo": "LH-118",
+   "codigo": "H-118",
    "linea": "hombre",
    "slug": "buzo-negro-sin-mangas-con-ojaletes-118",
    "nombre": "Buzo negro sin mangas con ojaletes",
@@ -6625,7 +6625,7 @@
    ]
   },
   {
-   "codigo": "LH-120",
+   "codigo": "H-120",
    "linea": "hombre",
    "slug": "camisa-cafe-de-manga-corta-120",
    "nombre": "Camisa café de manga corta",
@@ -6648,7 +6648,7 @@
    ]
   },
   {
-   "codigo": "LH-123",
+   "codigo": "H-123",
    "linea": "hombre",
    "slug": "camiseta-negra-deslavada-y-jean-con-rotos-123",
    "nombre": "Camiseta negra deslavada y jean con rotos",
@@ -6671,7 +6671,7 @@
    ]
   },
   {
-   "codigo": "LH-128",
+   "codigo": "H-128",
    "linea": "hombre",
    "slug": "camiseta-blanca-estampada-y-jean-gris-128",
    "nombre": "Camiseta blanca estampada y jean gris",
@@ -6694,7 +6694,7 @@
    ]
   },
   {
-   "codigo": "LH-160",
+   "codigo": "H-160",
    "linea": "hombre",
    "slug": "camiseta-negra-y-bermuda-de-jean-160",
    "nombre": "Camiseta negra y bermuda de jean",
@@ -6717,7 +6717,7 @@
    ]
   },
   {
-   "codigo": "LH-161",
+   "codigo": "H-161",
    "linea": "hombre",
    "slug": "esqueleto-negro-y-pantalon-cargo-verde-oliva-161",
    "nombre": "Esqueleto negro y pantalón cargo verde oliva",
@@ -6740,7 +6740,7 @@
    ]
   },
   {
-   "codigo": "LH-162",
+   "codigo": "H-162",
    "linea": "hombre",
    "slug": "camiseta-blanca-y-jean-ancho-con-rotos-162",
    "nombre": "Camiseta blanca y jean ancho con rotos",
@@ -6763,7 +6763,7 @@
    ]
   },
   {
-   "codigo": "LH-167",
+   "codigo": "H-167",
    "linea": "hombre",
    "slug": "chaqueta-de-jean-con-parches-167",
    "nombre": "Chaqueta de jean con parches",

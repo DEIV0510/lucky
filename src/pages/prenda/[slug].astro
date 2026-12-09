@@ -1,5 +1,5 @@
 ---
-// Ficha de una prenda de consulta (Lucky Womens o prendas sueltas de hombre):
+// Ficha de una prenda de consulta (ropa de mujer o prendas sueltas de hombre):
 // fotos, código y botón para preguntar precio y tallas por WhatsApp. Sin precio inventado.
 import Base from '../../layouts/Base.astro';
 import FotoCat from '../../components/FotoCat.astro';
@@ -44,7 +44,7 @@ const alt = (i: number) => {
 ---
 
 <Base
-  titulo={`${p.nombre} · ${p.codigo} | ${esMujer ? 'Lucky Womens' : 'LUCKY STORE'}`}
+  titulo={`${p.nombre} · ${p.codigo} | LUCKY STORE`}
   descripcion={`${p.nombre} (código ${p.codigo}) en LUCKY STORE, ${d.ciudad}. Pregunta precio y tallas por WhatsApp o ven a la tienda en la ${d.calle}.`}
   imagen={p.og}
   jsonld={[migas]}
@@ -58,7 +58,7 @@ const alt = (i: number) => {
       {
         esMujer ? (
           <>
-            <a href="/mujer/">Lucky Womens</a>
+            <a href="/mujer/">Mujer</a>
             <span aria-hidden="true">/</span>
             <a href={urlCategoria(principal)}>{categorias[principal].nombre}</a>
           </>
@@ -136,16 +136,6 @@ const alt = (i: number) => {
                       <a class="enlace" href={urlCategoria(c)}>{categorias[c].nombre}</a>
                     </>
                   ))}
-                </dd>
-              </div>
-            )
-          }
-          {
-            esMujer && enlaces.instagramMujer && (
-              <div>
-                <dt class="etiqueta">Instagram</dt>
-                <dd>
-                  <a class="enlace" href={enlaces.instagramMujer} target="_blank" rel="noopener noreferrer">@{TIENDA.instagramMujer} ↗</a>
                 </dd>
               </div>
             )

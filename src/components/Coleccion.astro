@@ -4,7 +4,7 @@ import FotoCat from './FotoCat.astro';
 import { productos, totalTonos } from '../data/productos';
 import { hombre, prendas } from '../lib/catalogo';
 // cierre de la grilla: las prendas de hombre que se cotizan por WhatsApp
-const portadaMas = prendas.find((p) => p.codigo === 'LH-167') ?? hombre[0];
+const portadaMas = prendas.find((p) => p.codigo === 'H-167') ?? hombre[0];
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 

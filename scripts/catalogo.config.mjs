@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  CATÁLOGO DE CONSULTA (Lucky Womens y otras prendas de hombre)
+//  CATÁLOGO DE CONSULTA (ropa de mujer y otras prendas de hombre)
 //  Fotos del envío del 7-dic-2026 (_material/dic/NNN.jpg; nombre original en mapa.json).
 //  Estas prendas NO traen precio, tallas ni nombre comercial: el nombre describe lo que se
 //  ve en la foto y el precio y las tallas se consultan por WhatsApp. No inventar ninguno.
 //
-//  c       código = número de la primera foto (se muestra como LW-NNN / LH-NNN)
+//  c       código = número de la primera foto (se muestra como M-NNN / H-NNN)
 //  n       nombre descriptivo
 //  t       categorías (la primera es la principal y define la URL)
 //  f       fotos (por defecto [c]). Cada una puede ser:

@@ -1,4 +1,4 @@
-// Fotos del catálogo de consulta (Lucky Womens y prendas sueltas de hombre).
+// Fotos del catálogo de consulta (ropa de mujer y prendas sueltas de hombre).
 //
 // Por cada prenda de scripts/catalogo.config.mjs:
 //   1. Recorta lo pedido (texto, logos o marcas de agua quedan fuera) o separa los collages
@@ -186,7 +186,7 @@ const hoja = [];
 const slugs = new Set();
 for (const p of prendas) {
   const linea = p.linea ?? 'mujer';
-  const pref = linea === 'hombre' ? 'LH' : 'LW';
+  const pref = linea === 'hombre' ? 'H' : 'M';
   const codigo = `${pref}-${p.c}`;
   const grupos = p.colores ?? [{ n: null, f: p.f ?? [p.c] }];
   const fotos = [];

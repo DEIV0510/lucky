@@ -1,4 +1,4 @@
-// Catálogo de consulta (Lucky Womens y prendas sueltas de hombre). Solo se usa al compilar:
+// Catálogo de consulta (ropa de mujer y prendas sueltas de hombre). Solo se usa al compilar:
 // no entra al JavaScript del navegador. Datos y fotos: npm run catalogo.
 // Estas prendas no tienen precio ni tallas publicados: se consultan por WhatsApp.
 import catalogo from '../data/catalogo.json';

@@ -18,27 +18,27 @@ const migas = {
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Inicio', item: new URL('/', site).href },
-    { '@type': 'ListItem', position: 2, name: 'Lucky Womens', item: new URL('/mujer/', site).href },
+    { '@type': 'ListItem', position: 2, name: 'Mujer', item: new URL('/mujer/', site).href },
     { '@type': 'ListItem', position: 3, name: cat.nombre, item: new URL(urlCategoria(categoria), site).href },
   ],
 };
 const items = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
-  name: `${cat.nombre} · Lucky Womens`,
+  name: `${cat.nombre} para mujer · LUCKY STORE`,
   itemListElement: lista.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(urlPrenda(p), site).href, name: p.nombre })),
 };
 ---
 
 <Base
-  titulo={`${cat.nombre} para mujer en Zarzal · Lucky Womens | LUCKY STORE`}
+  titulo={`${cat.nombre} para mujer en Zarzal | LUCKY STORE`}
   descripcion={`${lista.length} ${cat.nombre.toLowerCase()} para mujer en LUCKY STORE, ${d.ciudad}. ${cat.intro} Pregunta precio y tallas por WhatsApp.`}
   jsonld={[migas, items]}
   seccion="mujer"
 >
   <section class="cat wrap" aria-labelledby="c-titulo">
     <header class="cat__cab">
-      <p class="etiqueta cat__sup"><a class="enlace" href="/mujer/">Lucky Womens</a> · {lista.length} prendas</p>
+      <p class="etiqueta cat__sup"><a class="enlace" href="/mujer/">Mujer</a> · {lista.length} prendas</p>
       <h1 class="titulo" id="c-titulo">{cat.nombre}</h1>
       <p class="cat__lead">{cat.intro} Precio y tallas por WhatsApp.</p>
     </header>

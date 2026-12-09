@@ -3,8 +3,11 @@
 Calle 9 #10-79, Barrio Centro, Zarzal, Valle del Cauca, Colombia.
 Tienda estática (sin servidor ni base de datos) con catálogo, ficha por producto, pedido
 y cierre por WhatsApp. Dos líneas: **Hombre** (11 referencias de jean con precio y tallas, al
-pedido) y **Lucky Womens** (240 prendas de mujer que se consultan por WhatsApp), más 13 prendas
+pedido) y **Mujer** (240 prendas que se consultan por WhatsApp), más 13 prendas
 sueltas de hombre por consulta.
+
+> La marca es una sola: **LUCKY STORE**. La línea de mujer se llama «Mujer» (no «Lucky Womens»: ese
+> nombre y su Instagram venían en una captura del material y no son de la tienda).
 
 ## Qué tiene
 
@@ -22,13 +25,13 @@ sueltas de hombre por consulta.
   y botón **Continuar a WhatsApp** con el mensaje armado (cliente, producto, referencia, color,
   talla, cantidad, precio unitario, subtotal y total). Se guarda en el navegador.
 - **Ángulos**: riel con todas las vistas de espalda y lado.
-- **Lucky Womens** (`/mujer/`, `/mujer/<categoría>/`): vestidos, conjuntos, jeans, pantalones,
+- **Mujer** (`/mujer/`, `/mujer/<categoría>/`): vestidos, conjuntos, jeans, pantalones,
   shorts, faldas y tops. Cada prenda tiene su ficha (`/prenda/<slug>/`) con todas sus fotos,
-  código (LW-NNN), colores cuando los hay y botón **Preguntar por WhatsApp** con el nombre, el
+  código (M-NNN), colores cuando los hay y botón **Preguntar por WhatsApp** con el nombre, el
   código, el color y el enlace. **Sin precio ni tallas**: no venían en el material y no se
   inventan. Nombres = descripción de lo que se ve en la foto.
 - **Hombre** (`/hombre/`): los 11 jeans + «Más prendas» (camisetas, camisas, buzos, chaquetas;
-  código LH-NNN, por consulta).
+  código H-NNN, por consulta).
 - **La tienda**: recorrido real en video (se carga solo al verse) + dirección + Cómo llegar.
 - Transición entre páginas con el trébol (Chrome/Edge/Safari recientes), menú móvil que se abre
   con el trébol, indicador de secciones, barra de pedido y WhatsApp flotantes en móvil.
@@ -44,7 +47,7 @@ rótulos (cifras tabulares; la mono anterior hacía que el 0 se leyera como 8). 
 ```
 src/data/tienda.ts      ← WhatsApp, redes, horario, dirección, mapa   (EDITABLE)
 src/data/productos.ts   ← jeans: nombre, ref, precio, tallas, tonos      (EDITABLE)
-scripts/catalogo.config.mjs ← Lucky Womens y prendas de hombre por consulta: nombre,
+scripts/catalogo.config.mjs ← ropa de mujer y prendas de hombre por consulta: nombre,
                           categorías, fotos, recortes y colores        (EDITABLE)
 src/data/catalogo.json  ← lo genera npm run catalogo (no editar a mano)
 src/data/menu.ts        ← enlaces del menú
@@ -64,8 +67,7 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 | Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
 | Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://luckystore-zarzal.vercel.app` en canonical, Open Graph y sitemap |
 | Disponibilidad por talla | — | No se publica: «se confirma por WhatsApp» |
-| Precio y tallas de Lucky Womens y prendas sueltas de hombre | — (no venían en el material) | Botón «Preguntar por WhatsApp» |
-| Instagram de Lucky Womens | `src/data/tienda.ts` → `instagramMujer` | Tomado de la captura del perfil lucky.womens que vino con las fotos |
+| Precio y tallas de la ropa de mujer y prendas sueltas de hombre | — (no venían en el material) | Botón «Preguntar por WhatsApp» |
 
 Ojo con el mapa: buscando solo «Calle 9 #10-79, Zarzal», Google marca otro punto. Los botones
 usan el identificador de la ficha «Lucky Store» de Google Maps (`TIENDA.mapa.placeId`).
@@ -81,7 +83,7 @@ npm run check      # tipos + compilación + enlaces rotos
 ```
 
 Material original (no va al repositorio): copiar la carpeta `LUCKY` del cliente a `_material/` y
-correr `npm run images` (fotos de los jeans), `npm run catalogo` (Lucky Womens y prendas de
+correr `npm run images` (fotos de los jeans), `npm run catalogo` (ropa de mujer y prendas de
 hombre por consulta; lee `_material/dic/`), `npm run video` (requiere ffmpeg) y `npm run fonts`.
 
 ### Fotos del envío del 7-dic-2026 (`_material/dic/`)
@@ -148,7 +150,7 @@ Externo / pendiente:
 - Activar 2FA en GitHub y Vercel.
 - Ningún sitio es invulnerable: revisar dependencias con `npm audit` antes de cada cambio grande.
 
-## Pruebas hechas (9-dic-2026, fotos nuevas: 11 jeans + Lucky Womens)
+## Pruebas hechas (9-dic-2026, fotos nuevas: 11 jeans + ropa de mujer)
 
 - Playwright + Chrome sobre `dist/`: los 11 jeans (color, talla, agregar al pedido, fotos de la
   ficha), las 262 páginas nuevas (Hombre, Mujer, 7 categorías y 253 fichas) con todas sus fotos
