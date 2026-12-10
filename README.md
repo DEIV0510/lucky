@@ -62,7 +62,7 @@ scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor
 
 | Dato | Dónde | Mientras esté vacío |
 |---|---|---|
-| TikTok / Facebook | `src/data/tienda.ts` | No aparecen |
+| Facebook | `src/data/tienda.ts` | No aparece |
 | Horario | `src/data/tienda.ts` → `horario` | No aparece |
 | Correo | `src/data/tienda.ts` → `correo` | No aparece |
 | Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
