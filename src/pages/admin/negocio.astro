@@ -1,0 +1,145 @@
+---
+// Datos del negocio: nombre, contacto, redes, dirección, mapa y horario.
+import Admin from '../../layouts/Admin.astro';
+import { ajuste, ponAjuste } from '../../server/ajustes';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError } from '../../server/panel';
+import { enlaces } from '../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/negocio/';
+/** número de WhatsApp/teléfono a solo dígitos con indicativo (57 si es un celular colombiano) */
+const numero = (s: string) => {
+  let n = s.replace(/\D/g, '');
+  if (!n) return '';
+  if (n.length === 10 && n.startsWith('3')) n = '57' + n;
+  if (n.length < 10 || n.length > 15) throw new Error(`El número «${s}» no es válido. Escríbelo con indicativo, ej.: 57 320 542 5193.`);
+  return n;
+};
+/** usuario de Instagram o TikTok (acepta @usuario o el enlace completo) */
+const usuarioRed = (s: string, red: string) => {
+  const u = s
+    .trim()
+    .replace(/^https?:\/\/(www\.)?(instagram\.com|tiktok\.com)\/@?/i, '')
+    .replace(/^@/, '')
+    .split(/[/?#]/)[0];
+  if (!u) return '';
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(u)) throw new Error(`El usuario de ${red} no es válido.`);
+  return u;
+};
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    const t = ajuste('tienda');
+    const antes = structuredClone(t);
+    const nombre = d.linea('nombre', 60);
+    if (!nombre) throw new Error('El nombre de la tienda no puede quedar vacío.');
+    const correo = d.linea('correo', 120);
+    if (correo && !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(correo)) throw new Error('El correo no es válido.');
+    const facebook = d.linea('facebook', 200);
+    if (facebook && !/^https:\/\/(www\.|m\.)?facebook\.com\/[\w.\-/?=&%]+$/i.test(facebook)) throw new Error('El enlace de Facebook debe empezar por https://www.facebook.com/');
+    const lat = d.linea('lat', 20);
+    const lng = d.linea('lng', 20);
+    const num = (x: string, min: number, max: number) => (x === '' ? null : Number.isFinite(Number(x)) && Number(x) >= min && Number(x) <= max ? Number(x) : NaN);
+    const la = num(lat, -90, 90);
+    const ln = num(lng, -180, 180);
+    if (Number.isNaN(la) || Number.isNaN(ln)) throw new Error('Las coordenadas no son válidas.');
+    const placeId = d.linea('placeId', 200);
+    if (placeId && !/^[\w-]{10,200}$/.test(placeId)) throw new Error('El identificador de Google Maps no es válido.');
+    Object.assign(t, {
+      nombre,
+      lema: d.linea('lema', 120),
+      whatsapp: numero(d.linea('whatsapp', 30)),
+      telefono: numero(d.linea('telefono', 30)),
+      correo,
+      instagram: usuarioRed(d.linea('instagram', 200), 'Instagram'),
+      tiktok: usuarioRed(d.linea('tiktok', 200), 'TikTok'),
+      facebook,
+      direccion: {
+        calle: d.linea('calle', 100),
+        barrio: d.linea('barrio', 60),
+        ciudad: d.linea('ciudad', 60),
+        departamento: d.linea('departamento', 60),
+        pais: d.linea('pais', 40) || 'Colombia',
+        codigoPais: (d.linea('codigoPais', 2) || 'CO').toUpperCase(),
+      },
+      mapa: { nombre: d.linea('mapaNombre', 160), placeId, lat: la, lng: ln },
+      horario: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ dias: d.linea(`dias${i}`, 40), horas: d.linea(`horas${i}`, 60) })).filter((h) => h.dias && h.horas),
+    });
+    ponAjuste('tienda', t);
+    registrar(admin.id, 'editar', 'tienda', '', 'Editó la información comercial', { antes, despues: t });
+    return volver(Astro, aqui, 'ok', 'Información guardada en el borrador. Publica para que se vea en la tienda.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const t = ajuste('tienda');
+const e = enlaces(t);
+const horario = [...t.horario, ...Array(7).fill({ dias: '', horas: '' })].slice(0, 7);
+---
+
+<Admin titulo="Información comercial" descripcion="Los datos de contacto y ubicación que se ven en la tienda, en el pie de página y en Google.">
+  <form method="post" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <section class="caja">
+      <h2>Negocio</h2>
+      <div class="campos">
+        <label class="campo"><span>Nombre de la tienda</span><input type="text" name="nombre" value={t.nombre} maxlength="60" required /></label>
+        <label class="campo campo--ancho"><span>Lema</span><input type="text" name="lema" value={t.lema} maxlength="120" /></label>
+      </div>
+    </section>
+
+    <section class="caja">
+      <h2>Contacto y redes</h2>
+      <div class="campos">
+        <label class="campo">
+          <span>WhatsApp de ventas</span>
+          <input type="tel" name="whatsapp" value={t.whatsapp} maxlength="30" placeholder="57 320 000 0000" />
+          <small>Con indicativo. A este número llegan los pedidos y las consultas.</small>
+        </label>
+        <label class="campo"><span>Teléfono (opcional)</span><input type="tel" name="telefono" value={t.telefono} maxlength="30" /></label>
+        <label class="campo"><span>Correo (opcional)</span><input type="email" name="correo" value={t.correo} maxlength="120" /></label>
+        <label class="campo"><span>Instagram (usuario)</span><input type="text" name="instagram" value={t.instagram} maxlength="200" placeholder="lucky_store_zarzal" /></label>
+        <label class="campo"><span>TikTok (usuario)</span><input type="text" name="tiktok" value={t.tiktok} maxlength="200" /></label>
+        <label class="campo"><span>Facebook (enlace)</span><input type="url" name="facebook" value={t.facebook} maxlength="200" placeholder="https://www.facebook.com/…" /></label>
+      </div>
+      <p class="chico suave">
+        Revisa los enlaces: {[e.whatsapp, e.instagram, e.tiktok, e.facebook].filter(Boolean).map((u, i) => <>{i > 0 && ' · '}<a href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https:\/\/(www\.)?/, '')}</a></>)}
+      </p>
+    </section>
+
+    <section class="caja">
+      <h2>Dirección y mapa</h2>
+      <div class="campos">
+        <label class="campo"><span>Dirección</span><input type="text" name="calle" value={t.direccion.calle} maxlength="100" /></label>
+        <label class="campo"><span>Barrio</span><input type="text" name="barrio" value={t.direccion.barrio} maxlength="60" /></label>
+        <label class="campo"><span>Ciudad</span><input type="text" name="ciudad" value={t.direccion.ciudad} maxlength="60" /></label>
+        <label class="campo"><span>Departamento</span><input type="text" name="departamento" value={t.direccion.departamento} maxlength="60" /></label>
+        <label class="campo"><span>País</span><input type="text" name="pais" value={t.direccion.pais} maxlength="40" /></label>
+        <label class="campo"><span>Código de país</span><input type="text" name="codigoPais" value={t.direccion.codigoPais} maxlength="2" /></label>
+        <label class="campo campo--ancho">
+          <span>Nombre en Google Maps</span><input type="text" name="mapaNombre" value={t.mapa.nombre} maxlength="160" />
+          <small>Así se busca la tienda en «Cómo llegar».</small>
+        </label>
+        <label class="campo"><span>Identificador del lugar (place_id)</span><input type="text" name="placeId" value={t.mapa.placeId} maxlength="200" /></label>
+        <label class="campo"><span>Latitud</span><input type="text" name="lat" value={t.mapa.lat ?? ''} maxlength="20" inputmode="decimal" /></label>
+        <label class="campo"><span>Longitud</span><input type="text" name="lng" value={t.mapa.lng ?? ''} maxlength="20" inputmode="decimal" /></label>
+      </div>
+      <p class="chico"><a href={e.comoLlegar} target="_blank" rel="noopener noreferrer">Probar «Cómo llegar» ↗</a></p>
+    </section>
+
+    <section class="caja">
+      <h2>Horario</h2>
+      <p class="caja__nota">Se muestra en la sección «La tienda». Si lo dejas vacío, no aparece.</p>
+      {
+        horario.map((h, i) => (
+          <div class="campos">
+            <label class="campo"><span>Días</span><input type="text" name={`dias${i + 1}`} value={h.dias} maxlength="40" placeholder={i === 0 ? 'Lunes a sábado' : ''} /></label>
+            <label class="campo"><span>Horas</span><input type="text" name={`horas${i + 1}`} value={h.horas} maxlength="60" placeholder={i === 0 ? '9:00 a. m. – 8:00 p. m.' : ''} /></label>
+          </div>
+        ))
+      }
+    </section>
+    <button class="btn" type="submit">Guardar información</button>
+  </form>
+</Admin>

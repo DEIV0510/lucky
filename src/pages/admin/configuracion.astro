@@ -1,0 +1,97 @@
+---
+// Configuración general del panel y datos del sistema (sin rutas internas ni secretos).
+import fs from 'node:fs';
+import Admin from '../../layouts/Admin.astro';
+import { uno, meta } from '../../server/db';
+import { ajuste, ponAjuste } from '../../server/ajustes';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError, tamano, fechaHora } from '../../server/panel';
+import { RUTAS, HTTPS, SITE_URL } from '../../server/entorno';
+import { espacioLiberable } from '../../server/fotos';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/configuracion/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    const c = {
+      guardarPedidos: d.si('guardarPedidos'),
+      respaldoAuto: d.si('respaldoAuto'),
+      respaldosMax: d.entero('respaldosMax', 3, 60, 14)!,
+      sesionHoras: d.entero('sesionHoras', 1, 24, 8)!,
+    };
+    ponAjuste('config', c, false);
+    registrar(admin.id, 'editar', 'config', '', 'Cambió la configuración', c);
+    return volver(Astro, aqui, 'ok', 'Configuración guardada (se aplica de inmediato).');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const c = ajuste('config');
+const peso = (r: string) => {
+  try {
+    return fs.statSync(r).size;
+  } catch {
+    return 0;
+  }
+};
+const carpeta = (dir: string) => {
+  let n = 0;
+  let b = 0;
+  try {
+    for (const f of fs.readdirSync(dir)) {
+      n++;
+      b += peso(`${dir}/${f}`);
+    }
+  } catch {}
+  return { n, b };
+};
+const fotos = carpeta(RUTAS.fotos);
+const resp = carpeta(RUTAS.respaldos);
+const db = peso(RUTAS.base) + peso(RUTAS.base + '-wal');
+const cuenta = (t: string) => Number(uno(`SELECT COUNT(*) AS n FROM ${t}`)!.n);
+const libre = espacioLiberable();
+---
+
+<Admin titulo="Configuración" descripcion="Ajustes generales del panel. Estos cambios se aplican de inmediato (no necesitan publicarse).">
+  <form method="post" class="caja" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <h2>Pedidos</h2>
+    <label class="marca">
+      <input type="checkbox" name="guardarPedidos" value="1" checked={c.guardarPedidos} />
+      <span>
+        Guardar en el panel los pedidos enviados por WhatsApp<small>Si lo apagas, los pedidos siguen llegando a WhatsApp pero no quedan registrados aquí ni descuentan inventario.</small>
+      </span>
+    </label>
+    <h2>Copias de seguridad</h2>
+    <label class="marca">
+      <input type="checkbox" name="respaldoAuto" value="1" checked={c.respaldoAuto} />
+      <span>Hacer una copia automática cada día</span>
+    </label>
+    <label class="campo">
+      <span>Cuántas copias automáticas guardar</span>
+      <input type="number" name="respaldosMax" value={c.respaldosMax} min="3" max="60" class="chico" />
+      <small>Las manuales y las subidas no se borran solas.</small>
+    </label>
+    <h2>Sesión</h2>
+    <label class="campo">
+      <span>Horas que dura una sesión</span>
+      <input type="number" name="sesionHoras" value={c.sesionHoras} min="1" max="24" class="chico" />
+      <small>Pasado ese tiempo hay que volver a entrar. También se cierra tras 2 horas sin usar el panel.</small>
+    </label>
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+
+  <section class="caja">
+    <h2>Sistema</h2>
+    <ul class="lista-simple chico">
+      <li>Dirección pública: <b>{SITE_URL || Astro.url.origin}</b> {HTTPS ? '(HTTPS)' : '(sin HTTPS: solo para pruebas)'}</li>
+      <li>Base de datos: {tamano(db)} · {cuenta('productos')} productos, {cuenta('pedidos')} pedidos, {cuenta('auditoria')} registros de historial</li>
+      <li>Fotos subidas: {fotos.n} archivos, {tamano(fotos.b)}{libre.bytes > 0 && <> · <a href="/admin/imagenes/?ver=papelera">{tamano(libre.bytes)} en la papelera</a></>}</li>
+      <li>Copias de seguridad: {resp.n} archivos, {tamano(resp.b)}</li>
+      <li>Versión de la base: {meta('esquema') ?? '—'} · Node {process.versions.node}</li>
+      <li>Servidor encendido desde: {fechaHora(new Date(Date.now() - process.uptime() * 1000).toISOString())}</li>
+    </ul>
+    <p class="chico suave">Las contraseñas, la base y las copias están fuera de la carpeta pública del sitio.</p>
+  </section>
+</Admin>

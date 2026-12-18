@@ -1,14 +1,15 @@
 ---
 // Categorías de mujer con su cantidad. En celular se desliza de lado.
-import { categorias, idsCategorias, deCategoria, mujer, urlCategoria } from '../lib/catalogo';
+import { deCategoria, deLinea, urlCategoria } from '../lib/sitio';
 
 interface Props {
   actual?: string;
 }
 const { actual } = Astro.props;
+const s = Astro.locals.sitio;
 const items = [
-  { href: '/mujer/', nombre: 'Todo', n: mujer.length, id: '' },
-  ...idsCategorias.map((id) => ({ href: urlCategoria(id), nombre: categorias[id].nombre, n: deCategoria(id).length, id })),
+  { href: '/mujer/', nombre: 'Todo', n: deLinea(s, 'mujer').length, id: '' },
+  ...s.categorias.map((c) => ({ href: urlCategoria(c.id), nombre: c.nombre, n: deCategoria(s, c.id).length, id: c.id })).filter((c) => c.n > 0),
 ];
 ---
 

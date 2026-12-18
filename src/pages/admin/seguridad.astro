@@ -1,0 +1,164 @@
+---
+// Seguridad: cambiar contraseña, sesiones abiertas y últimos intentos de acceso.
+import Admin from '../../layouts/Admin.astro';
+import { uno, todos } from '../../server/db';
+import { Datos, volver, mensajeError, fechaHora } from '../../server/panel';
+import { cambiarClave, sesionesDe, cerrarSesion, cerrarOtras } from '../../server/sesion';
+import { ajuste } from '../../server/ajustes';
+import { HTTPS } from '../../server/entorno';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/seguridad/';
+let errorClave = '';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    switch (d.accion) {
+      case 'clave': {
+        errorClave = await cambiarClave(admin.id, admin.sesion, d.clave('actual'), d.clave('nueva'), d.clave('repetida'));
+        if (!errorClave) return volver(Astro, aqui, 'ok', 'Contraseña cambiada. Se cerraron las sesiones abiertas en otros equipos.');
+        Astro.response.status = 400;
+        break;
+      }
+      case 'cerrar': {
+        const sid = d.linea('sid', 80);
+        if (sid === admin.sesion) throw new Error('Esa es la sesión que estás usando: para cerrarla usa «Salir».');
+        cerrarSesion(admin.id, sid);
+        return volver(Astro, aqui, 'ok', 'Sesión cerrada.');
+      }
+      case 'cerrar-otras': {
+        const n = cerrarOtras(admin.id, admin.sesion);
+        return volver(Astro, aqui, 'ok', n ? `Se cerraron ${n} sesiones.` : 'No había otras sesiones abiertas.');
+      }
+      default:
+        throw new Error('Acción desconocida.');
+    }
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const cuenta = uno('SELECT usuario, creado, clave_cambiada, ultimo_acceso FROM admins WHERE id = ?', admin.id)!;
+const sesiones = sesionesDe(admin.id);
+const intentos = todos('SELECT fecha, ip, usuario, ok FROM intentos ORDER BY id DESC LIMIT 40');
+const horas = ajuste('config').sesionHoras;
+const navegador = (ua: string) =>
+  /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Navegador';
+const equipo = (ua: string) => (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : 'equipo');
+---
+
+<Admin titulo="Seguridad" descripcion="Tu acceso al panel.">
+  <div class="rejilla rejilla--2">
+    <form method="post" class="caja" id="clave">
+      <input type="hidden" name="_csrf" value={admin.csrf} />
+      <input type="hidden" name="accion" value="clave" />
+      <h2>Cambiar contraseña</h2>
+      {errorClave && <div class="aviso aviso--error" role="alert">{errorClave}</div>}
+      <input type="text" name="usuario" value={cuenta.usuario} autocomplete="username" hidden />
+      <label class="campo"><span>Contraseña actual</span><input type="password" name="actual" autocomplete="current-password" maxlength="200" required /></label>
+      <label class="campo">
+        <span>Contraseña nueva</span><input type="password" name="nueva" autocomplete="new-password" minlength="12" maxlength="200" required />
+        <small>Mínimo 12 caracteres, con letras y números o símbolos (o una frase de 20 o más). No uses la misma de otros sitios.</small>
+      </label>
+      <label class="campo"><span>Repite la nueva</span><input type="password" name="repetida" autocomplete="new-password" minlength="12" maxlength="200" required /></label>
+      <button class="btn" type="submit">Cambiar contraseña</button>
+      <p class="chico suave">Al cambiarla se cierran las sesiones abiertas en otros equipos.</p>
+    </form>
+
+    <section class="caja">
+      <h2>Tu cuenta</h2>
+      <ul class="lista-simple chico">
+        <li>Usuario: <b>{cuenta.usuario}</b></li>
+        <li>Creada: {fechaHora(cuenta.creado)}</li>
+        <li>Contraseña cambiada: {fechaHora(cuenta.clave_cambiada)}</li>
+        <li>Último acceso: {fechaHora(cuenta.ultimo_acceso)}</li>
+        <li>Las sesiones vencen a las {horas} horas, o tras 2 horas sin usar el panel.</li>
+      </ul>
+      <hr class="separa" />
+      <h3>Protecciones activas</h3>
+      <ul class="lista-simple chico">
+        <li>Contraseña guardada solo como hash scrypt (nunca en texto).</li>
+        <li>Bloqueo temporal tras 5 intentos fallidos en 15 minutos.</li>
+        <li>Sesión en cookie HttpOnly{HTTPS ? ', Secure' : ''} y SameSite estricta; token contra falsificación en cada formulario.</li>
+        <li>Fotos revisadas por su contenido real y vueltas a generar; sin SVG ni archivos ejecutables.</li>
+        <li>Historial de todos los cambios en «Historial».</li>
+      </ul>
+      <p class="chico suave">Ningún sistema es invulnerable: usa una contraseña única y cierra sesión en equipos ajenos.</p>
+    </section>
+  </div>
+
+  <section class="caja">
+    <div class="caja__cab">
+      <h2>Sesiones abiertas</h2>
+      {
+        sesiones.length > 1 && (
+          <form method="post" class="linea" data-confirmar="¿Cerrar todas las demás sesiones?">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <button class="btn btn--sec btn--chico" name="accion" value="cerrar-otras">
+              Cerrar todas las demás
+            </button>
+          </form>
+        )
+      }
+    </div>
+    <div class="tabla-env">
+      <table class="tabla">
+        <thead>
+          <tr><th>Equipo</th><th>Desde</th><th>Último uso</th><th>Vence</th><th>IP</th><th /></tr>
+        </thead>
+        <tbody>
+          {
+            sesiones.map((s) => (
+              <tr>
+                <td>
+                  {navegador(s.agente)} en {equipo(s.agente)}
+                  {s.id === admin.sesion && <b> · esta</b>}
+                </td>
+                <td class="chico">{fechaHora(s.creada)}</td>
+                <td class="chico">{fechaHora(s.vista)}</td>
+                <td class="chico">{fechaHora(s.expira)}</td>
+                <td class="chico">{s.ip}</td>
+                <td class="min">
+                  {s.id !== admin.sesion && (
+                    <form method="post" class="linea">
+                      <input type="hidden" name="_csrf" value={admin.csrf} />
+                      <input type="hidden" name="sid" value={s.id} />
+                      <button class="enlace chico" name="accion" value="cerrar">
+                        Cerrar
+                      </button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="caja">
+    <h2>Últimos intentos de acceso</h2>
+    <div class="tabla-env">
+      <table class="tabla">
+        <thead>
+          <tr><th>Fecha</th><th>Usuario escrito</th><th>IP</th><th>Resultado</th></tr>
+        </thead>
+        <tbody>
+          {
+            intentos.map((i) => (
+              <tr>
+                <td class="chico">{fechaHora(i.fecha)}</td>
+                <td>{i.usuario}</td>
+                <td class="chico">{i.ip}</td>
+                <td>
+                  <span class:list={['est', i.ok ? 'est--ok' : 'est--mal']}>{i.ok ? 'Correcto' : 'Fallido'}</span>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="chico suave">Se guardan 30 días.</p>
+  </section>
+</Admin>

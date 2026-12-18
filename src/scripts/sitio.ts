@@ -1,6 +1,7 @@
 // Comportamiento general: encabezado, menú, apariciones, indicador de secciones,
 // parallax del hero, riel de ángulos, video de la tienda y colores de las tarjetas.
-import { productos, urlProducto } from '../data/productos';
+import { urlProducto, fotoPrincipal } from '../lib/sitio';
+import { productos } from './datos';
 import { $, $$, abrir, preparaDialogo, cambiaFoto, grupoRadio, quieto } from './util';
 
 const html = document.documentElement;
@@ -173,7 +174,7 @@ function video() {
 // ─── colores en las tarjetas del catálogo ───
 function tarjetas() {
   $$('[data-pc]').forEach((card) => {
-    const p = productos.find((x) => x.slug === card.dataset.pc);
+    const p = productos().find((x) => x.slug === card.dataset.pc);
     const grupo = $('[role="radiogroup"]', card);
     if (!p || !grupo) return;
     grupoRadio(grupo, (b) => {
@@ -181,7 +182,7 @@ function tarjetas() {
       if (!v) return;
       $('[data-pc-color]', card)!.textContent = v.nombre;
       $$<HTMLAnchorElement>('[data-pc-enlace]', card).forEach((a) => (a.href = urlProducto(p, v)));
-      cambiaFoto($('picture', card) as HTMLPictureElement, v.foto, 'frente', `${p.nombre} referencia ${p.ref}, color ${v.nombre.toLowerCase()}, vista frontal`);
+      cambiaFoto($('picture', card) as HTMLPictureElement, fotoPrincipal(v), `${p.nombre} referencia ${p.ref}, color ${v.nombre.toLowerCase()}, vista frontal`);
     });
   });
 }

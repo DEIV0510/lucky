@@ -1,0 +1,242 @@
+---
+// Biblioteca de imágenes: subir, buscar, elegir para un color, papelera y liberar espacio.
+import Admin from '../../../layouts/Admin.astro';
+import { uno, todos } from '../../../server/db';
+import { Datos, volver, mensajeError, paginar, tamano, fechaHora } from '../../../server/panel';
+import { subir, recuperar, espacioLiberable, liberarEspacio } from '../../../server/fotos';
+import { agregarFotos } from '../../../server/productos';
+import { fotoDeFila } from '../../../server/sitio';
+import { src } from '../../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const url = Astro.url;
+const para = Number(url.searchParams.get('para') || 0) || null;
+const destino = para ? uno('SELECT v.id, v.nombre, v.color, p.id AS pid, p.nombre AS pnombre, p.ref FROM variantes v JOIN productos p ON p.id = v.producto_id WHERE v.id = ?', para) : undefined;
+
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const regreso = '/admin/imagenes/' + (url.search || '');
+  try {
+    switch (d.accion) {
+      case 'subir': {
+        const archivos = d.archivos('fotos');
+        if (!archivos.length) throw new Error('Elige al menos una foto.');
+        const alt = d.linea('alt', 200);
+        const ids: string[] = [];
+        const errores: string[] = [];
+        for (const a of archivos) {
+          try {
+            ids.push(await subir(a, admin.id, 'foto', alt));
+          } catch (e) {
+            errores.push(mensajeError(e));
+          }
+        }
+        if (destino && ids.length) {
+          agregarFotos(destino.id, ids, admin.id);
+          return volver(Astro, `/admin/productos/${destino.pid}/#color-${destino.id}`, errores.length ? 'error' : 'ok', `${ids.length} fotos subidas y agregadas.${errores.length ? ' ' + errores.join(' ') : ''}`);
+        }
+        return volver(Astro, regreso, errores.length ? 'error' : 'ok', `${ids.length} ${ids.length === 1 ? 'foto subida' : 'fotos subidas'}.${errores.length ? ' No se pudieron subir: ' + errores.join(' ') : ''}`);
+      }
+      case 'agregar': {
+        if (!destino) throw new Error('Ese color ya no existe.');
+        const ids = d.todos('ids', 60).filter((x) => /^[\w-]{1,40}$/.test(x));
+        if (!ids.length) throw new Error('Marca al menos una foto.');
+        const n = agregarFotos(destino.id, ids, admin.id);
+        return volver(Astro, `/admin/productos/${destino.pid}/#color-${destino.id}`, 'ok', n ? `${n} ${n === 1 ? 'foto agregada' : 'fotos agregadas'} al color.` : 'Esas fotos ya estaban en el color.');
+      }
+      case 'recuperar':
+        recuperar(d.linea('id', 40), admin.id);
+        return volver(Astro, regreso, 'ok', 'Foto recuperada.');
+      case 'liberar': {
+        const r = liberarEspacio(admin.id);
+        return volver(Astro, regreso, 'ok', `Listo: se eliminaron ${r.fotos} fotos de la papelera y ${r.archivos} archivos sin uso.`);
+      }
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, regreso, 'error', mensajeError(e));
+  }
+}
+
+const ver = (['subidas', 'sitio', 'papelera'] as const).find((x) => x === url.searchParams.get('ver')) ?? (para ? 'sitio' : 'subidas');
+const q = (url.searchParams.get('q') || '').trim().slice(0, 60);
+const where = [ver === 'papelera' ? "origen = 'subida' AND borrada = 1" : ver === 'sitio' ? "origen = 'fija' AND borrada = 0" : "origen = 'subida' AND borrada = 0"];
+const params: string[] = [];
+if (q) {
+  const t = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+  where.push("(id LIKE ? ESCAPE '\\' OR archivo LIKE ? ESCAPE '\\' OR alt LIKE ? ESCAPE '\\')");
+  params.push(t, t, t);
+}
+const W = 'WHERE ' + where.join(' AND ');
+const total = Number(uno(`SELECT COUNT(*) AS n FROM fotos ${W}`, ...params)!.n);
+const pag = paginar(total, Number(url.searchParams.get('pagina') || 1), 48);
+const filas = todos(`SELECT * FROM fotos ${W} ORDER BY creada DESC, id LIMIT ? OFFSET ?`, ...params, pag.porPagina, pag.desde);
+const yaEnColor = destino ? new Set(todos('SELECT foto_id FROM variante_fotos WHERE variante_id = ?', destino.id).map((r) => r.foto_id as string)) : new Set<string>();
+const usadas = new Set(
+  todos('SELECT foto_id AS id FROM variante_fotos UNION SELECT sinfondo FROM variantes WHERE sinfondo IS NOT NULL UNION SELECT foto_id FROM banners WHERE foto_id IS NOT NULL').map((r) => r.id as string),
+);
+const liberable = ver === 'papelera' ? espacioLiberable() : null;
+const cuentas = Object.fromEntries(
+  todos("SELECT CASE WHEN borrada = 1 THEN 'papelera' WHEN origen = 'fija' THEN 'sitio' ELSE 'subidas' END AS k, COUNT(*) AS n FROM fotos GROUP BY k").map((r) => [r.k, r.n]),
+);
+const enlace = (cambios: Record<string, string | number | null>) => {
+  const u = new URLSearchParams(url.searchParams);
+  for (const [k, v] of Object.entries(cambios)) v === null ? u.delete(k) : u.set(k, String(v));
+  return '?' + u.toString();
+};
+---
+
+<Admin titulo="Imágenes" descripcion="Todas las fotos de la tienda. Las que subes se optimizan solas (AVIF y WebP en varios tamaños) y se guardan en el servidor.">
+  {
+    destino && (
+      <div class="aviso aviso--ojo">
+        Eligiendo fotos para <b>{destino.pnombre} · {destino.ref}</b>, color <b>{destino.nombre || destino.color}</b>. Marca las que quieras y pulsa «Agregar al color», o sube nuevas.{' '}
+        <a href={`/admin/productos/${destino.pid}/#color-${destino.id}`}>Volver al producto</a>
+      </div>
+    )
+  }
+
+  <section class="caja">
+    <h2>Subir fotos</h2>
+    <form method="post" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value={admin.csrf} />
+      <input type="hidden" name="accion" value="subir" />
+      <div class="campos campos--2">
+        <label class="campo">
+          <span>Fotos</span>
+          <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp,image/avif" multiple required data-previa="previa-subir" />
+          <small>JPG, PNG, WebP o AVIF · hasta 15 MB cada una · máximo 30 por vez. No se aceptan SVG ni otros archivos.</small>
+        </label>
+        <label class="campo">
+          <span>Descripción (texto alternativo)</span>
+          <input type="text" name="alt" maxlength="200" placeholder="Ej.: Vestido corto verde, vista de frente" />
+          <small>Ayuda a Google y a personas con lector de pantalla.</small>
+        </label>
+      </div>
+      <div class="fila" id="previa-subir" />
+      <div class="acciones">
+        <button class="btn" type="submit">{destino ? 'Subir y agregar al color' : 'Subir'}</button>
+      </div>
+    </form>
+  </section>
+
+  <nav class="paginas" aria-label="Carpetas">
+    {
+      (
+        [
+          ['subidas', 'Subidas desde el panel'],
+          ['sitio', 'Originales del sitio'],
+          ['papelera', 'Papelera'],
+        ] as const
+      ).map(([k, t]) =>
+        k === ver ? (
+          <span aria-current="page">
+            {t} ({cuentas[k] ?? 0})
+          </span>
+        ) : (
+          <a href={enlace({ ver: k, pagina: null })}>
+            {t} ({cuentas[k] ?? 0})
+          </a>
+        ),
+      )
+    }
+  </nav>
+  <br />
+  <form class="filtros" method="get">
+    {para && <input type="hidden" name="para" value={para} />}
+    <input type="hidden" name="ver" value={ver} />
+    <label class="campo campo--q">
+      <span>Buscar</span>
+      <input type="search" name="q" value={q} placeholder="Nombre del archivo, descripción o código (ej.: 069, c-M-025)" maxlength="60" />
+    </label>
+    <button class="btn btn--sec" type="submit">Buscar</button>
+  </form>
+
+  {
+    liberable && (
+      <div class="aviso aviso--ojo">
+        <p>
+          Las fotos de la papelera ya no se muestran en la tienda, pero se guardan por si las necesitas o si restauras una publicación anterior.
+          {liberable.fotos > 0 || liberable.archivos > 0
+            ? ` Se pueden eliminar de forma definitiva ${liberable.fotos} fotos y ${liberable.archivos} archivos sin uso.`
+            : ' No hay nada que se pueda eliminar todavía (las usa alguna publicación guardada).'}
+        </p>
+        {(liberable.fotos > 0 || liberable.archivos > 0) && (
+          <form method="post" class="acciones" data-confirmar="¿Eliminar de forma definitiva? No se puede deshacer (las copias de seguridad sí las conservan).">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <button class="btn btn--peligro" name="accion" value="liberar">
+              Liberar espacio
+            </button>
+          </form>
+        )}
+      </div>
+    )
+  }
+
+  <form method="post">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    {
+      destino && (
+        <div class="acciones">
+          <button class="btn" name="accion" value="agregar">
+            Agregar las marcadas al color
+          </button>
+        </div>
+      )
+    }
+    <p class="suave chico">{total} {total === 1 ? 'foto' : 'fotos'}</p>
+    <div class="fotos">
+      {
+        filas.map((f) => {
+          const foto = fotoDeFila(f);
+          return (
+            <div class:list={['foto', { 'foto--marcada': yaEnColor.has(f.id) }]}>
+              <a class:list={['foto__img', { 'foto__img--contener': !!f.alfa }]} href={`/admin/imagenes/${f.id}/`}>
+                <img src={src(foto, 360)} alt={f.alt || ''} loading="lazy" width="180" height="225" />
+              </a>
+              <div class="foto__pie">
+                <span class="foto__nombre" title={f.archivo || f.id}>
+                  {f.archivo || f.id}
+                </span>
+                <span class="suave">
+                  {f.w}×{f.h}
+                  {f.bytes ? ` · ${tamano(f.bytes)}` : ''}
+                  {!usadas.has(f.id) && ver !== 'papelera' && ' · sin usar'}
+                </span>
+                {destino && !yaEnColor.has(f.id) && (
+                  <label class="marca">
+                    <input type="checkbox" name="ids" value={f.id} />
+                    <span>Elegir</span>
+                  </label>
+                )}
+                {destino && yaEnColor.has(f.id) && <span class="est est--ok">Ya está</span>}
+                {ver === 'papelera' && (
+                  <button class="btn btn--sec btn--chico" name="accion" value="recuperar" formaction={`/admin/imagenes/${f.id}/`}>
+                    Recuperar
+                  </button>
+                )}
+                {ver === 'papelera' && <span class="suave">{fechaHora(f.creada)}</span>}
+              </div>
+            </div>
+          );
+        })
+      }
+    </div>
+    {!filas.length && <p class="suave">No hay fotos aquí.</p>}
+  </form>
+
+  {
+    pag.paginas > 1 && (
+      <>
+        <br />
+        <nav class="paginas" aria-label="Páginas">
+          {pag.actual > 1 && <a href={enlace({ pagina: pag.actual - 1 })}>Anterior</a>}
+          {Array.from({ length: pag.paginas }, (_, i) => i + 1)
+            .filter((n) => n === 1 || n === pag.paginas || Math.abs(n - pag.actual) <= 2)
+            .map((n) => (n === pag.actual ? <span aria-current="page">{n}</span> : <a href={enlace({ pagina: n })}>{n}</a>))}
+          {pag.actual < pag.paginas && <a href={enlace({ pagina: pag.actual + 1 })}>Siguiente</a>}
+        </nav>
+      </>
+    )
+  }
+</Admin>

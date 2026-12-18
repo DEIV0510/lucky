@@ -1,6 +1,6 @@
 // Utilidades compartidas: paneles <dialog>, cambio de foto, grupos de radio y trébol que vuela.
-import imagenes from '../data/imagenes.json';
-import { srcset, src, type TipoFoto } from '../lib/imagenes';
+import { srcset, src } from '../lib/sitio';
+import type { Foto } from '../lib/tipos';
 
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
@@ -43,17 +43,17 @@ export function preparaDialogo(dlg: HTMLDialogElement) {
 }
 
 // ─── cambio de foto con barrido (la nueva sube desde abajo) ───
-type IdFoto = keyof typeof imagenes.productos;
-export async function cambiaFoto(pic: HTMLPictureElement | null, id: string, tipo: TipoFoto, alt: string, animar = true) {
-  if (!pic || !(id in imagenes.productos)) return;
+export async function cambiaFoto(pic: HTMLPictureElement | null, foto: Foto | undefined, alt: string, animar = true) {
+  if (!pic || !foto) return;
+  if (pic.dataset.foto === foto.id) return;
   const img = pic.querySelector('img')!;
   const fuente = pic.querySelector('source');
   const pon = () => {
-    if (fuente) fuente.srcset = srcset(id as IdFoto, tipo, 'avif');
-    img.srcset = srcset(id as IdFoto, tipo, 'webp');
-    img.src = src(id as IdFoto, tipo);
+    if (fuente) fuente.srcset = srcset(foto, 'avif');
+    img.srcset = srcset(foto, 'webp');
+    img.src = src(foto);
     img.alt = alt;
-    pic.dataset.foto = id;
+    pic.dataset.foto = foto.id;
   };
   if (!animar || quieto() || !img.animate) {
     pon();

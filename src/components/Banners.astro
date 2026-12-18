@@ -1,0 +1,74 @@
+---
+// Banners de portada (promociones, novedades). Se crean, ordenan y programan en el panel.
+import FotoCat from './FotoCat.astro';
+import { bannersActivos } from '../lib/banners';
+
+const s = Astro.locals.sitio;
+const lista = bannersActivos(s, 'portada');
+---
+
+{
+  lista.length > 0 && (
+    <section class="bn" id="novedades" aria-label="Novedades">
+      <div class="wrap bn__lista">
+        {lista.map((b) => (
+          <article class:list={['bn__b', { 'bn__b--foto': b.foto }]} data-aparece>
+            {b.foto && <FotoCat foto={b.foto} alt={b.foto.alt || ''} sizes="(min-width: 960px) 50vw, 100vw" class="foto bn__foto" />}
+            <div class="bn__txt">
+              {b.titulo && <h2 class="titulo bn__tit">{b.titulo}</h2>}
+              {b.texto && <p class="bn__p">{b.texto}</p>}
+              {b.boton && b.enlace && (
+                <a class="btn" href={b.enlace}>
+                  {b.boton}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M4 12h15m-6-6 6 6-6 6" />
+                  </svg>
+                </a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .bn {
+    padding-block: clamp(48px, 8vw, 110px);
+    background: var(--hueso);
+  }
+  .bn__lista {
+    display: grid;
+    gap: clamp(24px, 4vw, 48px);
+  }
+  .bn__b {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .bn__b :global(.bn__foto) {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .bn__b :global(.bn__foto img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bn__txt {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    max-width: 52ch;
+  }
+  .bn__p {
+    color: var(--tinta-3);
+  }
+  @media (min-width: 860px) {
+    .bn__b--foto {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(32px, 5vw, 80px);
+    }
+  }
+</style>

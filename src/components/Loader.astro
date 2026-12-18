@@ -3,8 +3,10 @@
 // movimiento reducido ni ahorro de datos (lo decide el script del <head>).
 // La barra refleja carga REAL: fuentes + fotos del hero. Se va apenas todo está listo,
 // con un mínimo corto para que el logo se alcance a ver y un tope de seguridad.
-import { logo } from '../lib/imagenes';
-const letras = 'LUCKY STORE'.split('');
+import { srcset, src } from '../lib/sitio';
+const s = Astro.locals.sitio;
+const logo = s.marca.logo!;
+const letras = s.tienda.nombre.slice(0, 24).split('');
 ---
 
 <div class="loader oscuro" aria-hidden="true">
@@ -27,8 +29,8 @@ const letras = 'LUCKY STORE'.split('');
     </svg>
     <img
       class="loader__logo"
-      src={logo.src(240)}
-      srcset={logo.srcset('webp')}
+      src={src(logo, 240)}
+      srcset={srcset(logo, 'webp')}
       sizes="170px"
       width="170"
       height="170"

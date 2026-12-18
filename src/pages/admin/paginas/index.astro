@@ -1,0 +1,64 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { uno, todos, correr, tx, tocar, ahora } from '../../../server/db';
+import { registrar } from '../../../server/auditoria';
+import { Datos, volver, mensajeError, aSlug, SLUG, fechaHora } from '../../../server/panel';
+
+const admin = Astro.locals.admin!;
+// rutas que ya usa la tienda: una página no puede llamarse igual
+const RESERVADAS = new Set(['admin', 'api', 'media', 'img', 'catalogo', 'video', 'fonts', 'marca', 'hombre', 'mujer', 'coleccion', 'prenda', 'sitemap', 'robots', '404', '_astro']);
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    const titulo = d.linea('titulo', 80);
+    if (titulo.length < 2) throw new Error('Escribe el título.');
+    const slug = (d.linea('slug', 60) || aSlug(titulo, 60)).toLowerCase();
+    if (!SLUG.test(slug) || RESERVADAS.has(slug)) throw new Error('Esa dirección no se puede usar.');
+    if (uno('SELECT 1 FROM paginas WHERE slug = ?', slug)) throw new Error('Ya existe una página con esa dirección.');
+    tx(() => {
+      const orden = Number(uno('SELECT COALESCE(MAX(orden), -1) + 1 AS n FROM paginas')!.n);
+      correr("INSERT INTO paginas (slug, titulo, descripcion, contenido, visible, en_pie, orden, actualizado) VALUES (?, ?, '', '', 0, 1, ?, ?)", slug, titulo, orden, ahora().slice(0, 10));
+      tocar();
+      registrar(admin.id, 'crear', 'pagina', slug, `Creó la página «${titulo}» (oculta)`);
+    });
+    return volver(Astro, `/admin/paginas/${slug}/`, 'ok', 'Página creada (oculta). Escribe el contenido y márcala como visible.');
+  } catch (e) {
+    return volver(Astro, '/admin/paginas/', 'error', mensajeError(e));
+  }
+}
+const paginas = todos('SELECT slug, titulo, visible, en_pie, actualizado FROM paginas ORDER BY orden, slug');
+---
+
+<Admin titulo="Páginas y políticas" descripcion="Privacidad, términos, cambios y devoluciones, envíos, preguntas frecuentes… Cada una tiene su dirección propia.">
+  <div class="tabla-env">
+    <table class="tabla">
+      <thead>
+        <tr><th>Página</th><th>Dirección</th><th>Estado</th><th>Actualizada</th></tr>
+      </thead>
+      <tbody>
+        {
+          paginas.map((p) => (
+            <tr>
+              <td><a href={`/admin/paginas/${p.slug}/`}><b>{p.titulo}</b></a></td>
+              <td class="chico">/{p.slug}/</td>
+              <td>
+                <span class:list={['est', p.visible ? 'est--ok' : 'est--oculto']}>{p.visible ? 'Visible' : 'Oculta'}</span>
+                {p.visible && p.en_pie ? <span class="chico suave"> · en el pie</span> : null}
+              </td>
+              <td class="chico">{fechaHora(p.actualizado)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <form method="post" class="caja">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <h2>Nueva página</h2>
+    <div class="campos">
+      <label class="campo"><span>Título</span><input type="text" name="titulo" maxlength="80" required placeholder="Ej.: Guía de tallas" /></label>
+      <label class="campo"><span>Dirección (opcional)</span><input type="text" name="slug" maxlength="60" pattern={SLUG.source} placeholder="Se arma con el título" /></label>
+    </div>
+    <button class="btn" type="submit">Crear</button>
+  </form>
+</Admin>

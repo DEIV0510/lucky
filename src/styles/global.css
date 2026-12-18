@@ -21,7 +21,8 @@
 
   --gutter: clamp(16px, 4vw, 56px);
   --ancho: 1440px;
-  --hd: 68px;
+  --hd-base: 68px;
+  --hd: var(--hd-base);
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   --ease-io: cubic-bezier(0.75, 0, 0.2, 1);
   color-scheme: light;
@@ -369,6 +370,14 @@ input:checked + .muestra::after {
   .talla:hover span {
     border-color: var(--tinta);
   }
+}
+.talla.agotada span {
+  text-decoration: line-through;
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pf__resumen {
+  color: var(--tinta-3);
 }
 .talla input:checked + span {
   background: var(--tinta);

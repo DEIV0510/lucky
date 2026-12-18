@@ -1,16 +1,19 @@
 ---
 // Menú móvil a pantalla completa: se abre con una máscara de trébol que crece desde el botón.
 import Trebol from './Trebol.astro';
-import { productos, urlProducto, precio } from '../data/productos';
-import { TIENDA, enlaces, redes } from '../data/tienda';
-import { menu as items } from '../data/menu';
-import { categorias, idsCategorias, deCategoria, urlCategoria } from '../lib/catalogo';
+import { urlProducto, precio, enlaces, redes, urlCategoria, deCategoria } from '../lib/sitio';
 
 interface Props {
   seccion?: 'hombre' | 'mujer';
 }
 const { seccion } = Astro.props;
-const d = TIENDA.direccion;
+const s = Astro.locals.sitio;
+const T = s.tienda;
+const d = T.direccion;
+const e = enlaces(T);
+const rs = redes(T);
+const items = s.menu;
+const categorias = s.categorias.map((c) => ({ c, n: deCategoria(s, c.id).length })).filter((x) => x.n > 0);
 ---
 
 <dialog class="menu oscuro" id="menu" aria-label="Menú">
@@ -35,38 +38,46 @@ const d = TIENDA.direccion;
         }
       </ol>
     </nav>
-    <h2 class="etiqueta menu__sub">Jeans de hombre</h2>
-    <ul class="menu__prod">
-      {
-        productos.map((p) => (
-          <li>
-            <a href={urlProducto(p)} data-cerrar-al-ir>
-              <span>
-                {p.nombre} <span class="menu__ref">{p.ref}</span>
-              </span>
-              <span>{precio(p.precio)}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-    <h2 class="etiqueta menu__sub">Ropa de mujer</h2>
-    <ul class="menu__prod">
-      {
-        idsCategorias.map((id) => (
-          <li>
-            <a href={urlCategoria(id)} data-cerrar-al-ir>
-              <span>{categorias[id].nombre}</span>
-              <span>{deCategoria(id).length}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+    {
+      s.productos.length > 0 && (
+        <>
+          <h2 class="etiqueta menu__sub">Jeans de hombre</h2>
+          <ul class="menu__prod">
+            {s.productos.map((p) => (
+              <li>
+                <a href={urlProducto(p)} data-cerrar-al-ir>
+                  <span>
+                    {p.nombre} <span class="menu__ref">{p.ref}</span>
+                  </span>
+                  <span>{precio(p.precio)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+    {
+      categorias.length > 0 && (
+        <>
+          <h2 class="etiqueta menu__sub">Ropa de mujer</h2>
+          <ul class="menu__prod">
+            {categorias.map(({ c, n }) => (
+              <li>
+                <a href={urlCategoria(c.id)} data-cerrar-al-ir>
+                  <span>{c.nombre}</span>
+                  <span>{n}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
     <div class="menu__pie etiqueta">
-      <a href={enlaces.comoLlegar} target="_blank" rel="noopener noreferrer">{d.calle} · {d.ciudad} ↗</a>
-      {enlaces.whatsapp && <a href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
-      {redes.map((r) => <a href={r.href} target="_blank" rel="noopener noreferrer">{r.nombre} ↗</a>)}
+      <a href={e.comoLlegar} target="_blank" rel="noopener noreferrer">{[d.calle, d.ciudad].filter(Boolean).join(' · ')} ↗</a>
+      {e.whatsapp && <a href={e.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>}
+      {rs.map((r) => <a href={r.href} target="_blank" rel="noopener noreferrer">{r.nombre} ↗</a>)}
     </div>
   </div>
   <Trebol class="menu__trebol" />
@@ -142,7 +153,7 @@ const d = TIENDA.direccion;
     padding: 12px var(--gutter) 32px;
   }
   .menu__cab {
-    height: calc(var(--hd) - 12px);
+    height: calc(var(--hd-base) - 12px);
     display: flex;
     align-items: center;
     justify-content: space-between;

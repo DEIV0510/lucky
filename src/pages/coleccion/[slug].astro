@@ -3,27 +3,26 @@ import Base from '../../layouts/Base.astro';
 import Foto from '../../components/Foto.astro';
 import ProductoCard from '../../components/ProductoCard.astro';
 import Trebol from '../../components/Trebol.astro';
-import { productos, precio, urlProducto, type Producto } from '../../data/productos';
-import { TIENDA, enlaces } from '../../data/tienda';
-import { srcset, src, vistasExtra, nombreVista } from '../../lib/imagenes';
+import { precio, urlProducto, srcset, src, vistasExtra, nombreVista, fotoPrincipal, enlaces } from '../../lib/sitio';
 
-export function getStaticPaths() {
-  return productos.map((p) => ({ params: { slug: p.slug }, props: { p } }));
-}
-interface Props {
-  p: Producto;
-}
-const { p } = Astro.props;
+const s = Astro.locals.sitio;
+const productos = s.productos;
+const p = productos.find((x) => x.slug === Astro.params.slug);
+if (!p) return Astro.rewrite('/404/');
 const site = Astro.site!;
 const i = productos.indexOf(p);
 const pad = (n: number) => String(n).padStart(2, '0');
 const v0 = p.variantes[0];
+const f0 = fotoPrincipal(v0);
 const otros = productos.filter((o) => o !== p);
-const d = TIENDA.direccion;
+const d = s.tienda.direccion;
+const e = enlaces(s.tienda);
 const tallas = p.tallas.join(' · ');
-const extra = vistasExtra(v0.foto);
+const extra = vistasExtra(v0);
+const agotadas = new Set(v0.agotadas ?? []);
+const t = s.textos.ficha;
 
-// Datos estructurados: un ProductGroup con una variante por color (sin existencias ni reseñas).
+// Datos estructurados: un ProductGroup con una variante por color (sin existencias inventadas ni reseñas).
 const url = new URL(urlProducto(p), site).href;
 const grupo = {
   '@context': 'https://schema.org',
@@ -39,7 +38,7 @@ const grupo = {
     name: `${p.nombre} Ref. ${p.ref} ${v.nombre}`,
     sku: `${p.ref}-${v.color}`,
     color: v.nombre,
-    image: new URL(src(v.foto, 'frente', 640), site).href,
+    image: new URL(src(fotoPrincipal(v), 640), site).href,
     url: new URL(urlProducto(p, v), site).href,
     offers: {
       '@type': 'Offer',
@@ -48,6 +47,7 @@ const grupo = {
       itemCondition: 'https://schema.org/NewCondition',
       url: new URL(urlProducto(p, v), site).href,
       seller: { '@id': new URL('/#tienda', site).href },
+      ...(p.stock ? { availability: (v.agotadas?.length ?? 0) < p.tallas.length ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } : {}),
     },
   })),
 };
@@ -60,15 +60,19 @@ const migas = {
     { '@type': 'ListItem', position: 3, name: `${p.nombre} ${p.ref}`, item: url },
   ],
 };
+const titulo = p.seo.titulo || `${p.nombre} Ref. ${p.ref} · ${precio(p.precio)} | ${s.tienda.nombre} ${d.ciudad}`;
+const descripcion =
+  p.seo.descripcion ||
+  `${p.nombre} referencia ${p.ref}: ${p.variantes.map((v) => v.nombre.toLowerCase()).join(', ')}. Tallas ${p.tallas.join(', ')}. ${precio(p.precio)}. Pídelo por WhatsApp o pruébatelo en ${s.tienda.nombre}, ${d.ciudad}.`;
 ---
 
 <Base
-  titulo={`${p.nombre} Ref. ${p.ref} · ${precio(p.precio)} | LUCKY STORE Zarzal`}
-  descripcion={`${p.nombre} referencia ${p.ref}: ${p.variantes.map((v) => v.nombre.toLowerCase()).join(', ')}. Tallas ${p.tallas.join(', ')}. ${precio(p.precio)}. Pídelo por WhatsApp o pruébatelo en LUCKY STORE, Zarzal.`}
-  imagen={src(v0.foto, 'frente', 640)}
+  titulo={titulo}
+  descripcion={descripcion}
+  imagen={src(f0, 640)}
   tipo="product"
   jsonld={[grupo, migas]}
-  precargas={[{ href: src(v0.foto, 'frente', 640).replace(/.webp$/, '.avif'), imagesrcset: srcset(v0.foto, 'frente', 'avif'), imagesizes: '(min-width: 960px) 46vw, 100vw' }]}
+  precargas={[{ href: `${f0.base}-${f0.avif.find((a) => a >= 640) ?? f0.avif.at(-1)}.avif`, imagesrcset: srcset(f0, 'avif'), imagesizes: '(min-width: 960px) 46vw, 100vw' }]}
 >
   <article class="ficha" data-ficha={p.slug}>
     <div class="wrap ficha__in">
@@ -78,28 +82,28 @@ const migas = {
 
       <div class="ficha__galeria" data-galeria>
         <Foto
-          id={v0.foto}
+          foto={f0}
           tipo="frente"
           alt={`${p.nombre} ${p.ref} color ${v0.nombre.toLowerCase()}, vista frontal`}
           sizes="(min-width: 960px) 46vw, 100vw"
           lazy={false}
           prioridad
-          class={`foto ficha__principal vt-${p.ref}`}
+          class={`foto ficha__principal vt-p${p.id}`}
         />
         <div class="ficha__vistas">
           {extra.map((vista) => (
-            <Foto id={v0.foto} tipo={vista} alt={`${p.nombre} ${p.ref} color ${v0.nombre.toLowerCase()}, ${nombreVista[vista]}`} sizes="(min-width: 960px) 23vw, 50vw" class="foto ficha__vista" />
+            <Foto foto={v0.vistas[vista]!} tipo={vista} alt={`${p.nombre} ${p.ref} color ${v0.nombre.toLowerCase()}, ${nombreVista[vista]}`} sizes="(min-width: 960px) 23vw, 50vw" class="foto ficha__vista" />
           ))}
         </div>
       </div>
 
       <div class="ficha__compra">
         <div class="ficha__pegado">
-          <p class="etiqueta ficha__idx">{pad(i + 1)} / {pad(productos.length)} · {p.fit}</p>
+          <p class="etiqueta ficha__idx">{pad(i + 1)} / {pad(productos.length)}{p.fit && <> · {p.fit}</>}</p>
           <h1 class="ficha__nombre">{p.nombre}</h1>
           <p class="etiqueta ficha__ref">Referencia {p.ref}</p>
           <p class="precio ficha__precio">{precio(p.precio)}</p>
-          <p class="ficha__resumen">{p.resumen}</p>
+          {p.resumen && <p class="ficha__resumen">{p.resumen}</p>}
 
           <form class="ficha__form" data-ficha-form novalidate>
             <fieldset class="grupo">
@@ -109,7 +113,7 @@ const migas = {
                   p.variantes.map((v, k) => (
                     <button
                       type="button"
-                      class={`muestra c-${v.foto}`}
+                      class={`muestra c-v${v.id}`}
                       role="radio"
                       aria-checked={k === 0 ? 'true' : 'false'}
                       tabindex={k === 0 ? 0 : -1}
@@ -127,9 +131,10 @@ const migas = {
               <div class="tallas" data-ficha-tallas>
                 {
                   p.tallas.map((t) => (
-                    <label class="talla">
-                      <input type="radio" name="talla" value={t} />
+                    <label class:list={['talla', { agotada: agotadas.has(t) }]}>
+                      <input type="radio" name="talla" value={t} disabled={agotadas.has(t)} />
                       <span>{t}</span>
+                      {agotadas.has(t) && <span class="sr">(agotada)</span>}
                     </label>
                   ))
                 }
@@ -148,17 +153,17 @@ const migas = {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
               </button>
             </div>
-            <button type="submit" class="btn btn--linea btn--ancho" name="accion" value="comprar">Comprar ahora por WhatsApp</button>
+            {s.plantillas.comprarAhora && <button type="submit" class="btn btn--linea btn--ancho" name="accion" value="comprar">Comprar ahora por WhatsApp</button>}
           </form>
 
           <dl class="ficha__datos">
-            <div><dt class="etiqueta">Fit</dt><dd>{p.fit}</dd></div>
+            {p.fit && <div><dt class="etiqueta">Fit</dt><dd>{p.fit}</dd></div>}
             <div><dt class="etiqueta">Tallas</dt><dd>{tallas}</dd></div>
             <div><dt class="etiqueta">Tonos</dt><dd>{p.variantes.map((v) => v.nombre).join(' · ')}</dd></div>
-            <div><dt class="etiqueta">Disponibilidad</dt><dd>Se confirma por WhatsApp</dd></div>
+            {t.disponibilidad && <div><dt class="etiqueta">Disponibilidad</dt><dd>{t.disponibilidad}</dd></div>}
             <div>
               <dt class="etiqueta">En tienda</dt>
-              <dd><a class="enlace" href={enlaces.comoLlegar} target="_blank" rel="noopener noreferrer">{d.calle}, {d.ciudad} ↗</a></dd>
+              <dd><a class="enlace" href={e.comoLlegar} target="_blank" rel="noopener noreferrer">{[d.calle, d.ciudad].filter(Boolean).join(', ')} ↗</a></dd>
             </div>
           </dl>
         </div>
@@ -166,16 +171,24 @@ const migas = {
     </div>
   </article>
 
-  <section class="otros" aria-labelledby="otros-titulo">
-    <div class="wrap">
-      <header class="otros__cab">
-        <h2 class="titulo" id="otros-titulo">También en la colección <Trebol class="otros__trebol" /></h2>
-      </header>
-      <div class="otros__grid">
-        {otros.map((o) => <ProductoCard producto={o} indice={productos.indexOf(o) + 1} total={productos.length} />)}
-      </div>
-    </div>
-  </section>
+  {
+    otros.length > 0 && (
+      <section class="otros" aria-labelledby="otros-titulo">
+        <div class="wrap">
+          <header class="otros__cab">
+            <h2 class="titulo" id="otros-titulo">
+              También en la colección <Trebol class="otros__trebol" />
+            </h2>
+          </header>
+          <div class="otros__grid">
+            {otros.map((o) => (
+              <ProductoCard producto={o} indice={productos.indexOf(o) + 1} total={productos.length} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
 </Base>
 
 <style>

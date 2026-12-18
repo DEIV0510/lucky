@@ -1,0 +1,164 @@
+---
+// Banners: aviso en la barra superior o bloques en la portada, con fechas de inicio y fin.
+import Admin from '../../layouts/Admin.astro';
+import { uno, todos, correr, tx, tocar } from '../../server/db';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError } from '../../server/panel';
+import { subir } from '../../server/fotos';
+import { fotoDeFila } from '../../server/sitio';
+import { enlaceSeguro } from '../../lib/texto';
+import { hoyColombia } from '../../lib/banners';
+import { src } from '../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/banners/';
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const id = d.entero('id', 1, 1e9);
+  try {
+    const datos = () => {
+      const enlaceCrudo = d.linea('enlace', 300);
+      const enlace = enlaceSeguro(enlaceCrudo);
+      if (enlaceCrudo && !enlace) throw new Error('El enlace debe ser una ruta del sitio (/mujer/, #coleccion) o empezar por https://.');
+      const desde = d.linea('desde', 10);
+      const hasta = d.linea('hasta', 10);
+      if ((desde && !FECHA.test(desde)) || (hasta && !FECHA.test(hasta))) throw new Error('Fecha inválida.');
+      if (desde && hasta && hasta < desde) throw new Error('La fecha final es anterior a la inicial.');
+      const titulo = d.linea('titulo', 80);
+      if (!titulo) throw new Error('Escribe al menos el título.');
+      return { titulo, texto: d.texto('texto', 240).replace(/\n/g, ' '), boton: d.linea('boton', 40), enlace, posicion: d.uno('posicion', ['barra', 'portada'], 'portada'), activo: d.si('activo') ? 1 : 0, desde, hasta };
+    };
+    switch (d.accion) {
+      case 'crear':
+      case 'guardar': {
+        const b = datos();
+        let foto: string | null | undefined = undefined;
+        const archivo = d.archivo('foto');
+        if (archivo) foto = await subir(archivo, admin.id, 'foto', b.titulo);
+        if (d.si('quitar_foto')) foto = null;
+        const nuevo = tx(() => {
+          let bid = id;
+          if (d.accion === 'crear') {
+            const orden = Number(uno('SELECT COALESCE(MAX(orden), -1) + 1 AS n FROM banners')!.n);
+            bid = correr('INSERT INTO banners (titulo, texto, boton, enlace, foto_id, posicion, activo, desde, hasta, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', b.titulo, b.texto, b.boton, b.enlace, foto ?? null, b.posicion, b.activo, b.desde, b.hasta, orden).id;
+          } else {
+            if (!id || !uno('SELECT 1 FROM banners WHERE id = ?', id)) throw new Error('Ese banner no existe.');
+            correr('UPDATE banners SET titulo = ?, texto = ?, boton = ?, enlace = ?, posicion = ?, activo = ?, desde = ?, hasta = ? WHERE id = ?', b.titulo, b.texto, b.boton, b.enlace, b.posicion, b.activo, b.desde, b.hasta, id);
+            if (foto !== undefined) correr('UPDATE banners SET foto_id = ? WHERE id = ?', foto, id);
+          }
+          tocar();
+          registrar(admin.id, d.accion === 'crear' ? 'crear' : 'editar', 'banner', String(bid), `${d.accion === 'crear' ? 'Creó' : 'Editó'} el banner «${b.titulo}»`);
+          return bid;
+        });
+        return volver(Astro, `${aqui}#b-${nuevo}`, 'ok', 'Banner guardado en el borrador. Publica para que se vea.');
+      }
+      case 'borrar': {
+        const b = id ? uno('SELECT titulo FROM banners WHERE id = ?', id) : undefined;
+        if (!b) throw new Error('Ese banner no existe.');
+        tx(() => {
+          correr('DELETE FROM banners WHERE id = ?', id);
+          tocar();
+          registrar(admin.id, 'borrar', 'banner', String(id), `Borró el banner «${b.titulo}»`);
+        });
+        return volver(Astro, aqui, 'ok', 'Banner borrado.');
+      }
+      case 'arriba':
+      case 'abajo': {
+        tx(() => {
+          const lista = todos('SELECT id FROM banners ORDER BY orden, id').map((r) => r.id as number);
+          const i = lista.indexOf(id!);
+          const j = i + (d.accion === 'arriba' ? -1 : 1);
+          if (i < 0 || j < 0 || j >= lista.length) return;
+          [lista[i], lista[j]] = [lista[j], lista[i]];
+          lista.forEach((x, k) => correr('UPDATE banners SET orden = ? WHERE id = ?', k, x));
+          tocar();
+          registrar(admin.id, 'orden', 'banner', String(id), 'Cambió el orden de los banners');
+        });
+        return volver(Astro, `${aqui}#b-${id}`, 'ok', 'Orden actualizado.');
+      }
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, id ? `${aqui}#b-${id}` : aqui, 'error', mensajeError(e));
+  }
+}
+const hoy = hoyColombia();
+const banners = todos('SELECT * FROM banners ORDER BY orden, id').map((b) => {
+  const f = b.foto_id ? uno('SELECT * FROM fotos WHERE id = ?', b.foto_id) : undefined;
+  const vigente = b.activo && (!b.desde || b.desde <= hoy) && (!b.hasta || b.hasta >= hoy);
+  return { ...b, foto: f ? fotoDeFila(f) : null, vigente } as Record<string, any>;
+});
+---
+
+<Admin titulo="Banners" descripcion="Avisos y promociones. «Barra» es la franja fina arriba de toda la tienda (se ve el primero vigente); «Portada» son bloques en el inicio, en la sección «Banners de portada».">
+  {
+    banners.map((b, i) => (
+      <form method="post" enctype="multipart/form-data" class="caja" id={`b-${b.id}`} data-cuidar>
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="hidden" name="id" value={b.id} />
+        <div class="caja__cab">
+          <h2>{b.titulo}</h2>
+          <div class="fila">
+            <span class:list={['est', b.vigente ? 'est--ok' : 'est--oculto']}>{b.vigente ? 'Vigente' : b.activo ? 'Fuera de fecha' : 'Apagado'}</span>
+            <button class="btn btn--sec btn--chico" name="accion" value="arriba" disabled={i === 0} aria-label="Subir" formnovalidate>↑</button>
+            <button class="btn btn--sec btn--chico" name="accion" value="abajo" disabled={i === banners.length - 1} aria-label="Bajar" formnovalidate>↓</button>
+          </div>
+        </div>
+        <div class="campos">
+          <label class="campo"><span>Título</span><input type="text" name="titulo" value={b.titulo} maxlength="80" required /></label>
+          <label class="campo"><span>Texto</span><input type="text" name="texto" value={b.texto} maxlength="240" /></label>
+          <label class="campo"><span>Texto del botón</span><input type="text" name="boton" value={b.boton} maxlength="40" /></label>
+          <label class="campo"><span>Enlace</span><input type="text" name="enlace" value={b.enlace} maxlength="300" placeholder="/mujer/vestidos/" /></label>
+          <label class="campo">
+            <span>Dónde</span>
+            <select name="posicion">
+              <option value="portada" selected={b.posicion === 'portada'}>Portada (bloque)</option>
+              <option value="barra" selected={b.posicion === 'barra'}>Barra superior</option>
+            </select>
+          </label>
+          <label class="campo"><span>Desde (opcional)</span><input type="date" name="desde" value={b.desde} /></label>
+          <label class="campo"><span>Hasta (opcional)</span><input type="date" name="hasta" value={b.hasta} /></label>
+          <label class="marca"><input type="checkbox" name="activo" value="1" checked={!!b.activo} /><span>Activo</span></label>
+        </div>
+        <div class="fila">
+          {b.foto && <img class="mini" src={src(b.foto, 360)} alt="" width="48" height="60" />}
+          <label class="campo">
+            <span>{b.foto ? 'Cambiar foto' : 'Foto (solo portada, opcional)'}</span>
+            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/avif" />
+          </label>
+          {b.foto && <label class="marca"><input type="checkbox" name="quitar_foto" value="1" /><span>Quitar la foto</span></label>}
+        </div>
+        <div class="acciones">
+          <button class="btn" name="accion" value="guardar">Guardar</button>
+          <button class="enlace enlace--peligro chico" name="accion" value="borrar" data-confirmar={`¿Borrar el banner «${b.titulo}»?`} formnovalidate>Borrar</button>
+        </div>
+      </form>
+    ))
+  }
+  {!banners.length && <p class="suave">Todavía no hay banners.</p>}
+
+  <form method="post" enctype="multipart/form-data" class="caja">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <h2>Nuevo banner</h2>
+    <div class="campos">
+      <label class="campo"><span>Título</span><input type="text" name="titulo" maxlength="80" required placeholder="Ej.: Nueva colección de diciembre" /></label>
+      <label class="campo"><span>Texto</span><input type="text" name="texto" maxlength="240" /></label>
+      <label class="campo"><span>Texto del botón</span><input type="text" name="boton" maxlength="40" placeholder="Ej.: Ver ahora" /></label>
+      <label class="campo"><span>Enlace</span><input type="text" name="enlace" maxlength="300" placeholder="/mujer/" /></label>
+      <label class="campo">
+        <span>Dónde</span>
+        <select name="posicion">
+          <option value="portada">Portada (bloque)</option>
+          <option value="barra">Barra superior</option>
+        </select>
+      </label>
+      <label class="campo"><span>Desde (opcional)</span><input type="date" name="desde" /></label>
+      <label class="campo"><span>Hasta (opcional)</span><input type="date" name="hasta" /></label>
+      <label class="marca"><input type="checkbox" name="activo" value="1" checked /><span>Activo</span></label>
+      <label class="campo campo--ancho"><span>Foto (opcional)</span><input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/avif" /></label>
+    </div>
+    <p class="caja__nota">Para que los banners de portada se vean, la sección «Banners de portada» debe estar visible en Página principal.</p>
+    <button class="btn" name="accion" value="crear">Crear banner</button>
+  </form>
+</Admin>

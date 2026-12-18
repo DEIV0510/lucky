@@ -1,30 +1,33 @@
 ---
 import ProductoCard from './ProductoCard.astro';
 import FotoCat from './FotoCat.astro';
-import { productos, totalTonos } from '../data/productos';
-import { hombre, prendas } from '../lib/catalogo';
+import { totalTonos, deLinea } from '../lib/sitio';
+
+const s = Astro.locals.sitio;
+const t = s.textos.coleccion;
+const productos = s.productos;
+const hombre = deLinea(s, 'hombre');
 // cierre de la grilla: las prendas de hombre que se cotizan por WhatsApp
-const portadaMas = prendas.find((p) => p.codigo === 'H-167') ?? hombre[0];
+const portadaMas = hombre.find((p) => p.codigo === t.masPortada) ?? hombre[0];
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
 
 <section class="col" id="coleccion" aria-labelledby="col-titulo">
   <div class="wrap">
     <header class="col__cab">
-      <h2 class="titulo" id="col-titulo" data-aparece>Colección</h2>
+      <h2 class="titulo" id="col-titulo" data-aparece>{t.titulo}</h2>
       <p class="col__cuenta etiqueta" data-aparece>
-        {pad(productos.length)} referencias · {pad(totalTonos)} tonos<br />
-        <span>Relax · Baggy · Skate · Super Baggy</span>
+        {pad(productos.length)} referencias · {pad(totalTonos(productos))} tonos{t.fits && <><br /><span>{t.fits}</span></>}
       </p>
     </header>
     <div class="col__grid">
       {productos.map((p, i) => <ProductoCard producto={p} indice={i + 1} total={productos.length} destacado={i === 0} />)}
       {
-        hombre.length > 0 && (
+        portadaMas && (
           <a class="col__mas" href="/hombre/#mas-prendas" data-aparece>
             <FotoCat foto={portadaMas.fotos[0]} alt={portadaMas.nombre} sizes="(min-width: 600px) 31vw, 40vw" class="foto col__mfoto" />
             <span class="col__mtxt">
-              <span class="col__mtit">Más prendas de hombre</span>
+              <span class="col__mtit">{t.masTitulo}</span>
               <span class="etiqueta col__mmeta">{hombre.length} prendas · precio por WhatsApp</span>
               <span class="etiqueta col__mver">Ver →</span>
             </span>

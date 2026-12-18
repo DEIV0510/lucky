@@ -1,15 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 import Trebol from '../components/Trebol.astro';
+const s = Astro.locals.sitio;
+const t = s.textos.noEncontrada;
 ---
 
-<Base titulo="Página no encontrada | LUCKY STORE" descripcion="Esta página no existe. Vuelve a la colección de LUCKY STORE." noindex>
+<Base titulo={`Página no encontrada | ${s.tienda.nombre}`} descripcion={`Esta página no existe. Vuelve a la colección de ${s.tienda.nombre}.`} noindex>
   <section class="nf">
     <div class="wrap nf__in">
       <Trebol class="nf__trebol" />
       <p class="etiqueta">Error 404</p>
-      <h1 class="titulo">Esta vez no hubo suerte</h1>
-      <p class="nf__txt">La página que buscas no existe o cambió de dirección.</p>
+      <h1 class="titulo">{t.titulo}</h1>
+      <p class="nf__txt">{t.texto}</p>
       <a class="btn" href="/#coleccion">Ver la colección</a>
     </div>
   </section>

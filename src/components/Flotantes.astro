@@ -1,27 +1,28 @@
 ---
 // Accesos fijos en móvil: barra de pedido (aparece cuando hay productos) y WhatsApp
-// (solo si el número está configurado en src/data/tienda.ts).
+// (solo si hay número y el botón está activo en el panel).
 // En escritorio: indicador de secciones a la derecha (solo portada).
-import { enlaces } from '../data/tienda';
+import { enlaces } from '../lib/sitio';
+import { NOMBRES_SECCION, ANCLA_SECCION } from '../lib/portada';
+import { bannersActivos } from '../lib/banners';
 interface Props {
   indicador?: boolean;
   /** la página ya tiene su propio botón de WhatsApp (ficha de consulta): no se repite el flotante */
   sinWhatsapp?: boolean;
 }
 const { indicador = false, sinWhatsapp = false } = Astro.props;
-const secciones = [
-  { id: 'inicio', t: 'Inicio' },
-  { id: 'coleccion', t: 'Colección' },
-  { id: 'mujer', t: 'Mujer' },
-  { id: 'angulos', t: 'Ángulos' },
-  { id: 'tienda', t: 'La tienda' },
-];
+const s = Astro.locals.sitio;
+const wa = enlaces(s.tienda).whatsapp;
+const hayBanners = bannersActivos(s, 'portada').length > 0;
+const secciones = s.secciones
+  .filter((x) => x.visible && (x.id !== 'banners' || hayBanners))
+  .map((x) => ({ id: ANCLA_SECCION[x.id], t: NOMBRES_SECCION[x.id] }));
 ---
 
 <div class="flot">
   {
-    enlaces.whatsapp && !sinWhatsapp && (
-      <a class="flot__wa" href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Escribir a LUCKY STORE por WhatsApp">
+    wa && s.plantillas.flotante && !sinWhatsapp && (
+      <a class="flot__wa" href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Escribir a ${s.tienda.nombre} por WhatsApp`}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="currentColor"
@@ -41,9 +42,9 @@ const secciones = [
 {
   indicador && (
     <nav class="indicador" aria-label="Secciones">
-      {secciones.map((s) => (
-        <a href={`#${s.id}`} data-ind={s.id}>
-          <span class="indicador__t etiqueta">{s.t}</span>
+      {secciones.map((x) => (
+        <a href={`#${x.id}`} data-ind={x.id}>
+          <span class="indicador__t etiqueta">{x.t}</span>
           <span class="indicador__m" />
         </a>
       ))}

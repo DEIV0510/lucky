@@ -1,8 +1,7 @@
 // Panel «Tu pedido»: lista, cantidades, total, nombre y salida a WhatsApp.
 // Todo se escribe con textContent / atributos: ningún dato del usuario entra como HTML.
-import { precio, urlProducto } from '../data/productos';
-import { src } from '../lib/imagenes';
-import { pedido, mensaje, urlWhatsApp, limpiaNombre, nombreValido, nombreGuardado, guardaNombre, MAX_Q } from './pedido';
+import { precio, urlProducto, src, fotoPrincipal } from '../lib/sitio';
+import { pedido, mensaje, urlWhatsApp, limpiaNombre, nombreValido, nombreGuardado, guardaNombre, MAX_Q, nuevoCodigo, registrar } from './pedido';
 import { $, $$, abrir, preparaDialogo, quieto } from './util';
 
 export function iniciaPedido() {
@@ -55,7 +54,7 @@ export function iniciaPedido() {
         const url = urlProducto(d.p, d.v);
         $$<HTMLAnchorElement>('[data-i-enlace]', li).forEach((a) => (a.href = url));
         const img = $<HTMLImageElement>('[data-i-img]', li)!;
-        img.src = src(d.v.foto, 'frente', 360);
+        img.src = src(fotoPrincipal(d.v), 360);
         img.alt = `${d.p.nombre} ${d.v.nombre}`;
         $('[data-i-nombre]', li)!.textContent = d.p.nombre;
         $('[data-i-meta]', li)!.textContent = `Ref. ${d.p.ref} · ${d.v.nombre} · Talla ${d.talla}`;
@@ -107,9 +106,11 @@ export function iniciaPedido() {
       return;
     }
     guardaNombre(n);
+    const codigo = nuevoCodigo();
+    registrar(n, codigo);
     // enlace real con target _blank: abre WhatsApp en otra pestaña sin perder la tienda
     const a = document.createElement('a');
-    a.href = urlWhatsApp(mensaje(n));
+    a.href = urlWhatsApp(mensaje(n, codigo));
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     document.body.append(a);

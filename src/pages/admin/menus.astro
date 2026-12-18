@@ -1,0 +1,164 @@
+---
+// Menú principal (arriba y en el menú del celular) y enlaces del pie de página.
+import Admin from '../../layouts/Admin.astro';
+import { uno, todos, correr, tx, tocar } from '../../server/db';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError } from '../../server/panel';
+import { enlaceSeguro } from '../../lib/texto';
+import { ANCLA_SECCION, NOMBRES_SECCION } from '../../lib/portada';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/menus/';
+const ANCLAS = Object.values(ANCLA_SECCION);
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const id = d.entero('id', 1, 1e9);
+  try {
+    const datos = () => {
+      const texto = d.linea('texto', 40);
+      const hrefCrudo = d.linea('href', 200);
+      const href = enlaceSeguro(hrefCrudo);
+      if (!texto) throw new Error('Escribe el texto del enlace.');
+      if (!href) throw new Error('El enlace debe ser una ruta del sitio (/hombre/, /#coleccion) o empezar por https://, mailto: o tel:.');
+      return { texto, href, ancla: d.uno('ancla', ['', ...ANCLAS], ''), seccion: d.uno('seccion', ['', 'hombre', 'mujer'], ''), visible: d.si('visible') ? 1 : 0 };
+    };
+    switch (d.accion) {
+      case 'crear': {
+        const m = datos();
+        const zona = d.uno('zona', ['principal', 'pie'], 'principal');
+        const n = tx(() => {
+          const orden = Number(uno('SELECT COALESCE(MAX(orden), -1) + 1 AS n FROM menu WHERE zona = ?', zona)!.n);
+          const r = correr('INSERT INTO menu (zona, texto, href, ancla, seccion, orden, visible) VALUES (?, ?, ?, ?, ?, ?, ?)', zona, m.texto, m.href, m.ancla, m.seccion, orden, m.visible);
+          tocar();
+          registrar(admin.id, 'crear', 'menu', String(r.id), `Agregó «${m.texto}» al menú ${zona === 'pie' ? 'del pie' : 'principal'}`);
+          return r.id;
+        });
+        return volver(Astro, `${aqui}#m-${n}`, 'ok', 'Enlace agregado.');
+      }
+      case 'guardar': {
+        const m = datos();
+        if (!id || !uno('SELECT 1 FROM menu WHERE id = ?', id)) throw new Error('Ese enlace no existe.');
+        tx(() => {
+          correr('UPDATE menu SET texto = ?, href = ?, ancla = ?, seccion = ?, visible = ? WHERE id = ?', m.texto, m.href, m.ancla, m.seccion, m.visible, id);
+          tocar();
+          registrar(admin.id, 'editar', 'menu', String(id), `Editó el enlace «${m.texto}» del menú`);
+        });
+        return volver(Astro, `${aqui}#m-${id}`, 'ok', 'Guardado.');
+      }
+      case 'borrar': {
+        const m = id ? uno('SELECT texto FROM menu WHERE id = ?', id) : undefined;
+        if (!m) throw new Error('Ese enlace no existe.');
+        tx(() => {
+          correr('DELETE FROM menu WHERE id = ?', id);
+          tocar();
+          registrar(admin.id, 'borrar', 'menu', String(id), `Quitó «${m.texto}» del menú`);
+        });
+        return volver(Astro, aqui, 'ok', 'Enlace quitado.');
+      }
+      case 'arriba':
+      case 'abajo': {
+        const m = id ? uno('SELECT zona FROM menu WHERE id = ?', id) : undefined;
+        if (!m) throw new Error('Ese enlace no existe.');
+        tx(() => {
+          const lista = todos('SELECT id FROM menu WHERE zona = ? ORDER BY orden, id', m.zona).map((r) => r.id as number);
+          const i = lista.indexOf(id!);
+          const j = i + (d.accion === 'arriba' ? -1 : 1);
+          if (i < 0 || j < 0 || j >= lista.length) return;
+          [lista[i], lista[j]] = [lista[j], lista[i]];
+          lista.forEach((x, k) => correr('UPDATE menu SET orden = ? WHERE id = ?', k, x));
+          tocar();
+          registrar(admin.id, 'orden', 'menu', String(id), 'Cambió el orden del menú');
+        });
+        return volver(Astro, `${aqui}#m-${id}`, 'ok', 'Orden actualizado.');
+      }
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, id ? `${aqui}#m-${id}` : aqui, 'error', mensajeError(e));
+  }
+}
+const zonas = [
+  { id: 'principal', titulo: 'Menú principal', nota: 'Arriba en computador y en el menú del celular.' },
+  { id: 'pie', titulo: 'Pie de página', nota: 'Columna de enlaces al final de cada página. Las páginas legales se agregan solas desde «Páginas y políticas».' },
+];
+const items = todos('SELECT * FROM menu ORDER BY zona, orden, id');
+const opcionesAncla = Object.entries(ANCLA_SECCION).map(([k, v]) => ({ v, t: NOMBRES_SECCION[k] }));
+---
+
+<Admin titulo="Menús" descripcion="Los enlaces de navegación de la tienda.">
+  {
+    zonas.map((z) => {
+      const lista = items.filter((m) => m.zona === z.id);
+      return (
+        <section class="caja">
+          <h2>{z.titulo}</h2>
+          <p class="caja__nota">{z.nota}</p>
+          {lista.map((m, i) => (
+            <form method="post" class="campos" id={`m-${m.id}`}>
+              <input type="hidden" name="_csrf" value={admin.csrf} />
+              <input type="hidden" name="id" value={m.id} />
+              <label class="campo">
+                <span>Texto</span>
+                <input type="text" name="texto" value={m.texto} maxlength="40" required />
+              </label>
+              <label class="campo">
+                <span>Enlace</span>
+                <input type="text" name="href" value={m.href} maxlength="200" required />
+              </label>
+              {z.id === 'principal' && (
+                <>
+                  <label class="campo">
+                    <span>Se marca al bajar por</span>
+                    <select name="ancla">
+                      <option value="">—</option>
+                      {opcionesAncla.map((o) => <option value={o.v} selected={m.ancla === o.v}>{o.t}</option>)}
+                    </select>
+                  </label>
+                  <label class="campo">
+                    <span>Se marca en la página</span>
+                    <select name="seccion">
+                      <option value="">—</option>
+                      <option value="hombre" selected={m.seccion === 'hombre'}>Hombre</option>
+                      <option value="mujer" selected={m.seccion === 'mujer'}>Mujer</option>
+                    </select>
+                  </label>
+                </>
+              )}
+              <div class="campo">
+                <span>&nbsp;</span>
+                <div class="fila">
+                  <label class="marca">
+                    <input type="checkbox" name="visible" value="1" checked={!!m.visible} />
+                    <span>Visible</span>
+                  </label>
+                  <button class="btn btn--sec btn--chico" name="accion" value="guardar">Guardar</button>
+                  <button class="btn btn--sec btn--chico" name="accion" value="arriba" disabled={i === 0} aria-label="Subir" formnovalidate>↑</button>
+                  <button class="btn btn--sec btn--chico" name="accion" value="abajo" disabled={i === lista.length - 1} aria-label="Bajar" formnovalidate>↓</button>
+                  <button class="enlace enlace--peligro chico" name="accion" value="borrar" data-confirmar={`¿Quitar «${m.texto}» del menú?`} formnovalidate>Quitar</button>
+                </div>
+              </div>
+            </form>
+          ))}
+          <hr class="separa" />
+          <form method="post" class="campos">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <input type="hidden" name="zona" value={z.id} />
+            <input type="hidden" name="visible" value="1" />
+            <label class="campo">
+              <span>Nuevo enlace · texto</span>
+              <input type="text" name="texto" maxlength="40" required />
+            </label>
+            <label class="campo">
+              <span>Enlace</span>
+              <input type="text" name="href" maxlength="200" required placeholder="/mujer/vestidos/" />
+            </label>
+            <div class="campo">
+              <span>&nbsp;</span>
+              <button class="btn btn--sec" name="accion" value="crear">Agregar</button>
+            </div>
+          </form>
+        </section>
+      );
+    })
+  }
+</Admin>

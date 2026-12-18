@@ -1,0 +1,171 @@
+---
+// Marco del panel: menú lateral (o desplegable en el celular), barra con el estado de publicación,
+// vista previa, enlace a la tienda y salida. Solo se ve con sesión válida (lo exige el middleware).
+import '../styles/admin.css';
+import { hayCambios, borrador } from '../server/sitio';
+import { resumenPedidos } from '../server/pedidos';
+import { src } from '../lib/sitio';
+
+interface Props {
+  titulo: string;
+  descripcion?: string;
+  migas?: { texto: string; href: string }[];
+}
+const { titulo, descripcion, migas = [] } = Astro.props;
+const admin = Astro.locals.admin!;
+const aviso = Astro.locals.aviso;
+const ruta = Astro.url.pathname;
+const pendientes = hayCambios();
+const nuevos = resumenPedidos().nuevo ?? 0;
+const logo = borrador().marca.logo;
+
+const GRUPOS: { titulo: string; enlaces: { href: string; texto: string; cuenta?: number }[] }[] = [
+  { titulo: '', enlaces: [{ href: '/admin/', texto: 'Resumen' }] },
+  {
+    titulo: 'Tienda',
+    enlaces: [
+      { href: '/admin/productos/', texto: 'Productos' },
+      { href: '/admin/inventario/', texto: 'Inventario' },
+      { href: '/admin/imagenes/', texto: 'Imágenes' },
+      { href: '/admin/pedidos/', texto: 'Pedidos', cuenta: nuevos },
+    ],
+  },
+  {
+    titulo: 'Contenido',
+    enlaces: [
+      { href: '/admin/inicio/', texto: 'Página principal' },
+      { href: '/admin/banners/', texto: 'Banners' },
+      { href: '/admin/menus/', texto: 'Menús' },
+      { href: '/admin/paginas/', texto: 'Páginas y políticas' },
+    ],
+  },
+  {
+    titulo: 'Marca y ventas',
+    enlaces: [
+      { href: '/admin/diseno/', texto: 'Diseño e identidad' },
+      { href: '/admin/negocio/', texto: 'Información comercial' },
+      { href: '/admin/whatsapp/', texto: 'WhatsApp' },
+      { href: '/admin/seo/', texto: 'SEO' },
+    ],
+  },
+  {
+    titulo: 'Sistema',
+    enlaces: [
+      { href: '/admin/seguridad/', texto: 'Seguridad' },
+      { href: '/admin/historial/', texto: 'Historial' },
+      { href: '/admin/respaldos/', texto: 'Copias de seguridad' },
+      { href: '/admin/configuracion/', texto: 'Configuración' },
+    ],
+  },
+];
+const actual = (href: string) => (href === '/admin/' ? ruta === '/admin/' : ruta.startsWith(href));
+---
+
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="same-origin" />
+    <title>{titulo} · Panel LUCKY STORE</title>
+    <link rel="icon" href="/img/favicon-32.png" type="image/png" />
+  </head>
+  <body>
+    <div class="pn">
+      <aside class="pn__lado" aria-label="Secciones del panel">
+        <a class="pn__marca" href="/admin/">
+          {logo && <img src={src(logo, 96)} alt="" width="34" height="34" />}
+          <div><b>LUCKY STORE</b><span>Panel</span></div>
+        </a>
+        <nav class="pn__nav">
+          {
+            GRUPOS.map((g) => (
+              <div class="pn__grupo">
+                {g.titulo && <p>{g.titulo}</p>}
+                {g.enlaces.map((e) => (
+                  <a href={e.href} aria-current={actual(e.href) ? 'page' : undefined}>
+                    {e.texto}
+                    {!!e.cuenta && <span class="cuenta" title="Pedidos nuevos">{e.cuenta}</span>}
+                  </a>
+                ))}
+              </div>
+            ))
+          }
+        </nav>
+      </aside>
+
+      <div class="pn__cuerpo">
+        <details class="pn__movil">
+          <summary>LUCKY STORE · Panel</summary>
+          <nav class="pn__nav">
+            {
+              GRUPOS.map((g) => (
+                <div class="pn__grupo">
+                  {g.titulo && <p>{g.titulo}</p>}
+                  {g.enlaces.map((e) => (
+                    <a href={e.href} aria-current={actual(e.href) ? 'page' : undefined}>
+                      {e.texto}
+                      {!!e.cuenta && <span class="cuenta">{e.cuenta}</span>}
+                    </a>
+                  ))}
+                </div>
+              ))
+            }
+          </nav>
+        </details>
+
+        <header class="pn__barra">
+          <p class="pn__estado crece">
+            {pendientes ? <><b>Hay cambios sin publicar.</b> La tienda sigue mostrando la versión anterior.</> : 'Todo publicado.'}
+          </p>
+          <form method="post" action="/admin/vista-previa/" class="linea">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <input type="hidden" name="accion" value="entrar" />
+            <button class="btn btn--sec btn--chico" type="submit">Vista previa</button>
+          </form>
+          {pendientes && <a class="btn btn--lima btn--chico" href="/admin/publicar/">Publicar cambios</a>}
+          <a class="btn btn--sec btn--chico" href="/" target="_blank" rel="noopener">Ver tienda ↗</a>
+          <span class="pn__usuario">{admin.usuario}</span>
+          <form method="post" action="/admin/salir/" class="linea">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <button class="enlace chico" type="submit">Salir</button>
+          </form>
+        </header>
+
+        <main class="pn__main" id="contenido">
+          {
+            migas.length > 0 && (
+              <nav class="migas" aria-label="Ruta">
+                {migas.map((m, i) => (
+                  <>
+                    {i > 0 && ' / '}
+                    <a href={m.href}>{m.texto}</a>
+                  </>
+                ))}
+              </nav>
+            )
+          }
+          <div class="pn__cab">
+            <div>
+              <h1>{titulo}</h1>
+              {descripcion && <p>{descripcion}</p>}
+            </div>
+            <slot name="acciones" />
+          </div>
+          {
+            aviso && (
+              <div class:list={['aviso', aviso.tipo === 'error' ? 'aviso--error' : 'aviso--ok']} role={aviso.tipo === 'error' ? 'alert' : 'status'}>
+                {aviso.texto}
+              </div>
+            )
+          }
+          <slot />
+        </main>
+      </div>
+    </div>
+    <script>
+      import '../scripts/admin';
+    </script>
+  </body>
+</html>

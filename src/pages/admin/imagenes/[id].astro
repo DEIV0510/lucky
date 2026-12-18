@@ -1,0 +1,129 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { uno, correr, tocar } from '../../../server/db';
+import { registrar } from '../../../server/auditoria';
+import { Datos, volver, mensajeError, tamano, fechaHora } from '../../../server/panel';
+import { reemplazar, usos, borrar, recuperar } from '../../../server/fotos';
+import { fotoDeFila } from '../../../server/sitio';
+import { src, srcset } from '../../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const id = String(Astro.params.id || '');
+const f = /^[\w-]{1,40}$/.test(id) ? uno('SELECT * FROM fotos WHERE id = ?', id) : undefined;
+if (!f) return volver(Astro, '/admin/imagenes/', 'error', 'Esa foto no existe.');
+const aqui = `/admin/imagenes/${id}/`;
+
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    switch (d.accion) {
+      case 'alt': {
+        const alt = d.linea('alt', 200);
+        correr('UPDATE fotos SET alt = ? WHERE id = ?', alt, id);
+        tocar();
+        registrar(admin.id, 'editar', 'foto', id, `Cambió la descripción de la foto ${f.archivo || id}`);
+        return volver(Astro, aqui, 'ok', 'Descripción guardada.');
+      }
+      case 'reemplazar': {
+        const a = d.archivo('archivo');
+        if (!a) throw new Error('Elige la foto nueva.');
+        await reemplazar(id, a, admin.id);
+        return volver(Astro, aqui, 'ok', 'Foto reemplazada en todos los lugares donde se usa. Publica para que se vea en la tienda.');
+      }
+      case 'papelera':
+        borrar(id, admin.id);
+        return volver(Astro, '/admin/imagenes/', 'ok', 'Foto enviada a la papelera.');
+      case 'recuperar':
+        recuperar(id, admin.id);
+        return volver(Astro, aqui, 'ok', 'Foto recuperada.');
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const foto = fotoDeFila(f);
+const u = usos(id);
+---
+
+<Admin titulo={f.archivo || f.id} migas={[{ texto: 'Imágenes', href: '/admin/imagenes/' }]}>
+  <div class="rejilla rejilla--2">
+    <div class="vista-grande">
+      <picture>
+        <source type="image/avif" srcset={srcset(foto, 'avif')} sizes="50vw" />
+        <img src={src(foto, 720)} srcset={srcset(foto, 'webp')} sizes="50vw" alt={f.alt || ''} width={foto.w} height={foto.h} />
+      </picture>
+    </div>
+    <div>
+      <section class="caja">
+        <h2>Datos</h2>
+        <ul class="lista-simple chico">
+          <li>Origen: {f.origen === 'subida' ? 'subida desde el panel' : 'original del sitio'}</li>
+          <li>Tamaño: {f.w} × {f.h} px{f.bytes ? ` · ${tamano(f.bytes)} en todos sus formatos` : ''}</li>
+          <li>Formatos: AVIF y WebP ({JSON.parse(f.webp).join(', ')} px de ancho){f.og ? ' + JPEG para compartir' : ''}</li>
+          {f.origen === 'subida' && <li>Subida: {fechaHora(f.creada)} · versión {f.version}</li>}
+          {f.borrada ? <li><b>En la papelera</b></li> : null}
+        </ul>
+        <hr class="separa" />
+        <h3>Dónde se usa</h3>
+        {
+          u.length ? (
+            <ul class="lista-simple chico">
+              {u.map((x) => (
+                <li>
+                  <a href={x.href}>{x.texto}</a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="suave chico">En ningún lugar del borrador.</p>
+          )
+        }
+      </section>
+
+      <form method="post" class="caja">
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="hidden" name="accion" value="alt" />
+        <label class="campo">
+          <span>Descripción (texto alternativo)</span>
+          <input type="text" name="alt" value={f.alt} maxlength="200" />
+        </label>
+        <button class="btn btn--sec" type="submit">Guardar</button>
+      </form>
+
+      {
+        f.origen === 'subida' && (
+          <form method="post" class="caja" enctype="multipart/form-data">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <input type="hidden" name="accion" value="reemplazar" />
+            <label class="campo">
+              <span>Reemplazar por otra foto</span>
+              <input type="file" name="archivo" accept="image/jpeg,image/png,image/webp,image/avif" required data-previa="previa-reemplazo" />
+              <small>Cambia en todos los lugares donde se usa. La versión anterior queda en las publicaciones guardadas.</small>
+            </label>
+            <div class="fila" id="previa-reemplazo" />
+            <button class="btn btn--sec" type="submit">Reemplazar</button>
+          </form>
+        )
+      }
+
+      {
+        f.origen === 'subida' && (
+          <form method="post" class="caja">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            {f.borrada ? (
+              <button class="btn btn--sec" name="accion" value="recuperar">
+                Sacar de la papelera
+              </button>
+            ) : (
+              <button class="btn btn--peligro" name="accion" value="papelera" disabled={u.length > 0} data-confirmar="¿Enviar esta foto a la papelera?">
+                Enviar a la papelera
+              </button>
+            )}
+            {!f.borrada && u.length > 0 && <p class="chico suave">Para borrarla, primero quítala de donde se usa.</p>}
+          </form>
+        )
+      }
+    </div>
+  </div>
+</Admin>

@@ -1,0 +1,72 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { Datos, volver, mensajeError } from '../../../server/panel';
+import { crearProducto, siguienteCodigo } from '../../../server/productos';
+import { precio } from '../../../lib/sitio';
+import { uno } from '../../../server/db';
+
+const admin = Astro.locals.admin!;
+let error = '';
+let v = { tipo: 'consulta', linea: 'mujer', nombre: '', ref: '', precio: '' };
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  v = { tipo: d.uno('tipo', ['pedido', 'consulta'], 'consulta'), linea: d.uno('linea', ['hombre', 'mujer'], 'mujer'), nombre: d.linea('nombre', 120), ref: d.linea('ref', 20).toUpperCase(), precio: d.linea('precio', 20) };
+  const pr = d.precio('precio');
+  if (pr === 'mal') error = 'El precio no es válido. Escríbelo así: 150000 o 150.000.';
+  else if (v.tipo === 'pedido' && pr === null) error = 'Los productos que se piden desde la web necesitan precio.';
+  else {
+    try {
+      const id = crearProducto({ tipo: v.tipo as 'pedido' | 'consulta', linea: v.linea as 'hombre' | 'mujer', nombre: v.nombre, ref: v.ref || siguienteCodigo(v.linea as 'hombre' | 'mujer'), precio: pr }, admin.id);
+      return volver(Astro, `/admin/productos/${id}/#colores`, 'ok', 'Producto creado en borrador. Ahora agrégale colores, fotos y tallas.');
+    } catch (e) {
+      error = mensajeError(e);
+    }
+  }
+}
+const sugerido = { mujer: siguienteCodigo('mujer'), hombre: siguienteCodigo('hombre') };
+const precioJean = uno("SELECT precio FROM productos WHERE tipo = 'pedido' AND precio IS NOT NULL GROUP BY precio ORDER BY COUNT(*) DESC LIMIT 1")?.precio as number | undefined;
+---
+
+<Admin titulo="Nuevo producto" migas={[{ texto: 'Productos', href: '/admin/productos/' }]}>
+  {error && <div class="aviso aviso--error" role="alert">{error}</div>}
+  <form method="post" class="caja" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <fieldset class="campo">
+      <legend>¿Cómo se vende?</legend>
+      <label class="marca">
+        <input type="radio" name="tipo" value="pedido" checked={v.tipo === 'pedido'} />
+        <span>Con precio y tallas: se agrega al pedido desde la web<small>Como los jeans de hombre{precioJean ? ` (${precio(precioJean)})` : ''}.</small></span>
+      </label>
+      <label class="marca">
+        <input type="radio" name="tipo" value="consulta" checked={v.tipo === 'consulta'} />
+        <span>Por consulta: el cliente pregunta precio y tallas por WhatsApp<small>Como la ropa de mujer y las prendas sueltas de hombre.</small></span>
+      </label>
+    </fieldset>
+    <div class="campos">
+      <label class="campo">
+        <span>Línea</span>
+        <select name="linea">
+          <option value="mujer" selected={v.linea === 'mujer'}>Mujer</option>
+          <option value="hombre" selected={v.linea === 'hombre'}>Hombre</option>
+        </select>
+      </label>
+      <label class="campo campo--ancho">
+        <span>Nombre</span>
+        <input type="text" name="nombre" value={v.nombre} maxlength="120" required placeholder="Ej.: Vestido corto verde esmeralda" />
+      </label>
+      <label class="campo">
+        <span>Referencia o código</span>
+        <input type="text" name="ref" value={v.ref} maxlength="20" placeholder={`Vacío = ${sugerido.mujer} / ${sugerido.hombre}`} />
+        <small>Única. Si la dejas vacía se asigna el siguiente código libre.</small>
+      </label>
+      <label class="campo">
+        <span>Precio (opcional en consulta)</span>
+        <input type="text" name="precio" value={v.precio} inputmode="numeric" maxlength="20" placeholder="150.000" />
+      </label>
+    </div>
+    <div class="acciones">
+      <button class="btn" type="submit">Crear en borrador</button>
+      <a class="btn btn--sec" href="/admin/productos/">Cancelar</a>
+    </div>
+  </form>
+</Admin>

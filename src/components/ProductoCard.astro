@@ -1,6 +1,7 @@
 ---
 import Foto from './Foto.astro';
-import { precio, urlProducto, type Producto } from '../data/productos';
+import { precio, urlProducto, fotoPrincipal, rangoTallas } from '../lib/sitio';
+import type { Producto } from '../lib/tipos';
 
 interface Props {
   producto: Producto;
@@ -11,17 +12,17 @@ interface Props {
 const { producto: p, indice, total, destacado = false } = Astro.props;
 const v0 = p.variantes[0];
 const pad = (n: number) => String(n).padStart(2, '0');
-const tallas = `${p.tallas[0]}–${p.tallas.at(-1)}`;
+const tallas = rangoTallas(p);
 ---
 
 <article class:list={['pc', { 'pc--destacado': destacado }]} data-pc={p.slug} data-aparece>
   <a class="pc__media" href={urlProducto(p)} data-pc-enlace aria-label={`${p.nombre}, referencia ${p.ref}`}>
     <Foto
-      id={v0.foto}
+      foto={fotoPrincipal(v0)}
       tipo="frente"
       alt={`${p.nombre} referencia ${p.ref}, color ${v0.nombre.toLowerCase()}, vista frontal`}
       sizes={destacado ? '(min-width: 1440px) 440px, (min-width: 600px) 31vw, 100vw' : '(min-width: 1440px) 440px, (min-width: 600px) 31vw, 50vw'}
-      class={`foto pc__foto vt-${p.ref}`}
+      class={`foto pc__foto vt-p${p.id}`}
     />
     <span class="pc__idx etiqueta">{pad(indice)}<span>/{pad(total)}</span></span>
     <span class="pc__ver etiqueta" aria-hidden="true">Ver detalle</span>
@@ -32,7 +33,7 @@ const tallas = `${p.tallas[0]}–${p.tallas.at(-1)}`;
       <h3 class="pc__nombre"><a href={urlProducto(p)} data-pc-enlace>{p.nombre}</a></h3>
       <p class="pc__precio precio">{precio(p.precio)}</p>
     </div>
-    <p class="pc__meta etiqueta">Ref. {p.ref} · <span data-pc-color>{v0.nombre}</span> · Tallas {tallas}</p>
+    <p class="pc__meta etiqueta">Ref. {p.ref} · <span data-pc-color>{v0.nombre}</span>{tallas && <> · Tallas {tallas}</>}</p>
     <div class="pc__acciones">
       {
         p.variantes.length > 1 ? (
@@ -40,7 +41,7 @@ const tallas = `${p.tallas[0]}–${p.tallas.at(-1)}`;
             {p.variantes.map((v, i) => (
               <button
                 type="button"
-                class={`muestra c-${v.foto}`}
+                class={`muestra c-v${v.id}`}
                 role="radio"
                 aria-checked={i === 0 ? 'true' : 'false'}
                 tabindex={i === 0 ? 0 : -1}
@@ -52,7 +53,7 @@ const tallas = `${p.tallas[0]}–${p.tallas.at(-1)}`;
           </div>
         ) : (
           <div class="muestras">
-            <span class={`muestra activa c-${v0.foto}`} title={v0.nombre}>
+            <span class={`muestra activa c-v${v0.id}`} title={v0.nombre}>
               <span class="sr">Color: {v0.nombre}</span>
             </span>
           </div>

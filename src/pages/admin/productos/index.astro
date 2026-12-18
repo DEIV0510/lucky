@@ -1,0 +1,201 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { uno, todos } from '../../../server/db';
+import { Datos, volver, mensajeError, paginar } from '../../../server/panel';
+import { ESTADOS_PRODUCTO, cambiarEstado, type EstadoProducto } from '../../../server/productos';
+import { fotoDeFila, faltantes } from '../../../server/sitio';
+import { precio, src } from '../../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const url = Astro.url;
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const ids = d.todos('ids').map(Number).filter(Number.isInteger);
+  const estado = d.uno('estado', Object.keys(ESTADOS_PRODUCTO) as EstadoProducto[], 'borrador');
+  const regreso = '/admin/productos/' + (d.linea('q_actual', 500).startsWith('?') ? d.linea('q_actual', 500) : '');
+  if (!ids.length) return volver(Astro, regreso, 'error', 'Marca al menos un producto.');
+  try {
+    const n = cambiarEstado(ids, estado, admin.id);
+    return volver(Astro, regreso, 'ok', n ? `${n} ${n === 1 ? 'producto pasó' : 'productos pasaron'} a «${ESTADOS_PRODUCTO[estado]}». Publica para que se vea en la tienda.` : 'No había nada que cambiar (los productos sin precio no se publican).');
+  } catch (e) {
+    return volver(Astro, regreso, 'error', mensajeError(e));
+  }
+}
+
+const q = (url.searchParams.get('q') || '').trim().slice(0, 60);
+const linea = url.searchParams.get('linea') || '';
+const tipo = url.searchParams.get('tipo') || '';
+const estado = url.searchParams.get('estado') || '';
+const cat = Number(url.searchParams.get('cat') || 0);
+const where: string[] = [];
+const params: (string | number)[] = [];
+if (q) {
+  where.push("(p.nombre LIKE ? ESCAPE '\\' OR p.ref LIKE ? ESCAPE '\\')");
+  const t = `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+  params.push(t, t);
+}
+if (linea === 'hombre' || linea === 'mujer') (where.push('p.linea = ?'), params.push(linea));
+if (tipo === 'pedido' || tipo === 'consulta') (where.push('p.tipo = ?'), params.push(tipo));
+if (estado in ESTADOS_PRODUCTO) (where.push('p.estado = ?'), params.push(estado));
+else where.push("p.estado <> 'archivado'");
+if (cat) (where.push('EXISTS (SELECT 1 FROM producto_categorias pc WHERE pc.producto_id = p.id AND pc.categoria_id = ?)'), params.push(cat));
+const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
+const total = Number(uno(`SELECT COUNT(*) AS n FROM productos p ${W}`, ...params)!.n);
+const pag = paginar(total, Number(url.searchParams.get('pagina') || 1), 50);
+const filas = todos(
+  `SELECT p.*,
+    (SELECT f.id FROM variantes v JOIN variante_fotos vf ON vf.variante_id = v.id JOIN fotos f ON f.id = vf.foto_id
+      WHERE v.producto_id = p.id ORDER BY v.orden, v.id, CASE vf.vista WHEN 'frente' THEN 0 ELSE 1 END, vf.orden LIMIT 1) AS foto,
+    (SELECT COUNT(*) FROM tallas t WHERE t.producto_id = p.id) AS ntallas,
+    (SELECT COUNT(*) FROM producto_categorias pc JOIN categorias c ON c.id = pc.categoria_id AND c.visible = 1 WHERE pc.producto_id = p.id) AS ncats,
+    (SELECT COUNT(*) FROM variantes v WHERE v.producto_id = p.id) AS nvar,
+    (SELECT COUNT(*) FROM variantes v WHERE v.producto_id = p.id AND NOT EXISTS (SELECT 1 FROM variante_fotos vf WHERE vf.variante_id = v.id)) AS vsinfoto
+   FROM productos p ${W} ORDER BY p.tipo DESC, p.linea, p.orden, p.id LIMIT ? OFFSET ?`,
+  ...params,
+  pag.porPagina,
+  pag.desde,
+);
+const fotos = new Map(
+  filas.length
+    ? todos(`SELECT * FROM fotos WHERE id IN (${filas.map(() => '?').join(',')})`, ...filas.map((f) => f.foto ?? '')).map((f) => [f.id, fotoDeFila(f)])
+    : [],
+);
+const categorias = todos('SELECT id, nombre FROM categorias ORDER BY orden, id');
+const enlace = (p: number) => {
+  const u = new URLSearchParams(url.searchParams);
+  u.set('pagina', String(p));
+  return '?' + u.toString();
+};
+const avisoDe = (p: Record<string, any>) =>
+  faltantes(p as any, p.ntallas, Array.from({ length: p.nvar }, (_, i) => ({ fotos: i < p.vsinfoto ? 0 : 1 })), p.ncats);
+---
+
+<Admin titulo="Productos" descripcion="Jeans con precio que se piden desde la web y prendas por consulta (precio y tallas por WhatsApp).">
+  <div slot="acciones" class="fila">
+    <a class="btn btn--sec" href="/admin/productos/categorias/">Categorías</a>
+    <a class="btn" href="/admin/productos/nuevo/">Nuevo producto</a>
+  </div>
+
+  <form class="filtros" method="get">
+    <label class="campo campo--q">
+      <span>Buscar</span>
+      <input type="search" name="q" value={q} placeholder="Nombre o referencia" maxlength="60" />
+    </label>
+    <label class="campo">
+      <span>Línea</span>
+      <select name="linea" data-auto>
+        <option value="">Todas</option>
+        <option value="hombre" selected={linea === 'hombre'}>Hombre</option>
+        <option value="mujer" selected={linea === 'mujer'}>Mujer</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Tipo</span>
+      <select name="tipo" data-auto>
+        <option value="">Todos</option>
+        <option value="pedido" selected={tipo === 'pedido'}>Con precio (pedido web)</option>
+        <option value="consulta" selected={tipo === 'consulta'}>Por consulta</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Estado</span>
+      <select name="estado" data-auto>
+        <option value="">Todos menos archivados</option>
+        {Object.entries(ESTADOS_PRODUCTO).map(([k, v]) => <option value={k} selected={estado === k}>{v}</option>)}
+      </select>
+    </label>
+    <label class="campo">
+      <span>Categoría</span>
+      <select name="cat" data-auto>
+        <option value="">Todas</option>
+        {categorias.map((c) => <option value={c.id} selected={cat === c.id}>{c.nombre}</option>)}
+      </select>
+    </label>
+    <button class="btn btn--sec" type="submit">Filtrar</button>
+  </form>
+
+  <form method="post">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="q_actual" value={url.search} />
+    <div class="fila">
+      <span class="suave chico">{total} {total === 1 ? 'producto' : 'productos'}</span>
+      <span class="crece"></span>
+      <label class="sr" for="estado-lote">Pasar los marcados a</label>
+      <select id="estado-lote" name="estado" class="chico">
+        {Object.entries(ESTADOS_PRODUCTO).map(([k, v]) => <option value={k}>Pasar a «{v}»</option>)}
+      </select>
+      <button class="btn btn--sec btn--chico" type="submit">Aplicar a los marcados</button>
+    </div>
+    <div class="tabla-env">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th class="min"><input type="checkbox" data-todas="ids" aria-label="Marcar todos" /></th>
+            <th class="min"></th>
+            <th>Producto</th>
+            <th>Línea</th>
+            <th class="num">Precio</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            filas.map((p) => {
+              const f = p.foto ? fotos.get(p.foto) : undefined;
+              const av = p.estado === 'publicado' ? avisoDe(p) : [];
+              return (
+                <tr>
+                  <td>
+                    <input type="checkbox" name="ids" value={p.id} aria-label={`Marcar ${p.nombre}`} />
+                  </td>
+                  <td>{f ? <img class="mini" src={src(f, 360)} alt="" loading="lazy" width="48" height="60" /> : <span class="mini" />}</td>
+                  <td>
+                    <a href={`/admin/productos/${p.id}/`}>
+                      <b>{p.nombre}</b>
+                    </a>
+                    <br />
+                    <span class="chico suave">
+                      {p.ref} · {p.tipo === 'pedido' ? 'pedido web' : 'por consulta'} · {p.nvar} {p.nvar === 1 ? 'color' : 'colores'}
+                    </span>
+                    {av.length > 0 && (
+                      <>
+                        <br />
+                        <span class="chico est est--mal">No sale: {av.join(', ')}</span>
+                      </>
+                    )}
+                  </td>
+                  <td>{p.linea === 'mujer' ? 'Mujer' : 'Hombre'}</td>
+                  <td class="num">{p.precio != null ? precio(p.precio) : <span class="suave">—</span>}</td>
+                  <td>
+                    <span class={`est est--${p.estado}`}>{ESTADOS_PRODUCTO[p.estado as EstadoProducto]}</span>
+                  </td>
+                </tr>
+              );
+            })
+          }
+          {
+            !filas.length && (
+              <tr>
+                <td colspan="6" class="suave">
+                  No hay productos con esos filtros.
+                </td>
+              </tr>
+            )
+          }
+        </tbody>
+      </table>
+    </div>
+  </form>
+
+  {
+    pag.paginas > 1 && (
+      <nav class="paginas" aria-label="Páginas">
+        {pag.actual > 1 && <a href={enlace(pag.actual - 1)}>Anterior</a>}
+        {Array.from({ length: pag.paginas }, (_, i) => i + 1)
+          .filter((n) => n === 1 || n === pag.paginas || Math.abs(n - pag.actual) <= 2)
+          .map((n) => (n === pag.actual ? <span aria-current="page">{n}</span> : <a href={enlace(n)}>{n}</a>))}
+        {pag.actual < pag.paginas && <a href={enlace(pag.actual + 1)}>Siguiente</a>}
+      </nav>
+    )
+  }
+</Admin>

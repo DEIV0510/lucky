@@ -1,0 +1,90 @@
+---
+// Mensajes de WhatsApp: pedido desde la web y consulta por una prenda.
+import Admin from '../../layouts/Admin.astro';
+import { ajuste, ponAjuste } from '../../server/ajustes';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError } from '../../server/panel';
+import { plantilla } from '../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/whatsapp/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    const p = {
+      pedidoSaludo: d.texto('pedidoSaludo', 200).replace(/\n/g, ' '),
+      pedidoCierre: d.texto('pedidoCierre', 300),
+      consultaIntro: d.linea('consultaIntro', 120),
+      flotante: d.si('flotante'),
+      comprarAhora: d.si('comprarAhora'),
+    };
+    if (!p.pedidoSaludo) throw new Error('El saludo del pedido no puede quedar vacío.');
+    ponAjuste('plantillas', p);
+    registrar(admin.id, 'editar', 'whatsapp', '', 'Editó los mensajes y botones de WhatsApp', p);
+    return volver(Astro, aqui, 'ok', 'Guardado en el borrador. Publica para que se use en la tienda.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const p = ajuste('plantillas');
+const t = ajuste('tienda');
+const ejemplo = [
+  plantilla(p.pedidoSaludo, { tienda: t.nombre, cliente: 'Ana Pérez' }),
+  '',
+  'Pedido: K7P2QX',
+  'Cliente: Ana Pérez',
+  '',
+  '1. Baggy Extra Cargo',
+  '   Referencia: 069',
+  '   Color: Negro | Talla: 32 | Cantidad: 1',
+  '   Precio unitario: $150.000 | Subtotal: $150.000',
+  '',
+  'TOTAL: $150.000',
+  ...(p.pedidoCierre ? ['', plantilla(p.pedidoCierre, { tienda: t.nombre, cliente: 'Ana Pérez' })] : []),
+].join('\n');
+---
+
+<Admin titulo="WhatsApp" descripcion="Cómo se arman los mensajes que te llegan por WhatsApp desde la tienda.">
+  {!t.whatsapp && <div class="aviso aviso--error">No hay número de WhatsApp. Escríbelo en «Información comercial»: sin él no se pueden hacer pedidos.</div>}
+  {t.whatsapp && <p class="chico suave">Los mensajes llegan al +{t.whatsapp}. <a href="/admin/negocio/">Cambiar número</a></p>}
+  <br />
+  <form method="post" class="rejilla rejilla--2" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <section class="caja">
+      <h2>Mensaje de pedido</h2>
+      <label class="campo">
+        <span>Saludo</span>
+        <input type="text" name="pedidoSaludo" value={p.pedidoSaludo} maxlength="200" required />
+        <small>Puedes usar {'{tienda}'} y {'{cliente}'}.</small>
+      </label>
+      <label class="campo">
+        <span>Cierre (opcional)</span>
+        <textarea name="pedidoCierre" maxlength="300" rows="2">{p.pedidoCierre}</textarea>
+      </label>
+      <p class="campo"><span>Así se ve (ejemplo)</span></p>
+      <div class="wa">{ejemplo}</div>
+    </section>
+    <section class="caja">
+      <h2>Consulta por una prenda</h2>
+      <label class="campo">
+        <span>Inicio del mensaje</span>
+        <input type="text" name="consultaIntro" value={p.consultaIntro} maxlength="120" />
+        <small>Después va el nombre, el código, la pregunta por precio/tallas y el enlace de la prenda.</small>
+      </label>
+      <hr class="separa" />
+      <h2>Botones</h2>
+      <br />
+      <label class="marca">
+        <input type="checkbox" name="flotante" value="1" checked={p.flotante} />
+        <span>Botón flotante de WhatsApp<small>El círculo fijo en la esquina de la tienda.</small></span>
+      </label>
+      <label class="marca">
+        <input type="checkbox" name="comprarAhora" value="1" checked={p.comprarAhora} />
+        <span>«Comprar ahora por WhatsApp» en la ficha del jean<small>Agrega el jean y abre el pedido de una vez.</small></span>
+      </label>
+      <div class="acciones">
+        <button class="btn" type="submit">Guardar</button>
+      </div>
+    </section>
+  </form>
+</Admin>

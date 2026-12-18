@@ -1,0 +1,85 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { uno, correr, tx, tocar, ahora } from '../../../server/db';
+import { registrar } from '../../../server/auditoria';
+import { Datos, volver, mensajeError, fechaHora } from '../../../server/panel';
+import { aHtml } from '../../../lib/texto';
+
+const admin = Astro.locals.admin!;
+const slug = String(Astro.params.slug || '');
+const p = /^[a-z0-9-]{1,60}$/.test(slug) ? uno('SELECT * FROM paginas WHERE slug = ?', slug) : undefined;
+if (!p) return volver(Astro, '/admin/paginas/', 'error', 'Esa página no existe.');
+const aqui = `/admin/paginas/${slug}/`;
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    if (d.accion === 'borrar') {
+      tx(() => {
+        correr('DELETE FROM paginas WHERE slug = ?', slug);
+        tocar();
+        registrar(admin.id, 'borrar', 'pagina', slug, `Borró la página «${p.titulo}»`, { antes: { ...p } });
+      });
+      return volver(Astro, '/admin/paginas/', 'ok', 'Página borrada (sigue en las publicaciones anteriores hasta que publiques).');
+    }
+    const titulo = d.linea('titulo', 80);
+    if (titulo.length < 2) throw new Error('Escribe el título.');
+    const contenido = d.texto('contenido', 60000);
+    const visible = d.si('visible');
+    if (visible && contenido.length < 20) throw new Error('Para que la página sea visible necesita contenido.');
+    tx(() => {
+      correr(
+        'UPDATE paginas SET titulo = ?, descripcion = ?, contenido = ?, visible = ?, en_pie = ?, orden = ?, actualizado = ? WHERE slug = ?',
+        titulo,
+        d.texto('descripcion', 300).replace(/\n/g, ' '),
+        contenido,
+        visible ? 1 : 0,
+        d.si('en_pie') ? 1 : 0,
+        d.entero('orden', 0, 999, p.orden)!,
+        contenido !== p.contenido ? ahora().slice(0, 10) : p.actualizado,
+        slug,
+      );
+      tocar();
+      registrar(admin.id, 'editar', 'pagina', slug, `Editó la página «${titulo}»`, { antes: { ...p } });
+    });
+    return volver(Astro, aqui, 'ok', 'Guardado en el borrador. Publica para que se vea.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+---
+
+<Admin titulo={p.titulo} descripcion={`/${p.slug}/ · actualizada ${fechaHora(p.actualizado)}`} migas={[{ texto: 'Páginas y políticas', href: '/admin/paginas/' }]}>
+  <form method="post" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <div class="rejilla rejilla--2">
+      <section class="caja">
+        <div class="campos">
+          <label class="campo campo--ancho"><span>Título</span><input type="text" name="titulo" value={p.titulo} maxlength="80" required /></label>
+          <label class="campo campo--ancho"><span>Descripción para Google</span><textarea name="descripcion" maxlength="300" rows="2" data-contar="160">{p.descripcion}</textarea></label>
+          <label class="marca"><input type="checkbox" name="visible" value="1" checked={!!p.visible} /><span>Visible en la tienda</span></label>
+          <label class="marca"><input type="checkbox" name="en_pie" value="1" checked={!!p.en_pie} /><span>Enlace en el pie de página</span></label>
+          <label class="campo"><span>Orden</span><input type="number" name="orden" value={p.orden} min="0" max="999" /></label>
+        </div>
+        <label class="campo">
+          <span>Contenido</span>
+          <textarea name="contenido" class="alto" maxlength="60000">{p.contenido}</textarea>
+        </label>
+        <div class="ayuda">
+          <p><b>Formato:</b> deja una línea en blanco entre párrafos.</p>
+          <p><code>## Título</code> para un subtítulo · <code>- elemento</code> para listas · <code>[texto](/ruta/)</code> para enlaces (rutas del sitio, https:, mailto: o tel:).</p>
+          <p>No se permite HTML: todo se muestra como texto.</p>
+        </div>
+        <div class="acciones">
+          <button class="btn" type="submit" name="accion" value="guardar">Guardar</button>
+          <button class="enlace enlace--peligro chico" name="accion" value="borrar" data-confirmar={`¿Borrar la página «${p.titulo}»?`} formnovalidate>Borrar página</button>
+        </div>
+      </section>
+      <section class="caja">
+        <h2>Así se ve (guardado)</h2>
+        <div class="chico">
+          <Fragment set:html={aHtml(p.contenido) || '<p>Sin contenido todavía.</p>'} />
+        </div>
+      </section>
+    </div>
+  </form>
+</Admin>

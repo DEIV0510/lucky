@@ -81,7 +81,7 @@ dialog.pedido {
   justify-content: space-between;
   gap: 1rem;
   padding: 0 var(--gutter);
-  height: var(--hd);
+  height: var(--hd-base);
   border-bottom: 1px solid var(--tinta);
   flex: none;
 }

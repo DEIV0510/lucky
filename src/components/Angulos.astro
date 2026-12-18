@@ -1,21 +1,16 @@
 ---
 // Riel con las vistas de espalda y lado (u otra vista, en las fichas con modelo) de cada tono.
 import Foto from './Foto.astro';
-import { productos, urlProducto } from '../data/productos';
-import { vistasExtra, nombreVista } from '../lib/imagenes';
+import { urlProducto, vistasExtra, nombreVista } from '../lib/sitio';
 
+const s = Astro.locals.sitio;
 const rotulo = { espalda: 'Espalda', lado: 'Lado', detalle: 'Otra vista' } as const;
-
-const piezas = productos.flatMap((p) =>
-  p.variantes.flatMap((v) =>
-    vistasExtra(v.foto).map((vista) => ({ p, v, vista })),
-  ),
-);
+const piezas = s.productos.flatMap((p) => p.variantes.flatMap((v) => vistasExtra(v).map((vista) => ({ p, v, vista, foto: v.vistas[vista]! }))));
 ---
 
 <section class="ang" id="angulos" aria-labelledby="ang-titulo">
   <div class="wrap ang__cab">
-    <h2 class="titulo" id="ang-titulo" data-aparece>Cada ángulo</h2>
+    <h2 class="titulo" id="ang-titulo" data-aparece>{s.textos.angulos.titulo}</h2>
     <div class="ang__nav">
       <button type="button" class="ang__btn" data-riel-ant aria-label="Ver anteriores" aria-controls="riel-angulos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6"></path></svg>
@@ -27,16 +22,10 @@ const piezas = productos.flatMap((p) =>
   </div>
   <ul class="ang__riel" id="riel-angulos" data-riel tabindex="0" aria-label="Vistas de espalda y lado de todos los tonos">
     {
-      piezas.map(({ p, v, vista }) => (
+      piezas.map(({ p, v, vista, foto }) => (
         <li class="ang__item">
           <a href={urlProducto(p, v)}>
-            <Foto
-              id={v.foto}
-              tipo={vista}
-              alt={`${p.nombre} ${p.ref} ${v.nombre.toLowerCase()}, ${nombreVista[vista]}`}
-              sizes="(min-width: 960px) 220px, 42vw"
-              class="foto ang__foto"
-            />
+            <Foto foto={foto} tipo={vista} alt={`${p.nombre} ${p.ref} ${v.nombre.toLowerCase()}, ${nombreVista[vista]}`} sizes="(min-width: 960px) 220px, 42vw" class="foto ang__foto" />
             <span class="ang__pie etiqueta">
               <span>{p.ref} · {v.nombre}</span>
               <span>{rotulo[vista]}</span>

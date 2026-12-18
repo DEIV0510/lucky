@@ -1,15 +1,14 @@
 ---
-// <picture> AVIF + WebP con srcset de las fotos procesadas. Nunca amplía: el ancho
-// mayor del srcset es el original.
-import imagenes from '../data/imagenes.json';
-import { srcset, src, medidas, type TipoFoto } from '../lib/imagenes';
+// <picture> AVIF + WebP con srcset. Nunca amplía: el ancho mayor del srcset es el original.
+import { srcset, src, medidas } from '../lib/sitio';
+import type { Foto } from '../lib/tipos';
 
-type IdFoto = keyof typeof imagenes.productos;
 interface Props {
-  id: IdFoto;
-  tipo: TipoFoto;
+  foto: Foto;
   alt: string;
   sizes: string;
+  /** vista de la foto (la ficha la usa al cambiar de color) */
+  tipo?: string;
   lazy?: boolean;
   prioridad?: boolean;
   /** la pantalla de carga espera a esta foto */
@@ -17,16 +16,16 @@ interface Props {
   class?: string;
   imgClass?: string;
 }
-const { id, tipo, alt, sizes, lazy = true, prioridad = false, carga = false, class: clase, imgClass } = Astro.props;
-const m = medidas(id, tipo);
+const { foto, alt, sizes, tipo, lazy = true, prioridad = false, carga = false, class: clase, imgClass } = Astro.props;
+const m = medidas(foto);
 ---
 
-<picture class={clase} data-foto={id} data-tipo={tipo}>
-  <source type="image/avif" srcset={srcset(id, tipo, 'avif')} sizes={sizes} />
+<picture class={clase} data-foto={foto.id} data-tipo={tipo}>
+  <source type="image/avif" srcset={srcset(foto, 'avif')} sizes={sizes} />
   <img
     class={imgClass}
-    src={src(id, tipo)}
-    srcset={srcset(id, tipo, 'webp')}
+    src={src(foto)}
+    srcset={srcset(foto, 'webp')}
     sizes={sizes}
     width={m.w}
     height={m.h}

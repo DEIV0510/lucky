@@ -1,8 +1,8 @@
 // Compra rápida desde una tarjeta del catálogo.
-import { productos, precio, urlProducto, type Producto, type Variante } from '../data/productos';
+import { precio, urlProducto, srcset, src, fotoPrincipal } from '../lib/sitio';
+import { productos, type ProductoC, type VarianteC } from './datos';
 import { pedido, MAX_Q } from './pedido';
 import { $, $$, abrir, cerrar, preparaDialogo, cambiaFoto, vuela } from './util';
-import { srcset, src } from '../lib/imagenes';
 
 export function iniciaCompraRapida() {
   const encontrado = $<HTMLDialogElement>('#compra-rapida');
@@ -17,7 +17,7 @@ export function iniciaCompraRapida() {
   const qOut = $('[data-q]', dlg)!;
   const qMenos = $<HTMLButtonElement>('[data-q-menos]', dlg)!;
   const qMas = $<HTMLButtonElement>('[data-q-mas]', dlg)!;
-  let p: Producto, v: Variante, q = 1, origen: Element | null = null;
+  let p: ProductoC, v: VarianteC, q = 1, origen: Element | null = null;
 
   const pintaQ = () => {
     qOut.textContent = String(q);
@@ -27,17 +27,27 @@ export function iniciaCompraRapida() {
   qMenos.addEventListener('click', () => (q = Math.max(1, q - 1), pintaQ()));
   qMas.addEventListener('click', () => (q = Math.min(MAX_Q, q + 1), pintaQ()));
 
-  function eligeColor(nuevo: Variante, animar: boolean) {
+  function eligeColor(nuevo: VarianteC, animar: boolean) {
     v = nuevo;
     $('[data-rapida-color]', dlg)!.textContent = v.nombre;
     $<HTMLAnchorElement>('[data-rapida-enlace]', dlg)!.href = urlProducto(p, v);
     $$<HTMLButtonElement>('.muestra', colores).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === v.color)));
     const pic = fotoBox.querySelector('picture');
-    if (animar) cambiaFoto(pic, v.foto, 'frente', `${p.nombre} ${v.nombre}`);
+    if (animar) cambiaFoto(pic, fotoPrincipal(v), `${p.nombre} ${v.nombre}`);
+    // tallas sin unidades de este color (solo si la tienda lleva inventario)
+    const sin = new Set(v.agotadas ?? []);
+    $$<HTMLInputElement>('input', tallas).forEach((i) => {
+      const agotada = sin.has(i.value);
+      i.disabled = agotada;
+      if (agotada) i.checked = false;
+      i.closest('.talla')?.classList.toggle('agotada', agotada);
+    });
   }
 
   function prepara(slug: string, color?: string) {
-    p = productos.find((x) => x.slug === slug)!;
+    const hallado = productos().find((x) => x.slug === slug);
+    if (!hallado) return false;
+    p = hallado;
     const vv = p.variantes.find((x) => x.color === color) ?? p.variantes[0];
     q = 1;
     pintaQ();
@@ -51,15 +61,17 @@ export function iniciaCompraRapida() {
     const pic = document.createElement('picture');
     const s = document.createElement('source');
     s.type = 'image/avif';
-    s.srcset = srcset(vv.foto, 'frente', 'avif');
+    const f = fotoPrincipal(vv);
+    s.srcset = srcset(f, 'avif');
     s.sizes = '(min-width: 760px) 380px, 110px';
     const img = document.createElement('img');
-    img.srcset = srcset(vv.foto, 'frente', 'webp');
+    img.srcset = srcset(f, 'webp');
     img.sizes = s.sizes;
-    img.src = src(vv.foto, 'frente');
+    img.src = src(f);
     img.alt = `${p.nombre} ${vv.nombre}`;
     img.width = 2;
     img.height = 3;
+    pic.dataset.foto = f.id;
     pic.append(s, img);
     fotoBox.replaceChildren(pic);
 
@@ -68,7 +80,7 @@ export function iniciaCompraRapida() {
       ...p.variantes.map((x) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = `muestra c-${x.foto}`;
+        b.className = `muestra c-v${x.id}`;
         b.dataset.color = x.color;
         b.title = x.nombre;
         b.setAttribute('aria-label', x.nombre);
@@ -96,6 +108,7 @@ export function iniciaCompraRapida() {
       }),
     );
     eligeColor(vv, false);
+    return true;
   }
 
   document.addEventListener('click', (e) => {
@@ -104,8 +117,7 @@ export function iniciaCompraRapida() {
     const tarjeta = b.closest('[data-pc]');
     const color = tarjeta?.querySelector<HTMLElement>('.muestra[aria-checked="true"]')?.dataset.color;
     origen = b;
-    prepara(b.dataset.compraRapida!, color);
-    abrir(dlg);
+    if (prepara(b.dataset.compraRapida!, color)) abrir(dlg);
   });
 
   form.addEventListener('submit', async (e) => {
@@ -117,7 +129,10 @@ export function iniciaCompraRapida() {
       tallas.querySelector('input')?.focus();
       return;
     }
-    pedido.agregar(p.slug, v.color, Number(t.value), q);
+    if (!pedido.agregar(p.slug, v.color, t.value, q)) {
+      aviso.textContent = 'Esa talla ya no está disponible.';
+      return;
+    }
     cerrar(dlg);
     if (origen) await vuela(origen);
   });

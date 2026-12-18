@@ -1,0 +1,15 @@
+---
+// Vista previa: la tienda se ve con el borrador (solo para quien tiene sesión en el panel).
+import { COOKIE_VISTA, opcionesCookie } from '../../server/sesion';
+import { Datos } from '../../server/panel';
+
+if (Astro.request.method !== 'POST') return Astro.redirect('/admin/', 303);
+const d = await Datos.de(Astro.request);
+if (d.accion === 'entrar') {
+  Astro.cookies.set(COOKIE_VISTA, '1', opcionesCookie(8 * 3600));
+  const ir = d.linea('ir', 200);
+  return Astro.redirect(/^\/(?!\/)[\w\-./]*$/.test(ir) && !ir.startsWith('/admin') ? ir : '/', 303);
+}
+Astro.cookies.delete(COOKIE_VISTA, opcionesCookie());
+return Astro.redirect('/admin/', 303);
+---

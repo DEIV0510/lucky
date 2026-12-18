@@ -1,0 +1,101 @@
+---
+// SEO: títulos y descripciones para Google, e indexación. Los productos y categorías tienen el suyo.
+import Admin from '../../layouts/Admin.astro';
+import { todos } from '../../server/db';
+import { ajuste, ponAjuste } from '../../server/ajustes';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError } from '../../server/panel';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/seo/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    const seo = {
+      inicio: { titulo: d.linea('inicio_t', 120), descripcion: d.texto('inicio_d', 300).replace(/\n/g, ' ') },
+      hombre: { titulo: d.linea('hombre_t', 120), descripcion: d.texto('hombre_d', 300).replace(/\n/g, ' ') },
+      mujer: { titulo: d.linea('mujer_t', 120), descripcion: d.texto('mujer_d', 300).replace(/\n/g, ' ') },
+      indexar: d.si('indexar'),
+    };
+    ponAjuste('seo', seo);
+    registrar(admin.id, 'editar', 'seo', '', `Editó el SEO${seo.indexar ? '' : ' (la tienda queda oculta para Google)'}`, seo);
+    return volver(Astro, aqui, 'ok', 'Guardado en el borrador. Publica para aplicarlo.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const seo = ajuste('seo');
+const sitio = Astro.locals.sitio;
+const conSeo = todos("SELECT id, nombre, ref FROM productos WHERE (seo_titulo <> '' OR seo_descripcion <> '') ORDER BY orden, id LIMIT 50");
+const PAGINAS = [
+  { k: 'inicio', n: 'Inicio', url: '/' },
+  { k: 'hombre', n: 'Hombre', url: '/hombre/' },
+  { k: 'mujer', n: 'Mujer', url: '/mujer/' },
+] as const;
+const site = Astro.site!;
+---
+
+<Admin titulo="SEO" descripcion="Cómo aparece la tienda en Google. Si dejas un campo vacío se arma solo con los datos de la tienda (recomendado).">
+  <form method="post" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    {
+      PAGINAS.map((p) => (
+        <section class="caja">
+          <div class="caja__cab">
+            <h2>{p.n}</h2>
+            <a class="chico" href={p.url} target="_blank" rel="noopener">
+              {new URL(p.url, site).href} ↗
+            </a>
+          </div>
+          <div class="campos campos--2">
+            <label class="campo">
+              <span>Título</span>
+              <input type="text" name={`${p.k}_t`} value={seo[p.k].titulo} maxlength="120" data-contar="60" placeholder="Automático" />
+            </label>
+            <label class="campo">
+              <span>Descripción</span>
+              <textarea name={`${p.k}_d`} maxlength="300" rows="3" data-contar="160" placeholder="Automática">{seo[p.k].descripcion}</textarea>
+            </label>
+          </div>
+        </section>
+      ))
+    }
+    <section class="caja">
+      <h2>Indexación</h2>
+      <label class="marca">
+        <input type="checkbox" name="indexar" value="1" checked={seo.indexar} />
+        <span>
+          Permitir que Google muestre la tienda<small>Si lo apagas, la tienda pide no aparecer en buscadores (robots.txt y etiqueta noindex). El mapa del sitio está en /sitemap.xml.</small>
+        </span>
+      </label>
+    </section>
+    <button class="btn" type="submit">Guardar SEO</button>
+  </form>
+  <br />
+  <section class="caja">
+    <h2>Más SEO</h2>
+    <ul class="lista-simple chico">
+      <li>Cada producto tiene su propio título y descripción (en la ficha del producto, «SEO de este producto»).</li>
+      <li>Cada categoría de Mujer también: <a href="/admin/productos/categorias/">Categorías</a>.</li>
+      <li>La imagen que se ve al compartir el enlace está en <a href="/admin/diseno/#og">Diseño e identidad</a>.</li>
+      <li>Las páginas legales tienen su descripción en <a href="/admin/paginas/">Páginas y políticas</a>.</li>
+    </ul>
+    {
+      conSeo.length > 0 && (
+        <>
+          <h3>Productos con SEO propio</h3>
+          <ul class="lista-simple chico">
+            {conSeo.map((p) => (
+              <li>
+                <a href={`/admin/productos/${p.id}/#datos`}>
+                  {p.nombre} · {p.ref}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+    <p class="chico suave">Publicado ahora: {sitio.productos.length + sitio.prendas.length} productos en el mapa del sitio.</p>
+  </section>
+</Admin>

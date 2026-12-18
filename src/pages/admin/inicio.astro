@@ -1,0 +1,272 @@
+---
+// Página principal: orden y visibilidad de las secciones, textos de cada una y fotos destacadas.
+import Admin from '../../layouts/Admin.astro';
+import { todos } from '../../server/db';
+import { ajuste, ponAjuste, SECCIONES } from '../../server/ajustes';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError } from '../../server/panel';
+import { enlaceSeguro } from '../../lib/texto';
+import type { IdSeccion } from '../../lib/tipos';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/inicio/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const t = ajuste('textos');
+  const ok = (bloque: string, ancla: string) => {
+    registrar(admin.id, 'editar', 'inicio', bloque, `Editó «${bloque}» de la página principal`);
+    return volver(Astro, `${aqui}#${ancla}`, 'ok', 'Guardado en el borrador. Publica para que se vea en la tienda.');
+  };
+  try {
+    switch (d.accion) {
+      case 'secciones': {
+        const lista = SECCIONES.map((s, i) => ({ id: s.id, visible: d.si(`v_${s.id}`), pos: d.entero(`p_${s.id}`, 1, 99, i + 1)! }))
+          .sort((a, b) => a.pos - b.pos)
+          .map(({ id, visible }) => ({ id, visible }));
+        ponAjuste('secciones', lista);
+        return ok('Secciones', 'secciones');
+      }
+      case 'hero': {
+        const enlace = enlaceSeguro(d.linea('enlace', 200));
+        if (d.linea('enlace', 200) && !enlace) throw new Error('El enlace del botón debe ser una ruta del sitio (/hombre/, #coleccion) o empezar por https://.');
+        t.hero = {
+          lugar: d.linea('lugar', 60),
+          lineas: [d.linea('l1', 30), d.linea('l2', 30), d.linea('l3', 30)].filter(Boolean),
+          sub: d.texto('sub', 200).replace(/\n/g, ' '),
+          boton: d.linea('boton', 40),
+          enlace: enlace || '#coleccion',
+          bajar: d.linea('bajar', 30),
+          mostrarPrecio: d.si('mostrarPrecio'),
+        };
+        if (!t.hero.lineas.length) throw new Error('El titular necesita al menos una línea.');
+        t.heroJeans = [1, 2, 3]
+          .map((i) => d.linea(`jean${i}`, 60))
+          .filter(Boolean)
+          .map((x) => {
+            const [ref, color] = x.split('|');
+            return { ref, color };
+          });
+        ponAjuste('textos', t);
+        return ok('Portada', 'hero');
+      }
+      case 'coleccion':
+        t.coleccion = { titulo: d.linea('titulo', 40), fits: d.linea('fits', 120), masTitulo: d.linea('masTitulo', 60), masPortada: d.linea('masPortada', 20).toUpperCase() };
+        t.angulos = { titulo: d.linea('angulos', 40) };
+        ponAjuste('textos', t);
+        return ok('Colección', 'coleccion');
+      case 'mujer':
+        t.mujer = {
+          titulo: d.linea('titulo', 40),
+          texto: d.linea('texto', 160),
+          boton: d.linea('boton', 40),
+          portadas: [1, 2, 3, 4]
+            .map((i) => ({ cat: d.linea(`cat${i}`, 40), codigo: d.linea(`cod${i}`, 20).toUpperCase() }))
+            .filter((x) => x.cat),
+        };
+        ponAjuste('textos', t);
+        return ok('Mujer', 'mujer');
+      case 'tienda':
+        t.tienda = { titulo1: d.linea('titulo1', 40), titulo2: d.linea('titulo2', 40), video: d.si('video') };
+        t.pie = { lema: d.texto('lema', 120) };
+        ponAjuste('textos', t);
+        return ok('La tienda y pie', 'tienda');
+      case 'paginas':
+        t.hombre = { titulo: d.linea('h_titulo', 40), lead: d.texto('h_lead', 300).replace(/\n/g, ' '), jeans: d.linea('h_jeans', 40), masTitulo: d.linea('h_mas', 60), masNota: d.texto('h_nota', 300).replace(/\n/g, ' ') };
+        t.mujerPagina = { titulo: d.linea('m_titulo', 40), lead: d.texto('m_lead', 300).replace(/\n/g, ' ') };
+        t.ficha = { disponibilidad: d.linea('disp', 80), notaPedido: d.texto('nota', 240).replace(/\n/g, ' '), vacio: d.linea('vacio', 80) };
+        t.noEncontrada = { titulo: d.linea('nf_titulo', 60), texto: d.linea('nf_texto', 160) };
+        ponAjuste('textos', t);
+        return ok('Textos de páginas', 'paginas');
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+
+const t = ajuste('textos');
+const secciones = ajuste('secciones');
+const orden = [...secciones.map((s) => s.id), ...SECCIONES.map((s) => s.id).filter((id) => !secciones.some((x) => x.id === id))] as IdSeccion[];
+const visible = new Map(secciones.map((s) => [s.id, s.visible]));
+const jeans = todos(
+  `SELECT p.ref, p.nombre, v.color, v.nombre AS vnombre, v.sinfondo FROM productos p JOIN variantes v ON v.producto_id = p.id
+   WHERE p.tipo = 'pedido' AND p.estado <> 'archivado' ORDER BY p.orden, v.orden`,
+);
+const conRecorte = jeans.filter((j) => j.sinfondo);
+const cats = todos('SELECT slug, nombre FROM categorias ORDER BY orden, id');
+const hombre = todos("SELECT ref, nombre FROM productos WHERE linea = 'hombre' AND tipo = 'consulta' AND estado = 'publicado' ORDER BY orden, id");
+---
+
+<Admin titulo="Página principal" descripcion="Qué secciones se ven en el inicio, en qué orden y con qué textos. Todo queda en borrador hasta publicar.">
+  <form method="post" class="caja" id="secciones">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="accion" value="secciones" />
+    <h2>Secciones del inicio</h2>
+    <p class="caja__nota">Marca las que se ven y escribe el orden (1 va primero).</p>
+    <div class="tabla-env">
+      <table class="tabla">
+        <thead>
+          <tr><th>Sección</th><th class="min">Se ve</th><th class="min">Orden</th></tr>
+        </thead>
+        <tbody>
+          {
+            orden.map((id, i) => (
+              <tr>
+                <td>{SECCIONES.find((s) => s.id === id)?.nombre ?? id}</td>
+                <td>
+                  <input type="checkbox" name={`v_${id}`} value="1" checked={visible.get(id) ?? true} aria-label={`Mostrar ${id}`} />
+                </td>
+                <td>
+                  <input type="number" name={`p_${id}`} value={i + 1} min="1" max="99" class="chico" aria-label={`Orden de ${id}`} />
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <button class="btn" type="submit">Guardar secciones</button>
+  </form>
+
+  <form method="post" class="caja" id="hero" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="accion" value="hero" />
+    <h2>Portada</h2>
+    <div class="campos">
+      <label class="campo"><span>Lugar (arriba)</span><input type="text" name="lugar" value={t.hero.lugar} maxlength="60" /></label>
+      <label class="campo"><span>Titular · línea 1</span><input type="text" name="l1" value={t.hero.lineas[0] ?? ''} maxlength="30" required /></label>
+      <label class="campo"><span>Línea 2</span><input type="text" name="l2" value={t.hero.lineas[1] ?? ''} maxlength="30" /></label>
+      <label class="campo"><span>Línea 3 (resaltada)</span><input type="text" name="l3" value={t.hero.lineas[2] ?? ''} maxlength="30" /></label>
+      <label class="campo campo--ancho"><span>Texto</span><textarea name="sub" maxlength="200" rows="2">{t.hero.sub}</textarea></label>
+      <label class="campo"><span>Texto del botón</span><input type="text" name="boton" value={t.hero.boton} maxlength="40" /></label>
+      <label class="campo">
+        <span>Enlace del botón</span><input type="text" name="enlace" value={t.hero.enlace} maxlength="200" />
+        <small>Ej.: #coleccion, /mujer/ o https://…</small>
+      </label>
+      <label class="campo"><span>Texto «bajar»</span><input type="text" name="bajar" value={t.hero.bajar} maxlength="30" /></label>
+      <label class="marca"><input type="checkbox" name="mostrarPrecio" value="1" checked={t.hero.mostrarPrecio} /><span>Mostrar el precio de los jeans</span></label>
+    </div>
+    <h3>Jeans de la portada</h3>
+    <p class="caja__nota">Solo aparecen los colores que tienen foto sin fondo (se sube en el producto, en cada color).</p>
+    <div class="campos">
+      {
+        [1, 2, 3].map((i) => {
+          const sel = t.heroJeans[i - 1];
+          return (
+            <label class="campo">
+              <span>{i === 2 ? 'Centro (principal)' : i === 1 ? 'Izquierda' : 'Derecha'}</span>
+              <select name={`jean${i}`}>
+                <option value="">— Ninguno —</option>
+                {conRecorte.map((j) => (
+                  <option value={`${j.ref}|${j.color}`} selected={sel?.ref === j.ref && sel?.color === j.color}>
+                    {j.nombre} {j.ref} · {j.vnombre || j.color}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })
+      }
+    </div>
+    <button class="btn" type="submit">Guardar portada</button>
+  </form>
+
+  <form method="post" class="caja" id="coleccion" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="accion" value="coleccion" />
+    <h2>Colección y Ángulos</h2>
+    <div class="campos">
+      <label class="campo"><span>Título de la colección</span><input type="text" name="titulo" value={t.coleccion.titulo} maxlength="40" /></label>
+      <label class="campo"><span>Fits (línea de apoyo)</span><input type="text" name="fits" value={t.coleccion.fits} maxlength="120" /></label>
+      <label class="campo"><span>Título «más prendas de hombre»</span><input type="text" name="masTitulo" value={t.coleccion.masTitulo} maxlength="60" /></label>
+      <label class="campo">
+        <span>Foto de «más prendas»</span>
+        <select name="masPortada">
+          {hombre.map((h) => <option value={h.ref} selected={t.coleccion.masPortada === h.ref}>{h.ref} · {h.nombre}</option>)}
+        </select>
+      </label>
+      <label class="campo"><span>Título de «Cada ángulo»</span><input type="text" name="angulos" value={t.angulos.titulo} maxlength="40" /></label>
+    </div>
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+
+  <form method="post" class="caja" id="mujer" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="accion" value="mujer" />
+    <h2>Sección Mujer</h2>
+    <div class="campos">
+      <label class="campo"><span>Título</span><input type="text" name="titulo" value={t.mujer.titulo} maxlength="40" /></label>
+      <label class="campo"><span>Texto</span><input type="text" name="texto" value={t.mujer.texto} maxlength="160" /></label>
+      <label class="campo"><span>Texto del botón</span><input type="text" name="boton" value={t.mujer.boton} maxlength="40" /></label>
+    </div>
+    <h3>Tarjetas (categoría y foto de portada)</h3>
+    <div class="campos">
+      {
+        [1, 2, 3, 4].map((i) => {
+          const x = t.mujer.portadas[i - 1];
+          return (
+            <div>
+              <label class="campo">
+                <span>Tarjeta {i} · categoría</span>
+                <select name={`cat${i}`}>
+                  <option value="">— Ninguna —</option>
+                  {cats.map((c) => <option value={c.slug} selected={x?.cat === c.slug}>{c.nombre}</option>)}
+                </select>
+              </label>
+              <label class="campo">
+                <span>Código de la prenda de portada</span>
+                <input type="text" name={`cod${i}`} value={x?.codigo ?? ''} maxlength="20" placeholder="Ej.: M-289" />
+              </label>
+            </div>
+          );
+        })
+      }
+    </div>
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+
+  <form method="post" class="caja" id="tienda" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="accion" value="tienda" />
+    <h2>La tienda y pie de página</h2>
+    <div class="campos">
+      <label class="campo"><span>Título · parte 1</span><input type="text" name="titulo1" value={t.tienda.titulo1} maxlength="40" /></label>
+      <label class="campo"><span>Título · parte 2</span><input type="text" name="titulo2" value={t.tienda.titulo2} maxlength="40" /></label>
+      <label class="marca"><input type="checkbox" name="video" value="1" checked={t.tienda.video} /><span>Mostrar el video de la tienda</span></label>
+      <label class="campo campo--ancho"><span>Lema del pie (una frase por línea)</span><textarea name="lema" maxlength="120" rows="3">{t.pie.lema}</textarea></label>
+    </div>
+    <p class="caja__nota">La dirección, el horario y las redes se editan en «Información comercial».</p>
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+
+  <form method="post" class="caja" id="paginas" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <input type="hidden" name="accion" value="paginas" />
+    <h2>Textos de otras páginas</h2>
+    <h3>Hombre</h3>
+    <div class="campos">
+      <label class="campo"><span>Título</span><input type="text" name="h_titulo" value={t.hombre.titulo} maxlength="40" /></label>
+      <label class="campo"><span>Título de los jeans</span><input type="text" name="h_jeans" value={t.hombre.jeans} maxlength="40" /></label>
+      <label class="campo"><span>Título de «más prendas»</span><input type="text" name="h_mas" value={t.hombre.masTitulo} maxlength="60" /></label>
+      <label class="campo campo--ancho"><span>Texto de entrada (va después del número de referencias)</span><textarea name="h_lead" maxlength="300" rows="2">{t.hombre.lead}</textarea></label>
+      <label class="campo campo--ancho"><span>Nota de «más prendas»</span><textarea name="h_nota" maxlength="300" rows="2">{t.hombre.masNota}</textarea></label>
+    </div>
+    <h3>Mujer</h3>
+    <div class="campos">
+      <label class="campo"><span>Título</span><input type="text" name="m_titulo" value={t.mujerPagina.titulo} maxlength="40" /></label>
+      <label class="campo campo--ancho"><span>Texto de entrada</span><textarea name="m_lead" maxlength="300" rows="2" placeholder="Vacío = automático (cuenta las prendas y el precio de los jeans)">{t.mujerPagina.lead}</textarea></label>
+    </div>
+    <h3>Ficha del producto y pedido</h3>
+    <div class="campos">
+      <label class="campo"><span>Disponibilidad</span><input type="text" name="disp" value={t.ficha.disponibilidad} maxlength="80" placeholder="Vacío = no se muestra" /></label>
+      <label class="campo"><span>Pedido vacío</span><input type="text" name="vacio" value={t.ficha.vacio} maxlength="80" /></label>
+      <label class="campo campo--ancho"><span>Nota del pedido</span><textarea name="nota" maxlength="240" rows="2">{t.ficha.notaPedido}</textarea></label>
+    </div>
+    <h3>Página no encontrada (404)</h3>
+    <div class="campos">
+      <label class="campo"><span>Título</span><input type="text" name="nf_titulo" value={t.noEncontrada.titulo} maxlength="60" /></label>
+      <label class="campo campo--ancho"><span>Texto</span><input type="text" name="nf_texto" value={t.noEncontrada.texto} maxlength="160" /></label>
+    </div>
+    <button class="btn" type="submit">Guardar textos</button>
+  </form>
+</Admin>

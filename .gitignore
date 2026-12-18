@@ -8,6 +8,12 @@ dist/
 # material original del cliente (fotos y video sin procesar)
 _material/
 
+# datos del servidor: base, fotos subidas y copias (NUNCA al repositorio)
+datos/
+*.db
+*.db-wal
+*.db-shm
+
 # entorno
 .env
 .env.*

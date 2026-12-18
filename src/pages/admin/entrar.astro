@@ -1,0 +1,101 @@
+---
+// Inicio de sesión del panel. No hay registro público: el administrador se crea en el servidor.
+import '../../styles/admin.css';
+import { timingSafeEqual } from 'node:crypto';
+import { entrar, validar, token, COOKIE_SESION, COOKIE_PREVIA, opcionesCookie } from '../../server/sesion';
+import { uno } from '../../server/db';
+import { ajuste } from '../../server/ajustes';
+import { src } from '../../lib/sitio';
+
+const destino = (v: string | null) => (v && /^\/admin\/[a-z0-9/_-]*$/.test(v) && !v.startsWith('/admin/entrar') ? v : '/admin/');
+const volverA = destino(Astro.url.searchParams.get('volver'));
+
+// con sesión abierta no tiene sentido entrar otra vez
+if (validar(Astro.cookies.get(COOKIE_SESION)?.value)) return Astro.redirect(volverA, 303);
+
+const hayAdmin = !!uno('SELECT 1 FROM admins WHERE activo = 1 LIMIT 1');
+let error = '';
+let usuario = '';
+
+if (Astro.request.method === 'POST' && hayAdmin) {
+  const fd = await Astro.request.formData();
+  usuario = String(fd.get('usuario') ?? '').trim().slice(0, 40);
+  const clave = String(fd.get('clave') ?? '');
+  const pre = String(fd.get('_pre') ?? '');
+  const cookie = Astro.cookies.get(COOKIE_PREVIA)?.value ?? '';
+  const igual = pre.length > 20 && pre.length === cookie.length && timingSafeEqual(Buffer.from(pre), Buffer.from(cookie));
+  if (!igual) {
+    error = 'El formulario venció. Intenta de nuevo.';
+    Astro.response.status = 403;
+  }
+  else if (!usuario || !clave) error = 'Escribe usuario y contraseña.';
+  else {
+    const r = await entrar(usuario, clave, Astro.locals.ip, Astro.request.headers.get('user-agent') || '');
+    if (r.ok) {
+      const horas = Math.min(24, Math.max(1, ajuste('config').sesionHoras || 8));
+      Astro.cookies.set(COOKIE_SESION, r.token, opcionesCookie(horas * 3600));
+      Astro.cookies.delete(COOKIE_PREVIA, opcionesCookie());
+      return Astro.redirect(destino(String(fd.get('volver') ?? '')), 303);
+    }
+    error = r.error;
+    Astro.response.status = 401;
+  }
+}
+
+// token del formulario (doble envío: cookie + campo oculto)
+const pre = token(24);
+if (hayAdmin) Astro.cookies.set(COOKIE_PREVIA, pre, opcionesCookie(30 * 60));
+const logo = Astro.locals.sitio.marca.logo;
+---
+
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="same-origin" />
+    <title>Entrar · Panel LUCKY STORE</title>
+    <link rel="icon" href="/img/favicon-32.png" type="image/png" />
+  </head>
+  <body>
+    <main class="entrar">
+      <div class="entrar__caja">
+        {logo && <img src={src(logo, 160)} alt="LUCKY STORE" width="64" height="64" />}
+        <h1>Panel de la tienda</h1>
+        {
+          hayAdmin ? (
+            <>
+              <p>Solo para el administrador.</p>
+              {error && (
+                <div class="aviso aviso--error" role="alert">
+                  {error}
+                </div>
+              )}
+              <form method="post" autocomplete="on">
+                <input type="hidden" name="_pre" value={pre} />
+                <input type="hidden" name="volver" value={volverA} />
+                <label class="campo">
+                  <span>Usuario</span>
+                  <input type="text" name="usuario" value={usuario} autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required autofocus={!usuario} />
+                </label>
+                <label class="campo">
+                  <span>Contraseña</span>
+                  <input type="password" name="clave" autocomplete="current-password" maxlength="200" required autofocus={!!usuario} />
+                </label>
+                <button class="btn" type="submit">Entrar</button>
+              </form>
+            </>
+          ) : (
+            <div class="aviso aviso--ojo">
+              <p>Todavía no hay administrador.</p>
+              <p>
+                Créalo en el servidor con <code>npm run admin:crear</code> (o con las variables <code>ADMIN_USUARIO</code> y <code>ADMIN_CLAVE_HASH</code>). Por seguridad no se puede crear desde aquí.
+              </p>
+            </div>
+          )
+        }
+      </div>
+    </main>
+  </body>
+</html>

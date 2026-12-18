@@ -1,0 +1,9 @@
+---
+import { salir, COOKIE_SESION, COOKIE_VISTA, opcionesCookie } from '../../server/sesion';
+
+if (Astro.request.method !== 'POST') return Astro.redirect('/admin/', 303);
+salir(Astro.cookies.get(COOKIE_SESION)?.value);
+Astro.cookies.delete(COOKIE_SESION, opcionesCookie());
+Astro.cookies.delete(COOKIE_VISTA, opcionesCookie());
+return Astro.redirect('/admin/entrar/', 303);
+---

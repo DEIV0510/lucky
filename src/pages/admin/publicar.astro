@@ -1,0 +1,104 @@
+---
+// Publicar: la tienda pasa a mostrar el borrador. Se guarda una copia completa (para volver atrás).
+import Admin from '../../layouts/Admin.astro';
+import { todos } from '../../server/db';
+import { publicar, hayCambios, ultimaPublicacion, borrador, publicado } from '../../server/sitio';
+import { Datos, volver, mensajeError, fechaHora } from '../../server/panel';
+
+const admin = Astro.locals.admin!;
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  if (!hayCambios()) return volver(Astro, '/admin/', 'ok', 'No había cambios por publicar.');
+  try {
+    const id = publicar(admin.id, d.linea('nota', 200));
+    return volver(Astro, '/admin/', 'ok', `Publicado. La tienda ya muestra los cambios (publicación #${id}).`);
+  } catch (e) {
+    return volver(Astro, '/admin/publicar/', 'error', mensajeError(e));
+  }
+}
+
+const ultima = ultimaPublicacion();
+const pendientes = hayCambios();
+const cambios = ultima
+  ? todos("SELECT fecha, usuario, resumen FROM auditoria WHERE fecha > ? AND accion NOT IN ('entrar', 'salir', 'cerrar-sesion', 'cerrar-sesiones', 'cambiar-clave', 'respaldo', 'pedido', 'inventario', 'config') ORDER BY id DESC LIMIT 60", ultima.fecha)
+  : [];
+const b = borrador();
+const p = publicado();
+const comparar = [
+  { n: 'Jeans con precio', a: p.productos.length, b: b.productos.length },
+  { n: 'Prendas por consulta', a: p.prendas.length, b: b.prendas.length },
+  { n: 'Categorías visibles', a: p.categorias.length, b: b.categorias.length },
+  { n: 'Banners activos', a: p.banners.length, b: b.banners.length },
+  { n: 'Páginas', a: p.paginas.length, b: b.paginas.length },
+];
+---
+
+<Admin titulo="Publicar cambios" descripcion="Lo que cambies en el panel queda en borrador hasta que lo publiques. Así puedes revisar antes de que lo vean tus clientes.">
+  {
+    !pendientes ? (
+      <div class="aviso aviso--ok">No hay cambios por publicar. La tienda está al día{ultima ? ` (última publicación: ${fechaHora(ultima.fecha)})` : ''}.</div>
+    ) : (
+      <>
+        <section class="caja">
+          <h2>Qué cambia</h2>
+          <div class="tabla-env">
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th />
+                  <th class="num">Ahora en la tienda</th>
+                  <th class="num">Después de publicar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparar.map((c) => (
+                  <tr>
+                    <td>{c.n}</td>
+                    <td class="num">{c.a}</td>
+                    <td class="num">{c.a !== c.b ? <b>{c.b}</b> : c.b}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {cambios.length > 0 && (
+            <>
+              <h3>Cambios desde la última publicación</h3>
+              <ul class="lista-simple chico">
+                {cambios.map((c) => (
+                  <li>
+                    <span class="suave">{fechaHora(c.fecha)}</span> · {c.resumen}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <section class="caja">
+          <h2>Revisar y publicar</h2>
+          <p class="caja__nota">Antes de publicar puedes ver la tienda exactamente como quedará.</p>
+          <div class="acciones">
+            <form method="post" action="/admin/vista-previa/" class="linea" target="_blank">
+              <input type="hidden" name="_csrf" value={admin.csrf} />
+              <input type="hidden" name="accion" value="entrar" />
+              <button class="btn btn--sec" type="submit">Abrir vista previa ↗</button>
+            </form>
+          </div>
+          <hr class="separa" />
+          <form method="post" data-confirmar="¿Publicar ahora? Tus clientes verán los cambios de inmediato.">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <label class="campo">
+              <span>Nota (opcional)</span>
+              <input type="text" name="nota" maxlength="200" placeholder="Ej.: precios de diciembre, nuevos jeans" />
+              <small>Te sirve para reconocer esta versión en el historial.</small>
+            </label>
+            <button class="btn btn--lima" type="submit">
+              Publicar ahora
+            </button>
+          </form>
+        </section>
+      </>
+    )
+  }
+</Admin>

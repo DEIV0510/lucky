@@ -1,26 +1,52 @@
 ---
-import { logo } from '../lib/imagenes';
-import { menu } from '../data/menu';
+import { srcset, src } from '../lib/sitio';
+import { bannersActivos } from '../lib/banners';
 
 interface Props {
   seccion?: 'hombre' | 'mujer';
 }
 const { seccion } = Astro.props;
-const enlaces = menu;
+const s = Astro.locals.sitio;
+const enlaces = s.menu;
+const logo = s.marca.logo;
+// franja de promoción (la primera activa)
+const aviso = bannersActivos(s, 'barra')[0];
 ---
 
-<header class="hd" data-hd>
+<header class:list={['hd', { 'hd--aviso': aviso }]} data-hd>
+  {
+    aviso && (
+      <p class="hd__aviso">
+        {aviso.enlace ? (
+          <a href={aviso.enlace}>
+            {aviso.titulo}
+            {aviso.texto && <span> · {aviso.texto}</span>}
+            {aviso.boton && <span class="hd__aviso-btn">{aviso.boton} →</span>}
+          </a>
+        ) : (
+          <span>
+            {aviso.titulo}
+            {aviso.texto && <span> · {aviso.texto}</span>}
+          </span>
+        )}
+      </p>
+    )
+  }
   <div class="hd__in wrap">
-    <a class="hd__logo" href="/" aria-label="LUCKY STORE, ir al inicio">
-      <picture>
-        <source type="image/avif" srcset={logo.srcset('avif')} sizes="60px" />
-        <img src={logo.src(160)} srcset={logo.srcset('webp')} sizes="60px" width="60" height="60" alt="" decoding="async" />
-      </picture>
+    <a class="hd__logo" href="/" aria-label={`${s.tienda.nombre}, ir al inicio`}>
+      {
+        logo && (
+          <picture>
+            <source type="image/avif" srcset={srcset(logo, 'avif')} sizes="60px" />
+            <img src={src(logo, 160)} srcset={srcset(logo, 'webp')} sizes="60px" width="60" height="60" alt="" decoding="async" />
+          </picture>
+        )
+      }
     </a>
     <nav class="hd__nav" aria-label="Principal">
       {
         enlaces.map((e) => (
-          <a href={e.href} data-nav={e.id} aria-current={e.seccion && e.seccion === seccion ? 'page' : undefined}>
+          <a href={e.href} data-nav={e.ancla || undefined} aria-current={e.seccion && e.seccion === seccion ? 'page' : undefined}>
             {e.texto}
           </a>
         ))
@@ -57,6 +83,36 @@ const enlaces = menu;
   }
   .hd.oculto {
     transform: translateY(-100%);
+  }
+  :global(html.con-aviso) {
+    --hd: calc(var(--hd-base) + 32px);
+  }
+  .hd__aviso {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--gutter);
+    background: var(--tinta);
+    color: var(--papel);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .hd__aviso a,
+  .hd__aviso > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hd__aviso-btn {
+    margin-left: 0.8em;
+    color: var(--lima);
+  }
+  .hd--aviso .hd__in {
+    height: calc(100% - 32px);
   }
   .hd__in {
     height: 100%;

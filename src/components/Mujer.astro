@@ -1,42 +1,43 @@
 ---
-// Portada: entrada a la ropa de mujer con cuatro categorías y su foto.
+// Portada: entrada a la ropa de mujer con cuatro categorías y su foto (se eligen en el panel).
 import FotoCat from './FotoCat.astro';
-import { prendas, categorias, idsCategorias, deCategoria, mujer, urlCategoria, precioJean } from '../lib/catalogo';
+import { deCategoria, deLinea, urlCategoria, precioJean } from '../lib/sitio';
 
-// foto que representa cada categoría (código de la prenda)
-const portadas: [string, string][] = [
-  ['vestidos', 'M-289'],
-  ['conjuntos', 'M-029'],
-  ['jeans', 'M-045'],
-  ['tops', 'M-156'],
-];
-const tarjetas = portadas.map(([id, cod]) => {
-  const p = prendas.find((x) => x.codigo === cod)!;
-  return { id, cat: categorias[id], n: deCategoria(id).length, foto: p.fotos[0], alt: p.nombre };
-});
-const resto = idsCategorias.filter((id) => !portadas.some(([c]) => c === id));
+const s = Astro.locals.sitio;
+const t = s.textos.mujer;
+const pj = precioJean(s);
+const tarjetas = t.portadas
+  .map(({ cat, codigo }) => {
+    const c = s.categorias.find((x) => x.id === cat);
+    const lista = c ? deCategoria(s, c.id) : [];
+    const p = lista.find((x) => x.codigo === codigo) ?? lista[0];
+    return c && p ? { id: c.id, cat: c, n: lista.length, foto: p.fotos[0], alt: p.nombre } : null;
+  })
+  .filter((x) => !!x);
+const resto = s.categorias.filter((c) => !tarjetas.some((x) => x.id === c.id) && deCategoria(s, c.id).length > 0);
+const total = deLinea(s, 'mujer').length;
 ---
 
 <section class="mj" id="mujer" aria-labelledby="mj-titulo">
   <div class="wrap">
     <header class="mj__cab">
       <div>
-        <p class="etiqueta mj__sup" data-aparece>LUCKY STORE · {mujer.length} prendas</p>
-        <h2 class="titulo" id="mj-titulo" data-aparece>Mujer</h2>
+        <p class="etiqueta mj__sup" data-aparece>{s.tienda.nombre} · {total} prendas</p>
+        <h2 class="titulo" id="mj-titulo" data-aparece>{t.titulo}</h2>
       </div>
       <p class="mj__txt" data-aparece>
-        Vestidos, conjuntos, jeans y tops. {precioJean ? `Jeans a ${precioJean}; lo demás, precio y tallas por WhatsApp.` : 'Precio y tallas por WhatsApp.'}
+        {t.texto} {pj ? `Jeans a ${pj}; lo demás, precio y tallas por WhatsApp.` : 'Precio y tallas por WhatsApp.'}
       </p>
     </header>
 
     <ul class="mj__grid">
       {
-        tarjetas.map((t) => (
+        tarjetas.map((x) => (
           <li data-aparece>
-            <a class="mj__t" href={urlCategoria(t.id)}>
-              <FotoCat foto={t.foto} alt={t.alt} sizes="(min-width: 960px) 23vw, 46vw" class="foto mj__foto" />
-              <span class="mj__nombre">{t.cat.nombre}</span>
-              <span class="etiqueta mj__n">{t.n} prendas</span>
+            <a class="mj__t" href={urlCategoria(x.id)}>
+              <FotoCat foto={x.foto} alt={x.alt} sizes="(min-width: 960px) 23vw, 46vw" class="foto mj__foto" />
+              <span class="mj__nombre">{x.cat.nombre}</span>
+              <span class="etiqueta mj__n">{x.n} prendas</span>
             </a>
           </li>
         ))
@@ -45,15 +46,15 @@ const resto = idsCategorias.filter((id) => !portadas.some(([c]) => c === id));
 
     <div class="mj__pie" data-aparece>
       <a class="btn" href="/mujer/">
-        Ver todo Mujer
+        {t.boton}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
       </a>
       <ul class="mj__resto">
         {
-          resto.map((id) => (
+          resto.map((c) => (
             <li>
-              <a class="enlace etiqueta" href={urlCategoria(id)}>
-                {categorias[id].nombre}
+              <a class="enlace etiqueta" href={urlCategoria(c.id)}>
+                {c.nombre}
               </a>
             </li>
           ))

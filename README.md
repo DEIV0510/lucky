@@ -1,186 +1,189 @@
-# LUCKY STORE — tienda en línea
+# LUCKY STORE — tienda en línea con panel de administración
 
 Calle 9 #10-79, Barrio Centro, Zarzal, Valle del Cauca, Colombia.
-Tienda estática (sin servidor ni base de datos) con catálogo, ficha por producto, pedido
-y cierre por WhatsApp. Dos líneas: **Hombre** (11 referencias de jean con precio y tallas, al
-pedido) y **Mujer** (240 prendas que se consultan por WhatsApp), más 13 prendas
-sueltas de hombre por consulta.
+Catálogo con ficha por producto, pedido y cierre por WhatsApp, y un **panel propio en `/admin/`**
+para editar todo sin tocar código. Dos líneas: **Hombre** (jeans con precio y tallas, al pedido,
+más prendas por consulta) y **Mujer** (prendas que se consultan por WhatsApp).
 
-> La marca es una sola: **LUCKY STORE**. La línea de mujer se llama «Mujer» (no «Lucky Womens»: ese
-> nombre y su Instagram venían en una captura del material y no son de la tienda).
+> La marca es una sola: **LUCKY STORE** (nunca «Lucky Womens»). Todos los jeans valen $150.000; lo
+> demás va sin precio.
 
-## Qué tiene
+> **Ramas:** `main` es la versión estática que está en vivo en Vercel
+> (https://luckystore-zarzal.vercel.app). La rama `admin` es esta versión con servidor, base de
+> datos y panel: necesita un hosting con Node.js (Vercel no sirve para guardar datos en disco), por
+> eso aquí `vercel.json` apaga los despliegues automáticos.
 
-- **Pantalla de carga** con el logo original, trébol que florece, nombre letra a letra y barra
-  de carga real (fuentes + fotos del hero). Solo en la primera visita de la sesión, nunca con
-  movimiento reducido o ahorro de datos. Sale abriendo un trébol que deja ver la tienda.
-- **Hero** con tres jeans reales sin fondo, trébol del logo detrás, notas de referencia y precio,
-  profundidad con el puntero y al hacer scroll.
-- **Catálogo de jeans** (11 referencias, todas a $150.000 desde el 9-dic-2026: Relax Fit TikTok 063/074/075, Baggy Extra Cargo 069/070,
-  Skate Fit 072/073/083/024, Super Baggy Doha 084, Trendy Fit 064) con cambio de color
-  en la tarjeta (la foto cambia con un barrido) y **compra rápida** (color, talla, cantidad).
-- **Ficha por producto** (`/coleccion/<slug>/`): frente, espalda y lado de cada tono; color en
-  la URL (`?color=negro`) para compartir; agregar al pedido o comprar ahora.
-- **Pedido**: agregar, quitar, cantidades (1–20), subtotal por línea y total, nombre del cliente
-  y botón **Continuar a WhatsApp** con el mensaje armado (cliente, producto, referencia, color,
-  talla, cantidad, precio unitario, subtotal y total). Se guarda en el navegador.
-- **Ángulos**: riel con todas las vistas de espalda y lado.
-- **Mujer** (`/mujer/`, `/mujer/<categoría>/`): vestidos, conjuntos, jeans, pantalones,
-  shorts, faldas y tops. Cada prenda tiene su ficha (`/prenda/<slug>/`) con todas sus fotos,
-  código (M-NNN), colores cuando los hay y botón **Preguntar por WhatsApp** con el nombre, el
-  código, el color y el enlace. **Solo los jeans tienen precio** ($150.000, `PRECIO_JEAN` en
-  `scripts/catalogo.config.mjs`; en fotos de conjunto se muestra «Jean $150.000» y lo demás se
-  pregunta). Lo demás va sin precio y ninguna prenda tiene tallas publicadas. Nombres = descripción de lo que se ve en la foto.
-- **Hombre** (`/hombre/`): los 11 jeans + «Más prendas» (camisetas, camisas, buzos, chaquetas;
-  código H-NNN, por consulta).
-- **La tienda**: recorrido real en video (se carga solo al verse) + dirección + Cómo llegar.
-- Transición entre páginas con el trébol (Chrome/Edge/Safari recientes), menú móvil que se abre
-  con el trébol, indicador de secciones, barra de pedido y WhatsApp flotantes en móvil.
-- Políticas: privacidad, términos, cambios y devoluciones (con datos editables).
+## Cómo está hecho
 
-## Tecnología
-
-Astro 7 (salida estática) + TypeScript sin frameworks de interfaz. Una sola fuente variable
-autoalojada (Archivo, ancho 62–100): condensada para titulares y a ancho normal para texto y
-rótulos (cifras tabulares; la mono anterior hacía que el 0 se leyera como 8). Fotos AVIF + WebP con
-`srcset`. Cero dependencias en el navegador.
+- **Astro 7** con servidor Node (`@astrojs/node`), TypeScript, sin frameworks de interfaz.
+- **SQLite** de Node (`node:sqlite`, sin servicios externos): un archivo `lucky.db`.
+- **Fotos** en el disco del propio servidor, optimizadas con `sharp` (AVIF + WebP en varios
+  tamaños). Nada de Cloudinary, Firebase, Supabase, Shopify ni CMS externos.
+- Fuente, scripts y estilos propios (ningún CDN).
 
 ```
-src/data/tienda.ts      ← WhatsApp, redes, horario, dirección, mapa   (EDITABLE)
-src/data/productos.ts   ← jeans: nombre, ref, precio, tallas, tonos      (EDITABLE)
-scripts/catalogo.config.mjs ← ropa de mujer y prendas de hombre por consulta: nombre,
-                          categorías, fotos, recortes y colores        (EDITABLE)
-src/data/catalogo.json  ← lo genera npm run catalogo (no editar a mano)
-src/data/menu.ts        ← enlaces del menú
-src/data/politicas.ts   ← pagos, envíos, cambios, devoluciones, garantía (EDITABLE)
-src/components/         ← Hero, Coleccion, ProductoCard, Angulos, Tienda, Pedido, CompraRapida…
-src/scripts/            ← pedido (estado), pedido-ui, compra-rapida, ficha, sitio, util
-scripts/                ← imágenes, video, fuentes, seguridad (CSP), servidor local, enlaces
+servidor.mjs          ← arranque en producción (npm start)
+scripts/admin.mjs     ← crear el administrador / cambiar la contraseña desde la consola
+src/middleware.ts     ← sesión, CSRF, origen, cabeceras y CSP, caché de páginas
+src/server/           ← base de datos, sesiones, fotos, pedidos, publicaciones, copias
+src/pages/admin/      ← las 17 secciones del panel
+src/pages/            ← la tienda (lee lo publicado)
+src/data/             ← solo para la PRIMERA carga de la base (después manda el panel)
 ```
 
-## Datos pendientes (no se inventaron)
+## Dónde quedan los datos
 
-| Dato | Dónde | Mientras esté vacío |
-|---|---|---|
-| Facebook | `src/data/tienda.ts` | No aparece |
-| Horario | `src/data/tienda.ts` → `horario` | No aparece |
-| Correo | `src/data/tienda.ts` → `correo` | No aparece |
-| Pagos, envíos, cambios, devoluciones, garantía | `src/data/politicas.ts` | La página dice que se confirma por WhatsApp |
-| Dominio | variable `SITE_URL` (o `astro.config.mjs`) | Usa `https://luckystore-zarzal.vercel.app` en canonical, Open Graph y sitemap |
-| Disponibilidad por talla | — | No se publica: «se confirma por WhatsApp» |
-| Precio de lo que no es jean y tallas de la ropa de mujer y prendas sueltas de hombre | — (no venían en el material) | Botón «Preguntar por WhatsApp» |
+Todo en la carpeta `DATA_DIR` (por defecto `./datos`, ignorada por git y fuera de la carpeta
+pública):
 
-Ojo con el mapa: buscando solo «Calle 9 #10-79, Zarzal», Google marca otro punto. Los botones
-usan el identificador de la ficha «Lucky Store» de Google Maps (`TIENDA.mapa.placeId`).
+```
+datos/
+  lucky.db      ← productos, pedidos, inventario, textos, menús, banners, páginas, historial, cuentas
+  fotos/        ← fotos subidas (nombres aleatorios generados por el servidor)
+  respaldos/    ← copias de seguridad .tar.gz
+  tmp/          ← temporales
+```
 
-## Correr en local
+Las fotos originales del sitio (`public/catalogo`, `public/img`) siguen en el código. Actualizar el
+código **no borra** `DATA_DIR`: en el servidor ponla en una carpeta aparte (ej.
+`/home/usuario/lucky-datos`) para que un nuevo despliegue nunca la toque.
+
+La primera vez que arranca, si la base está vacía, copia lo que tenía la tienda (`src/data`) y lo
+publica. Desde ahí, todo se edita en el panel.
+
+## Poner en marcha
+
+Requiere **Node.js 22.13 o más nuevo**.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5720 (desarrollo)
-npm run build      # compila a dist/ y regenera vercel.json con la CSP
-npm run preview    # http://localhost:5721 (dist/ con las cabeceras reales)
-npm run check      # tipos + compilación + enlaces rotos
+npm run build
+cp .env.example .env          # y llenar SITE_URL, DATA_DIR, PORT…
+npm run admin:crear           # pide usuario y contraseña (no se ven al escribir)
+npm start                     # http://localhost:4321  →  panel en /admin/
 ```
 
-Material original (no va al repositorio): copiar la carpeta `LUCKY` del cliente a `_material/` y
-correr `npm run images` (fotos de los jeans), `npm run catalogo` (ropa de mujer y prendas de
-hombre por consulta; lee `_material/dic/`), `npm run video` (requiere ffmpeg) y `npm run fonts`.
+En desarrollo: `npm run dev` (http://localhost:5720). `npm run check` = tipos + compilación.
 
-### Fotos del envío del 7-dic-2026 (`_material/dic/`)
+### Crear el administrador
 
-298 fotos únicas (se quitaron los duplicados exactos; `mapa.json` guarda el nombre original).
-001–023 son fichas de los jeans (`npm run images`); el resto va al catálogo de consulta
-(`npm run catalogo`), que recorta y separa collages, quita bordes y exporta AVIF 360/540/720 +
-WebP 540 + un JPEG para la vista previa del enlace. Revisar `.cache/hoja-catalogo-*.jpg`.
+No hay registro público ni contraseña por defecto. Dos formas:
 
-- Quedaron fuera a propósito: 098 y 188 (capturas de pantalla de Instagram) y 137, 138, 171,
-  177, 276, 280 (la misma foto que otra ya usada).
-- Limpiezas: logo del fabricante tapado en 139 (sobre fondo blanco), marcas de agua de esquina
-  recortadas en 053, 275, 283 y 287, texto e ilustraciones fuera en 052, 109, 110 y 194, trébol
-  fuera en 136, tomas repetidas de collage fuera en 061, 145 y 298.
-- Las fotos de los jeans 024, 064 y 075 salen de fichas pequeñas: llegan a 400 px de ancho.
-- `npm run catalogo` avisa si alguna foto 024–298 queda sin usar y sin motivo.
+1. **Consola del servidor** (recomendado): `npm run admin:crear`. Pide usuario y contraseña
+   (mínimo 12 caracteres con letras y números o símbolos, o una frase de 20+). Si ya existe un
+   administrador, no deja crear otro.
+2. **Variables de entorno** (si el hosting no da consola): genera el hash en tu equipo con
+   `npm run admin:hash` y pon `ADMIN_USUARIO` y `ADMIN_CLAVE_HASH` en las variables del hosting.
+   Al arrancar se crea la cuenta (solo si no hay ninguna). Después se pueden quitar.
 
-### Agregar un producto
+¿Olvidaste la contraseña? En el servidor: `npm run admin:clave` (cierra todas las sesiones).
 
-1. Poner la ficha (foto del catálogo) en `_material/` y sumarla en `scripts/imagenes.config.mjs`.
-2. `npm run images` → revisar `.cache/hoja-productos.jpg`.
-3. Agregar la entrada en `src/data/productos.ts` (nombre, ref, precio, tallas, tonos).
-4. `npm run build`.
+### Entrar
 
-## Publicar (Vercel)
+`https://tudominio.com/admin/` → usuario y contraseña. La sesión dura 8 horas (se cambia en
+Configuración) y se cierra sola tras 2 horas sin usar el panel. «Salir» arriba a la derecha.
 
-**En vivo desde el 1-dic-2026:** https://luckystore-zarzal.vercel.app — proyecto Vercel
-`luckystore-zarzal` conectado a `DEIV0510/lucky`: **cada push a `main` publica**.
-(`lucky-store.vercel.app` es de otra persona; no usarlo.) `vercel.json` fija Astro,
-`npm run build` y la salida `dist/`, además de HTTPS estricto, CSP y caché.
+## El panel
 
-Dominio propio (cuando exista): Project → Settings → Domains, y cambiar la variable de entorno
-`SITE_URL` (Production) al dominio nuevo + un despliegue nuevo para que canonical, Open Graph
-y sitemap lo usen.
+| Sección | Qué hace |
+|---|---|
+| Resumen | Pedidos nuevos, tallas agotadas, productos que no salen y por qué, accesos fallidos, actividad |
+| Productos | Crear, editar, duplicar, borrar; estado (borrador, publicado, oculto, archivado); precio, referencia, tallas, categorías, SEO propio; colores con sus fotos (frente, espalda, lado, detalle) y foto sin fondo para la portada |
+| Inventario | Unidades por color y talla (opcional por producto); las tallas en 0 salen como agotadas; historial de movimientos |
+| Imágenes | Biblioteca: subir, buscar, texto alternativo, reemplazar, papelera y recuperar, liberar espacio |
+| Página principal | Orden y visibilidad de secciones, textos y jeans de la portada, textos de Colección, Mujer, La tienda, Hombre, ficha y 404 |
+| Banners | Aviso en la barra superior o bloques en la portada, con foto, botón y fechas de inicio y fin |
+| Diseño e identidad | Logo, ícono, imagen para compartir, colores y tipografía |
+| Menús | Menú principal y pie de página |
+| Pedidos | Los pedidos enviados por WhatsApp desde la web: estados (nuevo, confirmado, entregado, cancelado), nota interna, CSV. Confirmar descuenta inventario; cancelar lo devuelve |
+| Información comercial | Nombre, WhatsApp, teléfono, correo, redes, dirección, mapa y horario |
+| WhatsApp | Saludo y cierre del mensaje del pedido, inicio de la consulta, botón flotante y «Comprar ahora» |
+| SEO | Títulos y descripciones de Inicio, Hombre y Mujer; permitir o no que Google indexe |
+| Páginas y políticas | Privacidad, términos, cambios, envíos, preguntas frecuentes y las que quieras crear |
+| Seguridad | Cambiar contraseña, sesiones abiertas (cerrar una o todas), últimos intentos de acceso |
+| Historial | Quién cambió qué y cuándo; volver a cualquier versión publicada |
+| Copias de seguridad | Crear, revisar, descargar, subir y restaurar |
+| Configuración | Guardar pedidos, copias automáticas, duración de la sesión, datos del sistema |
 
-Hosting recomendado: **Vercel** (gratis para este tamaño, HTTPS automático, CDN, mitigación DDoS
-incluida). Alternativa equivalente: Cloudflare Pages. Dominio sugerido: `.com.co` o `.co`
-(registro local) o `.com`. Si se pone Cloudflare delante de Vercel: DNS en modo «solo DNS»
-(nube gris) o seguir la guía de Vercel para proxy; el WAF de Cloudflare se puede sumar.
+**Borrador y publicación:** lo que se edita queda en borrador. «Vista previa» muestra la tienda
+tal como quedará (solo a ti); «Publicar cambios» la pone en vivo. Cada publicación se guarda
+(las últimas 60) y desde Historial se puede volver a cualquiera. El inventario, los pedidos y la
+configuración se aplican al instante (no necesitan publicarse).
+
+## Copias de seguridad
+
+- **Automática** una vez al día (se guardan las últimas 14; se cambia en Configuración).
+- **Manual**: Copias de seguridad → «Crear copia». Cada copia es un `.tar.gz` con la base completa
+  y todas las fotos subidas, más un manifiesto con la huella SHA-256 de cada archivo.
+- **Descargar**: solo con sesión iniciada (las copias no están en la carpeta pública).
+  Descarga una de vez en cuando y guárdala fuera del servidor.
+- **Restaurar**: se revisa la copia completa antes de tocar nada, se guarda una copia de lo actual
+  («Antes de restaurar») y si algo falla a mitad se vuelve a lo que había. La contraseña y las
+  sesiones de ahora se conservan.
+- **Subir**: una copia descargada antes se puede subir (se revisa entera) y restaurar.
+
+## Publicar en un hosting con Node.js (ej. Hostinger)
+
+1. Crear la aplicación Node.js apuntando a este repositorio (rama `admin`), comando de
+   compilación `npm run build`, comando de inicio `npm start`.
+2. Variables de entorno (ver `.env.example`): `SITE_URL=https://tudominio.com`,
+   `DATA_DIR=` una carpeta fuera del código, `TRUST_PROXY=1` (el hosting pone un proxy delante),
+   `PORT` si el hosting lo pide.
+3. Crear el administrador (consola: `npm run admin:crear`, o `ADMIN_USUARIO` + `ADMIN_CLAVE_HASH`).
+4. Activar HTTPS en el dominio. Con `SITE_URL` en https las cookies son `Secure` y `__Host-`.
 
 ## Seguridad
 
 Implementado:
-- Sitio 100 % estático: sin servidor, base de datos, panel ni formularios que envíen datos a
-  un servidor → no hay superficie para inyección SQL, CSRF, robo de sesiones ni fuerza bruta.
-- `Content-Security-Policy` estricta: solo recursos propios; scripts y estilos en línea por
-  huella sha256 (sin `unsafe-inline`), `frame-ancestors 'none'`, `object-src 'none'`,
-  `upgrade-insecure-requests`. Se regenera sola en cada `npm run build`.
-- HSTS 2 años, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
-  `Permissions-Policy` (cámara, micrófono, ubicación, pagos bloqueados), COOP,
-  `Cross-Origin-Resource-Policy` en fotos, video y fuentes (nadie las incrusta).
-- XSS: los datos del usuario (nombre, pedido) nunca se insertan como HTML (solo `textContent`).
-- Validación: el nombre se limpia (caracteres de control e invisibles fuera, 60 máx.) y solo
-  acepta letras; el pedido guardado en el navegador se valida contra el catálogo al leerlo
-  (producto, color y talla deben existir; cantidad 1–20; máx. 30 líneas).
-- Enlaces externos con `rel="noopener noreferrer"`. Sin claves ni secretos en el código.
-- `npm audit`: 0 vulnerabilidades (29-nov-2026).
+- Contraseña con **scrypt** (N=32768, sal aleatoria); nunca se guarda ni se registra en texto.
+- Sesión en el servidor: cookie `HttpOnly`, `SameSite=Strict`, `Secure` + prefijo `__Host-` con
+  HTTPS; en la base solo se guarda el hash del token. Vence a las 8 h o tras 2 h sin uso.
+- **Fuerza bruta:** bloqueo de 15 minutos tras 5 intentos fallidos por IP (y 10 por usuario en
+  una hora); mismo tiempo de respuesta exista o no el usuario.
+- **CSRF:** token por sesión en cada formulario + verificación de origen en todo envío.
+- Todas las rutas `/admin/` se revisan en el servidor (no basta con esconder botones): sin sesión,
+  redirigen a entrar; los envíos sin sesión o sin token dan 403. Métodos distintos de GET, HEAD y
+  POST dan 405. Tamaño máximo por envío.
+- **SQL:** solo consultas parametrizadas; transacciones; claves foráneas y restricciones.
+- **XSS:** las plantillas escapan todo; las páginas editables usan un formato mínimo (sin HTML) y
+  solo aceptan enlaces del sitio, https, mailto y tel. CSP estricta con huellas sha256 (sin
+  `unsafe-inline`), `frame-ancestors 'none'`.
+- **Subidas:** se revisa el contenido real del archivo (no la extensión): solo JPEG, PNG, WebP y
+  AVIF; sin SVG ni HTML; máximo 15 MB; se vuelven a generar con `sharp` (se pierden metadatos y
+  cualquier contenido escondido); nombres aleatorios; sin rutas (`..`) posibles.
+- **Pedidos:** el servidor recalcula productos, precios y existencias con lo publicado; lo que
+  mande el navegador no cambia precios. Límite de 15 pedidos cada 10 minutos por IP.
+- Historial de todas las acciones del panel (quién, qué, cuándo, IP).
+- Errores técnicos nunca se muestran (solo un mensaje genérico); `/admin/` y `/api/` fuera de
+  Google (robots + noindex).
+- `npm audit`: 5 avisos moderados en `css-what` (dependencia de `svgo`, que Astro usa al compilar);
+  no afecta al servidor porque nunca procesa selectores CSS de visitantes. Se resolverá al
+  actualizar Astro.
 
-Externo / pendiente:
-- Rate limiting y protección anti-bots: no aplica sin formularios ni API; la capa de Vercel
-  absorbe tráfico abusivo. Si se agrega un formulario o API, añadir límite por IP y captcha.
-- Respaldo: el código vive en GitHub (`DEIV0510/lucky`) y Vercel guarda cada despliegue
-  (se puede volver a uno anterior en un clic). Guardar aparte el material original (`LUCKY`).
-- Activar 2FA en GitHub y Vercel.
-- Ningún sitio es invulnerable: revisar dependencias con `npm audit` antes de cada cambio grande.
+Pendiente o externo:
+- Activar 2FA en GitHub y en el hosting.
+- Guardar copias fuera del servidor (descargarlas) de vez en cuando.
+- Ningún sistema es invulnerable: mantener Node y las dependencias al día.
 
-## Pruebas hechas (9-dic-2026, fotos nuevas: 11 jeans + ropa de mujer)
+## Pruebas hechas (18-dic-2026, rama `admin`)
 
-- Playwright + Chrome sobre `dist/`: los 11 jeans (color, talla, agregar al pedido, fotos de la
-  ficha), las 262 páginas nuevas (Hombre, Mujer, 7 categorías y 253 fichas) con todas sus fotos
-  cargadas, un solo h1 y enlace de WhatsApp correcto; sin desborde a 360 px; sin errores de
-  consola ni respuestas 4xx.
-- `astro check` 0 errores · 278 páginas · 0 enlaces rotos.
-- Lighthouse móvil: `/mujer/` 98 · 100 · 100 · 100 (LCP 2,4 s, CLS 0); ficha de prenda
-  99 · 100 · 100 · 100 (LCP 2,0 s, CLS 0).
-
-### 1-dic-2026 (ajuste de rótulos, hero y zonas táctiles)
-
-- 76 pruebas de punta a punta (Playwright + Chrome) sobre `dist/` con las cabeceras de
-  `vercel.json`: 8 páginas (404 incluida) con todas sus imágenes, precios y tallas de las 3
-  referencias, 6 tonos con su foto, compra rápida, ficha con color en la URL, pedido (subtotal
-  $290.000 → subir/bajar cantidad → quitar → $210.000), nombre vacío / con código, mensaje de
-  WhatsApp completo, almacenamiento manipulado, móvil 390 px (sin desborde, dos columnas,
-  menú, barra de pedido, zonas táctiles ≥ 40 px), pantalla de carga (2,3 s, no se repite en la
-  sesión, no aparece con movimiento reducido), sin errores de consola ni de CSP.
-- `astro check` 0 errores · 0 enlaces rotos · `npm audit` 0 vulnerabilidades.
-- Lighthouse (local): portada móvil 97 · 100 · 100 · 100 (LCP 2,6 s en 4G lenta simulada,
-  CLS 0, TBT 0); ficha móvil 100 · 100 · 100 · 100; escritorio 100 · 100 · 100 · 100.
-
-### Anteriores (29-nov-2026)
-
-- 54 pruebas de punta a punta (Playwright + Chrome): pantalla de carga, imágenes, precios,
-  variantes, tallas, compra rápida, ficha con color en URL, pedido (cálculos, quitar,
-  cantidades), nombre inválido / con código, mensaje de WhatsApp, almacenamiento manipulado,
-  menú móvil, barra de pedido, video, sin desborde a 320 y 390 px, sin errores de consola ni
-  violaciones de CSP.
-- `astro check` sin errores · 0 enlaces rotos · `npm audit` limpio.
-- Lighthouse (local, sin CDN): portada móvil 96 · 100 · 100 · 100 (LCP 2,7 s simulado en 4G
-  lenta, CLS 0); portada escritorio 100 · 100 · 100 · 100; fichas móvil 100 · 100 · 100 · 100.
+Con Playwright + Chrome sobre `npm run build` + `node servidor.mjs` y una base de prueba:
+- Sin sesión: las 26 rutas del panel redirigen a entrar; variantes de URL (`/Admin/`, `//`,
+  `%2e%2e`, `%61dmin`) no dejan pasar; POST sin sesión, sin origen o de otro origen → 403;
+  PUT/DELETE/PATCH → 405; la base, `.env`, el código y las copias no se pueden descargar.
+- Login: contraseña mala → 401; correcto → vuelve a la página pedida; cookie HttpOnly + Strict;
+  6.º intento fallido → bloqueado (ni con la clave correcta); sesión vencida, inactiva o con
+  cookie inventada → pide entrar; en la base la contraseña queda como hash scrypt.
+- CSRF: POST con sesión pero sin token o con token falso → 403.
+- Las 24 pantallas del panel cargan; editar producto, subir foto a un color, rechazar SVG, HTML
+  disfrazado de JPG y JPG falso; biblioteca; publicar y ver el cambio en la tienda; el borrador
+  no se ve en público pero sí en vista previa; volver a una versión publicada.
+- Banner en la barra, horario, mensaje de WhatsApp y página de preguntas frecuentes (con
+  `<script>` y enlace `javascript:` neutralizados) publicados y visibles.
+- Inventario y movimientos; pedido real desde la web → aparece en el panel → confirmado; CSV.
+- Copias: crear, revisar, descargar, restaurar (deshace lo posterior y la sesión sigue), rechazar
+  un archivo falso, subir una copia real.
+- Cambiar contraseña (con la actual mala → error), salir, la clave vieja ya no sirve, la nueva sí.
+- Tras reiniciar el servidor todo sigue (productos, banners, horario, páginas, fotos subidas).
+- Móvil 390 px sin desborde; sin errores de consola salvo los 401/403/400 provocados a propósito.
+- `astro check`: 0 errores.

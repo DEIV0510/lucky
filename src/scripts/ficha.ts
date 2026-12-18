@@ -1,12 +1,13 @@
 // Ficha de producto: color (con URL ?color=), talla, cantidad, agregar y comprar ahora.
-import { productos, precio } from '../data/productos';
+import { precio, nombreVista, fotoPrincipal } from '../lib/sitio';
+import type { Vista } from '../lib/tipos';
+import { productos } from './datos';
 import { pedido, MAX_Q } from './pedido';
 import { abrePedidoEnNombre } from './pedido-ui';
 import { $, $$, cambiaFoto, grupoRadio, vuela } from './util';
-import { nombreVista, type Vista } from '../lib/imagenes';
 
 const raiz = $('[data-ficha]');
-const p = productos.find((x) => x.slug === raiz?.dataset.ficha);
+const p = productos().find((x) => x.slug === raiz?.dataset.ficha);
 
 if (raiz && p) {
   let v = p.variantes[0];
@@ -45,8 +46,16 @@ if (raiz && p) {
         v = nueva;
         $('[data-ficha-color]', raiz)!.textContent = v.nombre;
         const alt = (k: number) => `${p.nombre} ${p.ref} color ${v.nombre.toLowerCase()}, ${nombreVista[vistas[k]]}`;
-        if (inicio) fotos.forEach((pic, k) => cambiaFoto(pic, v.foto, vistas[k], alt(k), false));
-        else fotos.forEach((pic, k) => setTimeout(() => cambiaFoto(pic, v.foto, vistas[k], alt(k)), k * 90));
+        // la foto de cada vista (si este color no la tiene, ese cuadro se oculta)
+        const de = (k: number) => (vistas[k] === 'frente' ? fotoPrincipal(v) : v.vistas[vistas[k]]);
+        fotos.forEach((pic, k) => {
+          const f = de(k);
+          pic.hidden = !f;
+          if (!f) return;
+          if (inicio) cambiaFoto(pic, f, alt(k), false);
+          else setTimeout(() => cambiaFoto(pic, f, alt(k)), k * 90);
+        });
+        marcaAgotadas();
         const u = new URL(location.href);
         if (v === p.variantes[0]) u.searchParams.delete('color');
         else u.searchParams.set('color', v.color);
@@ -59,6 +68,17 @@ if (raiz && p) {
   const pedidoUrl = new URLSearchParams(location.search).get('color');
   if (pedidoUrl && elige && p.variantes.some((x) => x.color === pedidoUrl)) elige(pedidoUrl);
   inicio = false;
+
+  // tallas sin unidades del color elegido (solo si la tienda lleva inventario)
+  function marcaAgotadas() {
+    const sin = new Set(v.agotadas ?? []);
+    $$<HTMLInputElement>('input[name="talla"]', tallas).forEach((i) => {
+      const agotada = sin.has(i.value);
+      i.disabled = agotada;
+      if (agotada) i.checked = false;
+      i.closest('.talla')?.classList.toggle('agotada', agotada);
+    });
+  }
 
   tallas.addEventListener('change', () => {
     aviso.textContent = '';
@@ -75,7 +95,10 @@ if (raiz && p) {
       tallas.querySelector('input')?.focus();
       return;
     }
-    pedido.agregar(p.slug, v.color, Number(t.value), q);
+    if (!pedido.agregar(p.slug, v.color, t.value, q)) {
+      aviso.textContent = 'Esa talla ya no está disponible.';
+      return;
+    }
     if (accion === 'comprar') abrePedidoEnNombre();
     else if (e.submitter) await vuela(e.submitter);
   });

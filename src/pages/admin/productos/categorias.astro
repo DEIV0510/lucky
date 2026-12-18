@@ -1,0 +1,125 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { todos } from '../../../server/db';
+import { Datos, volver, mensajeError, aSlug, SLUG } from '../../../server/panel';
+import { crearCategoria, guardarCategoria, borrarCategoria, moverCategoria, type DatosCategoria } from '../../../server/productos';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/productos/categorias/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const id = d.entero('id', 1, 1e9);
+  const datos = (): DatosCategoria => ({
+    nombre: d.linea('nombre', 60),
+    singular: d.linea('singular', 60),
+    slug: (d.linea('slug', 40) || aSlug(d.linea('nombre', 60), 40)).toLowerCase(),
+    intro: d.texto('intro', 400).replace(/\n/g, ' '),
+    visible: d.si('visible'),
+    seo_titulo: d.linea('seo_titulo', 120),
+    seo_descripcion: d.texto('seo_descripcion', 300).replace(/\n/g, ' '),
+  });
+  try {
+    if (d.accion === 'crear') {
+      const n = crearCategoria(datos(), admin.id);
+      return volver(Astro, `${aqui}#cat-${n}`, 'ok', 'Categoría creada.');
+    }
+    if (!id) throw new Error('Falta la categoría.');
+    if (d.accion === 'guardar') guardarCategoria(id, datos(), admin.id);
+    else if (d.accion === 'borrar') borrarCategoria(id, admin.id);
+    else if (d.accion === 'arriba' || d.accion === 'abajo') moverCategoria(id, d.accion === 'arriba' ? -1 : 1, admin.id);
+    else throw new Error('Acción desconocida.');
+    return volver(Astro, `${aqui}#cat-${id}`, 'ok', d.accion === 'borrar' ? 'Categoría borrada.' : 'Guardado.');
+  } catch (e) {
+    return volver(Astro, id ? `${aqui}#cat-${id}` : aqui, 'error', mensajeError(e));
+  }
+}
+const cats = todos(
+  'SELECT c.*, (SELECT COUNT(*) FROM producto_categorias pc JOIN productos p ON p.id = pc.producto_id WHERE pc.categoria_id = c.id AND p.estado = \'publicado\') AS n FROM categorias c ORDER BY orden, id',
+);
+---
+
+<Admin titulo="Categorías" descripcion="Las categorías de Mujer: cada una tiene su página (/mujer/vestidos/, /mujer/jeans/…)." migas={[{ texto: 'Productos', href: '/admin/productos/' }]}>
+  {
+    cats.map((c, i) => (
+      <form method="post" class="caja" id={`cat-${c.id}`} data-cuidar>
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="hidden" name="id" value={c.id} />
+        <div class="caja__cab">
+          <h2>
+            {c.nombre} <span class="chico suave">· {c.n} prendas publicadas</span>
+          </h2>
+          <div class="fila">
+            <button class="btn btn--sec btn--chico" name="accion" value="arriba" disabled={i === 0} aria-label="Subir">↑</button>
+            <button class="btn btn--sec btn--chico" name="accion" value="abajo" disabled={i === cats.length - 1} aria-label="Bajar">↓</button>
+            <a class="chico" href={`/admin/productos/?cat=${c.id}`}>Ver prendas</a>
+          </div>
+        </div>
+        <div class="campos">
+          <label class="campo">
+            <span>Nombre (plural)</span>
+            <input type="text" name="nombre" value={c.nombre} maxlength="60" required />
+          </label>
+          <label class="campo">
+            <span>Singular</span>
+            <input type="text" name="singular" value={c.singular} maxlength="60" required />
+          </label>
+          <label class="campo">
+            <span>Dirección</span>
+            <input type="text" name="slug" value={c.slug} maxlength="40" pattern={SLUG.source} required />
+            <small>/mujer/{c.slug}/</small>
+          </label>
+          <label class="marca">
+            <input type="checkbox" name="visible" value="1" checked={!!c.visible} />
+            <span>Visible en la tienda</span>
+          </label>
+          <label class="campo campo--ancho">
+            <span>Texto de presentación</span>
+            <textarea name="intro" maxlength="400" rows="2">{c.intro}</textarea>
+          </label>
+          <label class="campo">
+            <span>Título para Google</span>
+            <input type="text" name="seo_titulo" value={c.seo_titulo} maxlength="120" data-contar="60" placeholder="Automático" />
+          </label>
+          <label class="campo campo--ancho">
+            <span>Descripción para Google</span>
+            <textarea name="seo_descripcion" maxlength="300" rows="2" data-contar="160" placeholder="Automática">{c.seo_descripcion}</textarea>
+          </label>
+        </div>
+        <div class="acciones">
+          <button class="btn" name="accion" value="guardar">Guardar</button>
+          <button class="enlace enlace--peligro chico" name="accion" value="borrar" data-confirmar={`¿Borrar la categoría «${c.nombre}»?`} formnovalidate>
+            Borrar
+          </button>
+        </div>
+      </form>
+    ))
+  }
+
+  <form method="post" class="caja">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <h2>Nueva categoría</h2>
+    <div class="campos">
+      <label class="campo">
+        <span>Nombre (plural)</span>
+        <input type="text" name="nombre" maxlength="60" required placeholder="Ej.: Chaquetas" />
+      </label>
+      <label class="campo">
+        <span>Singular</span>
+        <input type="text" name="singular" maxlength="60" required placeholder="Ej.: Chaqueta" />
+      </label>
+      <label class="campo">
+        <span>Dirección (opcional)</span>
+        <input type="text" name="slug" maxlength="40" pattern={SLUG.source} placeholder="Se arma con el nombre" />
+      </label>
+      <label class="marca">
+        <input type="checkbox" name="visible" value="1" checked />
+        <span>Visible en la tienda</span>
+      </label>
+      <label class="campo campo--ancho">
+        <span>Texto de presentación</span>
+        <textarea name="intro" maxlength="400" rows="2"></textarea>
+      </label>
+    </div>
+    <button class="btn" name="accion" value="crear">Crear categoría</button>
+  </form>
+</Admin>

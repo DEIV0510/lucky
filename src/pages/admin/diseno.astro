@@ -1,0 +1,186 @@
+---
+// Identidad: logo, ícono, imagen para compartir, colores y tipografía.
+import Admin from '../../layouts/Admin.astro';
+import { uno } from '../../server/db';
+import { ajuste, ponAjuste, COLORES_BASE } from '../../server/ajustes';
+import { registrar } from '../../server/auditoria';
+import { Datos, volver, mensajeError, colorHex } from '../../server/panel';
+import { subir } from '../../server/fotos';
+import { fotoDeFila } from '../../server/sitio';
+import { FUENTES } from '../../lib/tema';
+import { src } from '../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/diseno/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const marca = ajuste('marca');
+  try {
+    switch (d.accion) {
+      case 'logo':
+      case 'icono':
+      case 'og': {
+        const a = d.archivo('archivo');
+        if (!a) throw new Error('Elige un archivo.');
+        const id = await subir(a, admin.id, d.accion, d.accion === 'logo' ? 'LUCKY STORE' : '');
+        marca[d.accion] = id;
+        ponAjuste('marca', marca);
+        registrar(admin.id, 'editar', 'marca', d.accion, `Cambió ${d.accion === 'logo' ? 'el logo' : d.accion === 'icono' ? 'el ícono del sitio' : 'la imagen para compartir'}`);
+        return volver(Astro, `${aqui}#${d.accion}`, 'ok', 'Guardado en el borrador. Publica para que se vea en la tienda.');
+      }
+      case 'logo-original':
+      case 'icono-original':
+      case 'og-original': {
+        const k = d.accion.split('-')[0] as 'logo' | 'icono' | 'og';
+        marca[k] = k === 'logo' ? 'logo' : null;
+        ponAjuste('marca', marca);
+        registrar(admin.id, 'editar', 'marca', k, `Volvió ${k === 'logo' ? 'al logo original' : k === 'icono' ? 'al ícono original' : 'a la imagen para compartir original'}`);
+        return volver(Astro, `${aqui}#${k}`, 'ok', 'Se usará el original.');
+      }
+      case 'colores': {
+        const tema = ajuste('tema');
+        const colores: Record<string, string> = {};
+        for (const [k, c] of Object.entries(COLORES_BASE)) {
+          const v = colorHex(d.linea(`c_${k}`, 7));
+          if (v && v !== c.valor) colores[k] = v;
+        }
+        tema.colores = colores;
+        ponAjuste('tema', tema);
+        registrar(admin.id, 'editar', 'tema', 'colores', `Cambió los colores del sitio (${Object.keys(colores).length} distintos del original)`, { colores });
+        return volver(Astro, `${aqui}#colores`, 'ok', 'Colores guardados en el borrador. Revísalos con «Vista previa» antes de publicar.');
+      }
+      case 'colores-original': {
+        const tema = ajuste('tema');
+        tema.colores = {};
+        ponAjuste('tema', tema);
+        registrar(admin.id, 'editar', 'tema', 'colores', 'Volvió a los colores originales');
+        return volver(Astro, `${aqui}#colores`, 'ok', 'Colores originales restablecidos.');
+      }
+      case 'fuente': {
+        const tema = ajuste('tema');
+        tema.fuente = d.uno('fuente', Object.keys(FUENTES) as (keyof typeof FUENTES)[], 'archivo');
+        ponAjuste('tema', tema);
+        registrar(admin.id, 'editar', 'tema', 'fuente', `Cambió la tipografía a «${FUENTES[tema.fuente].nombre}»`);
+        return volver(Astro, `${aqui}#fuente`, 'ok', 'Tipografía guardada.');
+      }
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, aqui, 'error', mensajeError(e));
+  }
+}
+const marca = ajuste('marca');
+const tema = ajuste('tema');
+const foto = (id: string | null) => {
+  const f = id ? uno('SELECT * FROM fotos WHERE id = ?', id) : undefined;
+  return f ? fotoDeFila(f) : null;
+};
+const logo = foto(marca.logo || 'logo');
+const icono = marca.icono ? uno('SELECT id, version FROM fotos WHERE id = ?', marca.icono) : undefined;
+const og = foto(marca.og);
+const iconoSrc = icono ? `/media/${icono.id}-v${icono.version}-i192.png` : '/img/icon-192.png';
+const ogSrc = og ? og.og || src(og, 600) : '/img/og-lucky-store.jpg';
+---
+
+<Admin titulo="Diseño e identidad" descripcion="Logo, ícono, imagen para redes, colores y tipografía. Los cambios quedan en borrador: revísalos con «Vista previa».">
+  <div class="rejilla rejilla--2">
+    <section class="caja" id="logo">
+      <h2>Logo</h2>
+      <p class="caja__nota">Se ve en el encabezado, el menú y la pantalla de carga. Mejor PNG o WebP con fondo transparente.</p>
+      {logo && <div class="logo-previa"><img src={src(logo, 240)} alt="Logo actual" width="120" height="120" /></div>}
+      <form method="post" enctype="multipart/form-data" class="acciones">
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="file" name="archivo" accept="image/png,image/webp,image/avif,image/jpeg" required />
+        <button class="btn btn--sec" name="accion" value="logo">Subir logo</button>
+      </form>
+      {
+        marca.logo && marca.logo !== 'logo' && (
+          <form method="post" class="acciones">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <button class="enlace chico" name="accion" value="logo-original">Volver al logo original</button>
+          </form>
+        )
+      }
+    </section>
+
+    <section class="caja" id="icono">
+      <h2>Ícono del sitio</h2>
+      <p class="caja__nota">El que se ve en la pestaña del navegador y al guardar la tienda en el celular. Imagen cuadrada de 512 px o más.</p>
+      <div class="logo-previa logo-previa--claro"><img src={iconoSrc} alt="Ícono actual" width="64" height="64" /></div>
+      <form method="post" enctype="multipart/form-data" class="acciones">
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="file" name="archivo" accept="image/png,image/webp,image/avif,image/jpeg" required />
+        <button class="btn btn--sec" name="accion" value="icono">Subir ícono</button>
+      </form>
+      {
+        marca.icono && (
+          <form method="post" class="acciones">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <button class="enlace chico" name="accion" value="icono-original">Volver al ícono original</button>
+          </form>
+        )
+      }
+    </section>
+  </div>
+
+  <section class="caja" id="og">
+    <h2>Imagen para compartir</h2>
+    <p class="caja__nota">La que aparece al mandar el enlace de la tienda por WhatsApp, Facebook o Instagram. Se recorta a 1200 × 630.</p>
+    <img src={ogSrc} alt="Imagen para compartir actual" width="300" height="158" />
+    <form method="post" enctype="multipart/form-data" class="acciones">
+      <input type="hidden" name="_csrf" value={admin.csrf} />
+      <input type="file" name="archivo" accept="image/png,image/webp,image/avif,image/jpeg" required />
+      <button class="btn btn--sec" name="accion" value="og">Subir imagen</button>
+    </form>
+    {
+      marca.og && (
+        <form method="post" class="acciones">
+          <input type="hidden" name="_csrf" value={admin.csrf} />
+          <button class="enlace chico" name="accion" value="og-original">Volver a la original</button>
+        </form>
+      )
+    }
+  </section>
+
+  <form method="post" class="caja" id="colores" data-cuidar>
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <h2>Colores</h2>
+    <p class="caja__nota">El trébol verde es solo un acento: si cambias los colores, cuida que el texto se siga leyendo bien.</p>
+    <div class="campos">
+      {
+        Object.entries(COLORES_BASE).map(([k, c]) => {
+          const v = tema.colores[k] || c.valor;
+          return (
+            <label class="campo">
+              <span>{c.nombre}</span>
+              <span class="fila">
+                <input type="color" value={v} data-par={`c-${k}`} aria-label={`Elegir ${c.nombre}`} />
+                <input type="text" id={`c-${k}`} name={`c_${k}`} value={v} maxlength="7" pattern="#[0-9a-fA-F]{6}" />
+              </span>
+              <small>{c.uso}{tema.colores[k] ? ' · cambiado' : ''}</small>
+            </label>
+          );
+        })
+      }
+    </div>
+    <div class="acciones">
+      <button class="btn" name="accion" value="colores">Guardar colores</button>
+      <button class="enlace chico" name="accion" value="colores-original" data-confirmar="¿Volver a todos los colores originales?" formnovalidate>Volver a los originales</button>
+    </div>
+  </form>
+
+  <form method="post" class="caja" id="fuente">
+    <input type="hidden" name="_csrf" value={admin.csrf} />
+    <h2>Tipografía</h2>
+    <p class="caja__nota">Solo fuentes guardadas en el propio servidor (no se cargan de otros sitios).</p>
+    {
+      Object.entries(FUENTES).map(([k, f]) => (
+        <label class="marca">
+          <input type="radio" name="fuente" value={k} checked={tema.fuente === k} />
+          <span>{f.nombre}</span>
+        </label>
+      ))
+    }
+    <button class="btn btn--sec" name="accion" value="fuente">Guardar tipografía</button>
+  </form>
+</Admin>

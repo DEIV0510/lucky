@@ -1,50 +1,68 @@
 ---
-import { logo } from '../lib/imagenes';
-import { productos, urlProducto } from '../data/productos';
-import { TIENDA, enlaces, redes } from '../data/tienda';
-import { categorias, idsCategorias, urlCategoria } from '../lib/catalogo';
-const d = TIENDA.direccion;
+import { srcset, src, urlProducto, enlaces, redes, urlCategoria, deCategoria } from '../lib/sitio';
+import { conSaltos } from '../lib/texto';
+
+const s = Astro.locals.sitio;
+const T = s.tienda;
+const d = T.direccion;
+const e = enlaces(T);
+const rs = redes(T);
+const logo = s.marca.logo;
 const anio = new Date().getFullYear();
+const categorias = s.categorias.filter((c) => deCategoria(s, c.id).length > 0);
+const legales = s.paginas.filter((p) => p.enPie);
 ---
 
 <footer class="pie oscuro" id="contacto">
   <div class="wrap">
     <div class="pie__marca">
-      <picture>
-        <source type="image/avif" srcset={logo.srcset('avif')} sizes="120px" />
-        <img src={logo.src(240)} srcset={logo.srcset('webp')} sizes="120px" width="120" height="120" alt="LUCKY STORE" loading="lazy" decoding="async" />
-      </picture>
-      <p class="pie__lema display">Tu estilo.<br />Tu actitud.<br />Tu suerte.</p>
+      {
+        logo && (
+          <picture>
+            <source type="image/avif" srcset={srcset(logo, 'avif')} sizes="120px" />
+            <img src={src(logo, 240)} srcset={srcset(logo, 'webp')} sizes="120px" width="120" height="120" alt={T.nombre} loading="lazy" decoding="async" />
+          </picture>
+        )
+      }
+      {s.textos.pie.lema && <p class="pie__lema display" set:html={conSaltos(s.textos.pie.lema)} />}
     </div>
 
     <div class="pie__cols">
       <nav aria-label="Navegación del pie">
         <h2 class="etiqueta">Navegación</h2>
         <ul>
-          <li><a class="enlace" href="/">Inicio</a></li>
-          <li><a class="enlace" href="/hombre/">Hombre</a></li>
-          <li><a class="enlace" href="/mujer/">Mujer</a></li>
-          <li><a class="enlace" href="/#angulos">Ángulos</a></li>
-          <li><a class="enlace" href="/#tienda">La tienda</a></li>
-        </ul>
-        <h2 class="etiqueta pie__h2b">Ropa de mujer</h2>
-        <ul>
           {
-            idsCategorias.map((id) => (
+            s.menuPie.map((m) => (
               <li>
-                <a class="enlace" href={urlCategoria(id)}>
-                  {categorias[id].nombre}
+                <a class="enlace" href={m.href}>
+                  {m.texto}
                 </a>
               </li>
             ))
           }
         </ul>
+        {
+          categorias.length > 0 && (
+            <>
+              <h2 class="etiqueta pie__h2b">Ropa de mujer</h2>
+              <ul>
+                {categorias.map((c) => (
+                  <li>
+                    <a class="enlace" href={urlCategoria(c.id)}>
+                      {c.nombre}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )
+        }
       </nav>
       <nav aria-label="Jeans de hombre">
         <h2 class="etiqueta">Jeans de hombre</h2>
         <ul>
           {
-            productos.map((p) => (
+            s.productos.map((p) => (
               <li>
                 <a class="enlace" href={urlProducto(p)}>
                   {p.nombre} · {p.ref}
@@ -57,31 +75,30 @@ const anio = new Date().getFullYear();
       <div>
         <h2 class="etiqueta">Ubicación</h2>
         <address>
-          {TIENDA.nombre}<br />
-          {d.calle}<br />
-          {d.barrio}<br />
-          {d.ciudad}, {d.departamento}<br />
+          {T.nombre}<br />
+          {d.calle && <>{d.calle}<br /></>}
+          {d.barrio && <>{d.barrio}<br /></>}
+          {[d.ciudad, d.departamento].filter(Boolean).join(', ')}<br />
           {d.pais}
         </address>
-        <a class="enlace pie__llegar" href={enlaces.comoLlegar} target="_blank" rel="noopener noreferrer">Cómo llegar ↗</a>
+        <a class="enlace pie__llegar" href={e.comoLlegar} target="_blank" rel="noopener noreferrer">Cómo llegar ↗</a>
       </div>
       <div>
         <h2 class="etiqueta">Contacto</h2>
         <ul>
-          {enlaces.whatsapp && <li><a class="enlace" href={enlaces.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></li>}
-          {redes.map((r) => <li><a class="enlace" href={r.href} target="_blank" rel="noopener noreferrer">{r.nombre} ↗</a></li>)}
-          {enlaces.correo && <li><a class="enlace" href={enlaces.correo}>{TIENDA.correo}</a></li>}
-          <li><a class="enlace" href={enlaces.mapa} target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a></li>
+          {e.whatsapp && <li><a class="enlace" href={e.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></li>}
+          {rs.map((r) => <li><a class="enlace" href={r.href} target="_blank" rel="noopener noreferrer">{r.nombre} ↗</a></li>)}
+          {e.telefono && <li><a class="enlace" href={e.telefono}>{T.telefono}</a></li>}
+          {e.correo && <li><a class="enlace" href={e.correo}>{T.correo}</a></li>}
+          <li><a class="enlace" href={e.mapa} target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a></li>
         </ul>
       </div>
     </div>
 
     <div class="pie__base">
-      <p class="etiqueta">© {anio} {TIENDA.nombre} · {d.ciudad}, {d.departamento}</p>
+      <p class="etiqueta">© {anio} {T.nombre}{d.ciudad && <> · {[d.ciudad, d.departamento].filter(Boolean).join(', ')}</>}</p>
       <ul class="pie__legal">
-        <li><a class="etiqueta" href="/privacidad/">Privacidad</a></li>
-        <li><a class="etiqueta" href="/terminos/">Términos y condiciones</a></li>
-        <li><a class="etiqueta" href="/cambios-y-devoluciones/">Cambios y devoluciones</a></li>
+        {legales.map((p) => <li><a class="etiqueta" href={`/${p.slug}/`}>{p.titulo}</a></li>)}
       </ul>
     </div>
   </div>

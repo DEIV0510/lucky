@@ -3,7 +3,6 @@ import '../styles/fuentes.css';
 import '../styles/global.css';
 import '../styles/dialogos.css';
 import fuentes from '../data/fuentes.json';
-import imagenes from '../data/imagenes.json';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Menu from '../components/Menu.astro';
@@ -11,8 +10,11 @@ import Pedido from '../components/Pedido.astro';
 import CompraRapida from '../components/CompraRapida.astro';
 import Flotantes from '../components/Flotantes.astro';
 import Loader from '../components/Loader.astro';
-import { productos } from '../data/productos';
-import { TIENDA, enlaces, redes } from '../data/tienda';
+import VistaPrevia from '../components/VistaPrevia.astro';
+import { enlaces, redes, jsonEmbebido, resumenPrecios } from '../lib/sitio';
+import { estiloTema } from '../lib/tema';
+import { bannersActivos } from '../lib/banners';
+import type { DatosCliente } from '../lib/tipos';
 
 interface Precarga {
   imagesrcset: string;
@@ -34,77 +36,111 @@ interface Props {
   /** sin el botón flotante de WhatsApp (la página ya tiene el suyo) */
   sinWhatsapp?: boolean;
 }
-const { titulo, descripcion, imagen = '/img/og-lucky-store.jpg', tipo = 'website', jsonld = [], intro = false, indicador = false, precargas = [], noindex = false, seccion, sinWhatsapp = false } = Astro.props;
+const s = Astro.locals.sitio;
+const T = s.tienda;
+const { titulo, descripcion, imagen = s.marca.og || '/img/og-lucky-store.jpg', tipo = 'website', jsonld = [], intro = false, indicador = false, precargas = [], noindex = false, seccion, sinWhatsapp = false } = Astro.props;
 
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).href;
 const ogImg = new URL(imagen, site).href;
-const d = TIENDA.direccion;
+const d = T.direccion;
+const e = enlaces(T);
+const rs = redes(T);
+const precios = resumenPrecios(s.productos);
+const sinIndice = noindex || !s.seo.indexar || Astro.locals.vistaPrevia;
+const logo = s.marca.logo;
 
 // Negocio local (solo datos confirmados; teléfono y redes entran cuando estén configurados).
 const negocio = {
   '@context': 'https://schema.org',
   '@type': 'ClothingStore',
   '@id': new URL('/#tienda', site).href,
-  name: TIENDA.nombre,
-  slogan: TIENDA.lema,
+  name: T.nombre,
+  slogan: T.lema,
   url: new URL('/', site).href,
-  logo: new URL('/img/logo-512.png', site).href,
-  image: new URL('/img/og-lucky-store.jpg', site).href,
+  logo: new URL(logo && logo.id !== 'logo' ? `${logo.base}-${logo.webp.at(-1)}.webp` : '/img/logo-512.png', site).href,
+  image: new URL(s.marca.og || '/img/og-lucky-store.jpg', site).href,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: `${d.calle}, ${d.barrio}`,
+    streetAddress: [d.calle, d.barrio].filter(Boolean).join(', '),
     addressLocality: d.ciudad,
     addressRegion: d.departamento,
     addressCountry: d.codigoPais,
   },
-  hasMap: enlaces.mapa,
-  geo: { '@type': 'GeoCoordinates', latitude: TIENDA.mapa.lat, longitude: TIENDA.mapa.lng },
-  priceRange: `$${Math.min(...productos.map((p) => p.precio)).toLocaleString('es-CO')} – $${Math.max(...productos.map((p) => p.precio)).toLocaleString('es-CO')} COP`,
+  hasMap: e.mapa,
+  ...(T.mapa.lat != null && T.mapa.lng != null ? { geo: { '@type': 'GeoCoordinates', latitude: T.mapa.lat, longitude: T.mapa.lng } } : {}),
+  ...(s.productos.length ? { priceRange: `$${precios.min.toLocaleString('es-CO')} – $${precios.max.toLocaleString('es-CO')} COP` } : {}),
   currenciesAccepted: 'COP',
-  ...(TIENDA.whatsapp ? { telephone: `+${TIENDA.whatsapp.replace(/\D/g, '')}` } : {}),
-  ...(TIENDA.correo ? { email: TIENDA.correo } : {}),
-  ...(redes.length ? { sameAs: redes.map((r) => r.href) } : {}),
+  ...(T.whatsapp ? { telephone: `+${T.whatsapp.replace(/\D/g, '')}` } : T.telefono ? { telephone: `+${T.telefono.replace(/\D/g, '')}` } : {}),
+  ...(T.correo ? { email: T.correo } : {}),
+  ...(rs.length ? { sameAs: rs.map((r) => r.href) } : {}),
 };
 
-// Colores de las muestras y nombres para la transición foto → ficha (sin estilos en línea).
-const css =
-  Object.entries(imagenes.productos)
-    .map(([id, p]) => `.c-${id}{--c:${p.swatch}}`)
-    .join('') + productos.map((p) => `.vt-${p.ref}{view-transition-name:p-${p.ref}}`).join('');
+// Colores del tema, de las muestras y nombres para la transición foto → ficha (sin estilos en línea).
+const css = estiloTema(s);
+
+// Lo que necesita el JavaScript del navegador: catálogo con pedido y plantillas de WhatsApp.
+const cliente: DatosCliente = {
+  v: s.version,
+  tienda: { nombre: T.nombre, whatsapp: T.whatsapp },
+  plantillas: s.plantillas,
+  productos: s.productos.map((p) => ({
+    slug: p.slug,
+    nombre: p.nombre,
+    fit: p.fit,
+    ref: p.ref,
+    precio: p.precio,
+    tallas: p.tallas,
+    variantes: p.variantes.map((v) => ({ id: v.id, color: v.color, nombre: v.nombre, vistas: v.vistas, ...(v.agotadas?.length ? { agotadas: v.agotadas } : {}) })),
+  })),
+};
+const icono = s.marca.icono;
+const conAviso = bannersActivos(s, 'barra').length > 0;
 ---
 
 <!doctype html>
-<html lang="es-CO" class="no-js" data-intro={intro ? '' : undefined}>
+<html lang="es-CO" class:list={['no-js', { 'con-aviso': conAviso }]} data-intro={intro ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{titulo}</title>
     <meta name="description" content={descripcion} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" content="#0b0b0b" />
+    {sinIndice ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content={s.tema.colores.tinta || '#0b0b0b'} />
     <meta name="format-detection" content="telephone=no" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <meta property="og:type" content={tipo === 'product' ? 'product' : 'website'} />
-    <meta property="og:site_name" content={TIENDA.nombre} />
+    <meta property="og:site_name" content={T.nombre} />
     <meta property="og:locale" content="es_CO" />
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImg} />
-    <meta property="og:image:alt" content={`${TIENDA.nombre} · ${TIENDA.lema}`} />
+    <meta property="og:image:alt" content={`${T.nombre} · ${T.lema}`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="geo.region" content="CO-VAC" />
     <meta name="geo.placename" content={d.ciudad} />
 
-    <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
-    <link rel="icon" href="/img/favicon-48.png" sizes="48x48" type="image/png" />
-    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    {
+      icono ? (
+        <>
+          <link rel="icon" href={`${icono.base}-i32.png`} sizes="32x32" type="image/png" />
+          <link rel="icon" href={`${icono.base}-i48.png`} sizes="48x48" type="image/png" />
+          <link rel="apple-touch-icon" href={`${icono.base}-i180.png`} />
+        </>
+      ) : (
+        <>
+          <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png" />
+          <link rel="icon" href="/img/favicon-48.png" sizes="48x48" type="image/png" />
+          <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+        </>
+      )
+    }
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap.xml" />
 
-    <link rel="preload" href={fuentes.archivo} as="font" type="font/woff2" crossorigin />
+    {s.tema.fuente !== 'sistema' && <link rel="preload" href={fuentes.archivo} as="font" type="font/woff2" crossorigin />}
     {precargas.map((p) => <link rel="preload" as="image" href={p.href} imagesrcset={p.imagesrcset} imagesizes={p.imagesizes} type="image/avif" fetchpriority="high" />)}
 
     <script is:inline>
@@ -125,8 +161,9 @@ const css =
     </script>
     <style is:inline set:html={css}></style>
 
-    <script type="application/ld+json" set:html={JSON.stringify(negocio)} />
-    {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+    <script type="application/ld+json" set:html={jsonEmbebido(negocio)} />
+    {jsonld.map((j) => <script type="application/ld+json" set:html={jsonEmbebido(j)} />)}
+    <script type="application/json" id="datos-tienda" set:html={jsonEmbebido(cliente)} />
   </head>
   <body>
     {intro && <Loader />}
@@ -140,6 +177,7 @@ const css =
     <Menu seccion={seccion} />
     <Pedido />
     <CompraRapida />
+    {Astro.locals.vistaPrevia && <VistaPrevia />}
     <script>
       import '../scripts/main';
     </script>

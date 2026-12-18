@@ -1,18 +1,20 @@
 ---
 import Base from './Base.astro';
-import { ACTUALIZADO } from '../data/politicas';
+import { fechaLarga } from '../lib/texto';
 interface Props {
   titulo: string;
   descripcion: string;
+  /** fecha AAAA-MM-DD */
+  actualizado: string;
 }
-const { titulo, descripcion } = Astro.props;
+const { titulo, descripcion, actualizado } = Astro.props;
 ---
 
-<Base titulo={`${titulo} | LUCKY STORE`} descripcion={descripcion}>
+<Base titulo={`${titulo} | ${Astro.locals.sitio.tienda.nombre}`} descripcion={descripcion}>
   <article class="legal">
     <div class="wrap legal__in">
       <header class="legal__cab">
-        <p class="etiqueta">Actualizado el {ACTUALIZADO}</p>
+        <p class="etiqueta">Actualizado el {fechaLarga(actualizado)}</p>
         <h1 class="titulo">{titulo}</h1>
       </header>
       <div class="legal__txt">

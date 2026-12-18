@@ -1,0 +1,147 @@
+---
+// Historial: todo lo que se hizo en el panel y las versiones publicadas (con opción de volver a una).
+import Admin from '../../layouts/Admin.astro';
+import { uno, todos } from '../../server/db';
+import { Datos, volver, mensajeError, paginar, fechaHora } from '../../server/panel';
+import { restaurar, hayCambios } from '../../server/sitio';
+
+const admin = Astro.locals.admin!;
+const aqui = '/admin/historial/';
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  try {
+    const id = d.entero('pub', 1, 1e9);
+    if (d.accion !== 'restaurar' || !id) throw new Error('Acción desconocida.');
+    restaurar(id, admin.id);
+    return volver(Astro, '/admin/publicar/', 'ok', `La publicación #${id} se copió al borrador. Revísala con «Vista previa» y publícala para que la tienda vuelva a esa versión.`);
+  } catch (e) {
+    return volver(Astro, `${aqui}#publicaciones`, 'error', mensajeError(e));
+  }
+}
+const url = Astro.url;
+const entidad = url.searchParams.get('que') || '';
+const ENTIDADES: Record<string, string> = {
+  producto: 'Productos',
+  color: 'Colores y fotos de productos',
+  foto: 'Imágenes',
+  pedido: 'Pedidos',
+  sitio: 'Publicaciones',
+  sesion: 'Accesos',
+  respaldo: 'Copias de seguridad',
+  admin: 'Cuenta',
+};
+const W = entidad in ENTIDADES ? 'WHERE entidad = ?' : '';
+const P = entidad in ENTIDADES ? [entidad] : [];
+const total = Number(uno(`SELECT COUNT(*) AS n FROM auditoria ${W}`, ...P)!.n);
+const pag = paginar(total, Number(url.searchParams.get('pagina') || 1), 60);
+const filas = todos(`SELECT * FROM auditoria ${W} ORDER BY id DESC LIMIT ? OFFSET ?`, ...P, pag.porPagina, pag.desde);
+const pubs = todos('SELECT p.id, p.fecha, p.nota, a.usuario, length(p.datos) AS bytes FROM publicaciones p LEFT JOIN admins a ON a.id = p.admin_id ORDER BY p.id DESC LIMIT 60');
+const pendientes = hayCambios();
+const enlace = (p: number) => {
+  const u = new URLSearchParams(url.searchParams);
+  u.set('pagina', String(p));
+  return '?' + u.toString();
+};
+const detalle = (s: string | null) => {
+  if (!s) return '';
+  try {
+    return JSON.stringify(JSON.parse(s), null, 2).slice(0, 6000);
+  } catch {
+    return '';
+  }
+};
+---
+
+<Admin titulo="Historial" descripcion="Quién cambió qué y cuándo. También puedes volver a una versión publicada antes.">
+  <section class="caja" id="publicaciones">
+    <h2>Versiones publicadas</h2>
+    <p class="caja__nota">
+      «Volver a esta versión» copia esa versión al borrador (productos, textos, menús, banners, páginas, diseño). No toca pedidos, inventario ni la cuenta. Después revisas y publicas.
+      {pendientes && ' Ojo: tienes cambios sin publicar que se reemplazarían.'}
+    </p>
+    <div class="tabla-env">
+      <table class="tabla">
+        <thead>
+          <tr><th>#</th><th>Fecha</th><th>Quién</th><th>Nota</th><th /></tr>
+        </thead>
+        <tbody>
+          {
+            pubs.map((p, i) => (
+              <tr>
+                <td class="min">{p.id}</td>
+                <td class="chico">{fechaHora(p.fecha)}</td>
+                <td class="chico">{p.usuario || 'sistema'}</td>
+                <td>
+                  {p.nota || <span class="suave">—</span>}
+                  {i === 0 && <span class="est est--ok"> en la tienda</span>}
+                </td>
+                <td class="min">
+                  <form method="post" class="linea" data-confirmar={`¿Copiar la versión #${p.id} al borrador?${pendientes ? ' Se reemplazan los cambios sin publicar.' : ''}`}>
+                    <input type="hidden" name="_csrf" value={admin.csrf} />
+                    <input type="hidden" name="pub" value={p.id} />
+                    <button class="btn btn--sec btn--chico" name="accion" value="restaurar">
+                      Volver a esta versión
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="chico suave">Se guardan las últimas 60 publicaciones.</p>
+  </section>
+
+  <section class="caja">
+    <div class="caja__cab">
+      <h2>Registro de cambios</h2>
+      <form method="get" class="fila">
+        <label class="sr" for="que">Filtrar</label>
+        <select id="que" name="que" data-auto>
+          <option value="">Todo</option>
+          {Object.entries(ENTIDADES).map(([k, v]) => <option value={k} selected={entidad === k}>{v}</option>)}
+        </select>
+        <noscript><button class="btn btn--sec btn--chico">Filtrar</button></noscript>
+      </form>
+    </div>
+    <div class="tabla-env">
+      <table class="tabla">
+        <thead>
+          <tr><th>Fecha</th><th>Quién</th><th>Qué</th><th>IP</th></tr>
+        </thead>
+        <tbody>
+          {
+            filas.map((a) => (
+              <tr>
+                <td class="min chico">{fechaHora(a.fecha)}</td>
+                <td class="chico">{a.usuario || 'sistema'}</td>
+                <td>
+                  {a.resumen}
+                  {a.detalle && detalle(a.detalle) && (
+                    <details>
+                      <summary class="chico suave">Detalle</summary>
+                      <pre class="chico">{detalle(a.detalle)}</pre>
+                    </details>
+                  )}
+                </td>
+                <td class="chico">{a.ip}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    {
+      pag.paginas > 1 && (
+        <nav class="paginas" aria-label="Páginas">
+          {pag.actual > 1 && <a href={enlace(pag.actual - 1)}>Anterior</a>}
+          <span aria-current="page">
+            {pag.actual} de {pag.paginas}
+          </span>
+          {pag.actual < pag.paginas && <a href={enlace(pag.actual + 1)}>Siguiente</a>}
+        </nav>
+      )
+    }
+  </section>
+</Admin>

@@ -1,7 +1,8 @@
 ---
 // Tarjeta de una prenda de consulta: foto, nombre, código y precio (solo jeans) o «Precio por WhatsApp».
 import FotoCat from './FotoCat.astro';
-import { urlPrenda, angosta, textoPrecio, type Prenda } from '../lib/catalogo';
+import { urlPrenda, angosta, textoPrecio } from '../lib/sitio';
+import type { Prenda } from '../lib/tipos';
 
 interface Props {
   prenda: Prenda;

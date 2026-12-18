@@ -1,0 +1,552 @@
+---
+// Ficha de un producto en el panel: datos, precio, estado, tallas, categorías, colores con sus fotos,
+// inventario y SEO. Cada bloque es un formulario propio (POST → redirección → GET).
+import Admin from '../../../layouts/Admin.astro';
+import { uno, todos } from '../../../server/db';
+import { Datos, volver, mensajeError, SLUG } from '../../../server/panel';
+import {
+  ESTADOS_PRODUCTO,
+  VISTAS,
+  guardarBasicos,
+  guardarTallas,
+  guardarCategorias,
+  duplicarProducto,
+  borrarProducto,
+  agregarVariante,
+  guardarVariante,
+  borrarVariante,
+  moverVariante,
+  agregarFotos,
+  quitarFoto,
+  vistaFoto,
+  moverFoto,
+  ponerSinfondo,
+  type EstadoProducto,
+  type VistaFoto,
+} from '../../../server/productos';
+import { controlarStock } from '../../../server/pedidos';
+import { subir } from '../../../server/fotos';
+import { fotoDeFila, faltantes } from '../../../server/sitio';
+import { precio, src } from '../../../lib/sitio';
+
+const admin = Astro.locals.admin!;
+const id = Number(Astro.params.id);
+const p0 = Number.isInteger(id) ? uno('SELECT * FROM productos WHERE id = ?', id) : undefined;
+if (!p0) return volver(Astro, '/admin/productos/', 'error', 'Ese producto no existe.');
+const aqui = `/admin/productos/${id}/`;
+
+if (Astro.request.method === 'POST') {
+  const d = await Datos.de(Astro.request);
+  const vid = d.entero('vid', 1, 1e9);
+  const delProducto = vid !== null && !!uno('SELECT 1 FROM variantes WHERE id = ? AND producto_id = ?', vid, id);
+  const foto = d.linea('foto', 40);
+  const ancla = (a: string) => `${aqui}#${a}`;
+  try {
+    switch (d.accion) {
+      case 'basicos': {
+        const pr = d.precio('precio');
+        if (pr === 'mal') throw new Error('El precio no es válido. Escríbelo así: 150000 o 150.000.');
+        guardarBasicos(
+          id,
+          {
+            nombre: d.linea('nombre', 120),
+            ref: d.linea('ref', 20).toUpperCase(),
+            slug: d.linea('slug', 90).toLowerCase(),
+            linea: d.uno('linea', ['hombre', 'mujer'], p0.linea),
+            tipo: d.uno('tipo', ['pedido', 'consulta'], p0.tipo),
+            fit: d.linea('fit', 60),
+            resumen: d.texto('resumen', 600),
+            precio: pr,
+            precio_parcial: d.si('precio_parcial'),
+            estado: d.uno('estado', Object.keys(ESTADOS_PRODUCTO) as EstadoProducto[], p0.estado),
+            orden: d.entero('orden', 0, 99999, p0.orden)!,
+            seo_titulo: d.linea('seo_titulo', 120),
+            seo_descripcion: d.texto('seo_descripcion', 300).replace(/\n/g, ' '),
+          },
+          admin.id,
+        );
+        return volver(Astro, ancla('datos'), 'ok', 'Datos guardados.');
+      }
+      case 'tallas':
+        guardarTallas(id, d.linea('tallas', 300), admin.id);
+        return volver(Astro, ancla('tallas'), 'ok', 'Tallas guardadas.');
+      case 'categorias':
+        guardarCategorias(id, d.todos('cats').map(Number).filter(Number.isInteger), admin.id);
+        return volver(Astro, ancla('categorias'), 'ok', 'Categorías guardadas.');
+      case 'stock':
+        controlarStock(id, d.si('activo'), admin.id);
+        return volver(Astro, ancla('inventario'), 'ok', d.si('activo') ? 'Control de inventario activado: las tallas en cero se muestran agotadas.' : 'Control de inventario desactivado.');
+      case 'duplicar': {
+        const nuevo = duplicarProducto(id, admin.id);
+        return volver(Astro, `/admin/productos/${nuevo}/`, 'ok', 'Copia creada en borrador.');
+      }
+      case 'borrar':
+        borrarProducto(id, admin.id);
+        return volver(Astro, '/admin/productos/', 'ok', `Se borró ${p0.nombre} · ${p0.ref}.`);
+      case 'color-nuevo': {
+        const nv = agregarVariante(id, d.linea('nombre', 40), d.linea('swatch', 7), admin.id);
+        const archivos = d.archivos('fotos');
+        const ids: string[] = [];
+        for (const a of archivos) ids.push(await subir(a, admin.id, 'foto', `${p0.nombre} ${d.linea('nombre', 40)}`.trim()));
+        if (ids.length) agregarFotos(nv, ids, admin.id);
+        return volver(Astro, ancla(`color-${nv}`), 'ok', `Color agregado${ids.length ? ` con ${ids.length} fotos` : ''}.`);
+      }
+    }
+    if (!delProducto || vid === null) throw new Error('Ese color no es de este producto.');
+    switch (d.accion) {
+      case 'color-guardar':
+        guardarVariante(vid, d.linea('nombre', 40), d.linea('color', 30).toLowerCase(), d.linea('swatch', 7), admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Color guardado.');
+      case 'color-borrar':
+        borrarVariante(vid, admin.id);
+        return volver(Astro, ancla('colores'), 'ok', 'Color quitado (las fotos siguen en la biblioteca).');
+      case 'color-arriba':
+      case 'color-abajo':
+        moverVariante(vid, d.accion === 'color-arriba' ? -1 : 1, admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Orden de colores actualizado.');
+      case 'fotos-subir': {
+        const archivos = d.archivos('fotos');
+        if (!archivos.length) throw new Error('Elige al menos una foto.');
+        const v = uno('SELECT nombre FROM variantes WHERE id = ?', vid)!;
+        const ids: string[] = [];
+        const errores: string[] = [];
+        for (const a of archivos) {
+          try {
+            ids.push(await subir(a, admin.id, 'foto', `${p0.nombre} ${v.nombre}`.trim()));
+          } catch (e) {
+            errores.push(mensajeError(e));
+          }
+        }
+        if (ids.length) agregarFotos(vid, ids, admin.id);
+        if (errores.length) return volver(Astro, ancla(`color-${vid}`), 'error', `${ids.length} subidas. No se pudieron subir: ${errores.join(' ')}`);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', `${ids.length} ${ids.length === 1 ? 'foto subida' : 'fotos subidas'}.`);
+      }
+      case 'foto-quitar':
+        quitarFoto(vid, foto, admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Foto quitada de este color (sigue en la biblioteca).');
+      case 'foto-vista':
+        vistaFoto(vid, foto, d.uno('vista', Object.keys(VISTAS) as VistaFoto[], ''), admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Vista de la foto guardada.');
+      case 'foto-izq':
+      case 'foto-der':
+        moverFoto(vid, foto, d.accion === 'foto-izq' ? -1 : 1, admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Orden de fotos actualizado.');
+      case 'sinfondo-subir': {
+        const a = d.archivo('sinfondo');
+        if (!a) throw new Error('Elige un PNG con fondo transparente.');
+        const f = await subir(a, admin.id, 'foto', `${p0.nombre} ${p0.ref} sin fondo`);
+        ponerSinfondo(vid, f, admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Foto sin fondo guardada.');
+      }
+      case 'sinfondo-quitar':
+        ponerSinfondo(vid, null, admin.id);
+        return volver(Astro, ancla(`color-${vid}`), 'ok', 'Foto sin fondo quitada.');
+    }
+    throw new Error('Acción desconocida.');
+  } catch (e) {
+    return volver(Astro, vid ? ancla(`color-${vid}`) : aqui, 'error', mensajeError(e));
+  }
+}
+
+// ─── datos para mostrar ───
+const p = p0;
+const tallas = todos('SELECT talla FROM tallas WHERE producto_id = ? ORDER BY orden', id).map((t) => t.talla as string);
+const categorias = todos('SELECT * FROM categorias ORDER BY orden, id');
+const marcadas = new Set(todos('SELECT categoria_id FROM producto_categorias WHERE producto_id = ?', id).map((r) => r.categoria_id as number));
+const variantes = todos('SELECT * FROM variantes WHERE producto_id = ? ORDER BY orden, id', id).map((v) => ({
+  id: v.id as number,
+  nombre: v.nombre as string,
+  color: v.color as string,
+  swatch: v.swatch as string,
+  fotos: todos('SELECT vf.vista, f.* FROM variante_fotos vf JOIN fotos f ON f.id = vf.foto_id WHERE vf.variante_id = ? ORDER BY vf.orden, vf.rowid', v.id).map((f) => ({
+    foto: fotoDeFila(f),
+    vista: f.vista as VistaFoto,
+    archivo: f.archivo as string,
+  })),
+  sinfondoFoto: v.sinfondo ? (() => {
+    const f = uno('SELECT * FROM fotos WHERE id = ?', v.sinfondo);
+    return f ? fotoDeFila(f) : null;
+  })() : null,
+}));
+const nCatsVisibles = categorias.filter((c) => marcadas.has(c.id) && c.visible).length;
+const avisos = faltantes(p as any, tallas.length, variantes.map((v) => ({ fotos: v.fotos.length })), nCatsVisibles);
+const urlPublica = p.tipo === 'pedido' ? `/coleccion/${p.slug}/` : `/prenda/${p.slug}/`;
+const stockTotal = Number(uno('SELECT COALESCE(SUM(e.cantidad), 0) AS n FROM existencias e JOIN variantes v ON v.id = e.variante_id WHERE v.producto_id = ?', id)!.n);
+const swatchCss = variantes
+  .filter((v) => /^#[0-9a-f]{6}$/i.test(v.swatch))
+  .map((v) => `.sw-${v.id}{background:${v.swatch}}`)
+  .join('');
+---
+
+<Admin titulo={`${p.nombre}`} descripcion={`Referencia ${p.ref} · ${p.linea === 'mujer' ? 'Mujer' : 'Hombre'} · ${p.tipo === 'pedido' ? 'se pide desde la web' : 'por consulta'}`} migas={[{ texto: 'Productos', href: '/admin/productos/' }]}>
+  <Fragment slot="acciones">
+    <div class="fila">
+      <span class={`est est--${p.estado}`}>{ESTADOS_PRODUCTO[p.estado as EstadoProducto]}</span>
+      <form method="post" action="/admin/vista-previa/" class="linea" target="_blank">
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="hidden" name="accion" value="entrar" />
+        <input type="hidden" name="ir" value={urlPublica} />
+        <button class="btn btn--sec btn--chico" type="submit">Vista previa ↗</button>
+      </form>
+    </div>
+  </Fragment>
+  {swatchCss && <style set:html={swatchCss} />}
+
+  {
+    p.estado === 'publicado' && avisos.length > 0 && (
+      <div class="aviso aviso--error" role="alert">
+        <b>Este producto no sale en la tienda:</b> {avisos.join(', ')}.
+      </div>
+    )
+  }
+  {
+    p.estado !== 'publicado' && (
+      <div class="aviso aviso--ojo">
+        Está en «{ESTADOS_PRODUCTO[p.estado as EstadoProducto]}»: no se ve en la tienda. Cuando esté listo, cámbialo a «Publicado» y publica los cambios.
+        {avisos.length > 0 && <> Antes le falta: {avisos.join(', ')}.</>}
+      </div>
+    )
+  }
+
+  <section class="caja" id="datos">
+    <h2>Datos</h2>
+    <form method="post" data-cuidar>
+      <input type="hidden" name="_csrf" value={admin.csrf} />
+      <input type="hidden" name="accion" value="basicos" />
+      <div class="campos">
+        <label class="campo campo--ancho">
+          <span>Nombre</span>
+          <input type="text" name="nombre" value={p.nombre} maxlength="120" required />
+        </label>
+        <label class="campo">
+          <span>Referencia</span>
+          <input type="text" name="ref" value={p.ref} maxlength="20" required />
+        </label>
+        <label class="campo">
+          <span>Estado</span>
+          <select name="estado">
+            {Object.entries(ESTADOS_PRODUCTO).map(([k, v]) => <option value={k} selected={p.estado === k}>{v}</option>)}
+          </select>
+        </label>
+        <label class="campo">
+          <span>Precio</span>
+          <input type="text" name="precio" value={p.precio != null ? precio(p.precio).slice(1) : ''} inputmode="numeric" maxlength="20" placeholder={p.tipo === 'pedido' ? 'Obligatorio' : 'Vacío = por WhatsApp'} />
+          <small>{p.tipo === 'pedido' ? 'En pesos. Es el que se cobra en el pedido.' : 'Vacío: «Precio por WhatsApp».'}</small>
+        </label>
+        <label class="campo">
+          <span>Línea</span>
+          <select name="linea">
+            <option value="hombre" selected={p.linea === 'hombre'}>Hombre</option>
+            <option value="mujer" selected={p.linea === 'mujer'}>Mujer</option>
+          </select>
+        </label>
+        <label class="campo">
+          <span>Cómo se vende</span>
+          <select name="tipo">
+            <option value="pedido" selected={p.tipo === 'pedido'}>Con precio y tallas (pedido web)</option>
+            <option value="consulta" selected={p.tipo === 'consulta'}>Por consulta (WhatsApp)</option>
+          </select>
+        </label>
+        <label class="campo">
+          <span>Fit / horma</span>
+          <input type="text" name="fit" value={p.fit} maxlength="60" placeholder="Ej.: Baggy" />
+        </label>
+        <label class="campo">
+          <span>Orden</span>
+          <input type="number" name="orden" value={p.orden} min="0" max="99999" />
+          <small>Menor sale primero.</small>
+        </label>
+        <label class="campo campo--ancho">
+          <span>Descripción corta</span>
+          <textarea name="resumen" maxlength="600" rows="3">{p.resumen}</textarea>
+        </label>
+        {
+          p.tipo === 'consulta' && (
+            <label class="marca campo--ancho">
+              <input type="checkbox" name="precio_parcial" value="1" checked={!!p.precio_parcial} />
+              <span>
+                El precio es solo del jean del conjunto<small>Se muestra «Jean $…» y el resto se pregunta por WhatsApp.</small>
+              </span>
+            </label>
+          )
+        }
+        <label class="campo campo--ancho">
+          <span>Dirección en la web</span>
+          <input type="text" name="slug" value={p.slug} maxlength="90" pattern={SLUG.source} required />
+          <small>
+            Se ve así: {urlPublica}. Si la cambias, los enlaces viejos dejan de funcionar.
+          </small>
+        </label>
+      </div>
+      <details>
+        <summary class="chico">SEO de este producto (opcional)</summary>
+        <div class="campos campos--2">
+          <label class="campo">
+            <span>Título para Google</span>
+            <input type="text" name="seo_titulo" value={p.seo_titulo} maxlength="120" data-contar="60" placeholder="Automático" />
+          </label>
+          <label class="campo">
+            <span>Descripción para Google</span>
+            <textarea name="seo_descripcion" maxlength="300" rows="2" data-contar="160" placeholder="Automática">{p.seo_descripcion}</textarea>
+          </label>
+        </div>
+      </details>
+      <div class="acciones">
+        <button class="btn" type="submit">Guardar datos</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="rejilla rejilla--2">
+    <section class="caja" id="tallas">
+      <h2>Tallas</h2>
+      <p class="caja__nota">{p.tipo === 'pedido' ? 'Las que el cliente puede elegir al pedir.' : 'Opcional: en las prendas por consulta las tallas se confirman por WhatsApp.'}</p>
+      <form method="post">
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <input type="hidden" name="accion" value="tallas" />
+        <label class="campo">
+          <span>Tallas en orden, separadas por coma</span>
+          <input type="text" name="tallas" value={tallas.join(', ')} maxlength="300" placeholder="28, 30, 32, 34, 36" />
+        </label>
+        <button class="btn btn--sec" type="submit">Guardar tallas</button>
+      </form>
+    </section>
+
+    <section class="caja" id="inventario">
+      <h2>Inventario</h2>
+      <p class="caja__nota">
+        {p.tipo === 'pedido' ? 'Si lo activas, las tallas sin unidades se muestran agotadas y no se pueden pedir.' : 'Solo aplica a productos que se piden desde la web.'}
+      </p>
+      {
+        p.tipo === 'pedido' ? (
+          <form method="post">
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <input type="hidden" name="accion" value="stock" />
+            <label class="marca">
+              <input type="checkbox" name="activo" value="1" checked={!!p.controlar_stock} />
+              <span>
+                Controlar unidades<small>{p.controlar_stock ? `Hay ${stockTotal} unidades en total.` : 'Ahora todas las tallas se pueden pedir.'}</small>
+              </span>
+            </label>
+            <div class="acciones">
+              <button class="btn btn--sec" type="submit">Guardar</button>
+              <a href={`/admin/inventario/?producto=${id}`}>Cargar unidades por talla</a>
+            </div>
+          </form>
+        ) : null
+      }
+    </section>
+  </div>
+
+  {
+    (p.linea === 'mujer' || marcadas.size > 0) && (
+      <section class="caja" id="categorias">
+        <h2>Categorías</h2>
+        <p class="caja__nota">La primera marcada es la principal (define la ruta de navegación y las prendas relacionadas).</p>
+        <form method="post">
+          <input type="hidden" name="_csrf" value={admin.csrf} />
+          <input type="hidden" name="accion" value="categorias" />
+          <div class="campos">
+            {categorias.map((c) => (
+              <label class="marca">
+                <input type="checkbox" name="cats" value={c.id} checked={marcadas.has(c.id)} />
+                <span>
+                  {c.nombre}
+                  {!c.visible && <small>Oculta</small>}
+                </span>
+              </label>
+            ))}
+          </div>
+          <button class="btn btn--sec" type="submit">Guardar categorías</button>
+        </form>
+      </section>
+    )
+  }
+
+  <section class="caja" id="colores">
+    <div class="caja__cab">
+      <h2>Colores y fotos</h2>
+    </div>
+    <p class="caja__nota">
+      {
+        p.tipo === 'pedido'
+          ? 'Cada color tiene sus fotos. Marca cuál es el frente, la espalda, el lado y el detalle: el frente es la que se ve en la tarjeta.'
+          : 'Las fotos de cada color se muestran en orden. Si todos los grupos tienen nombre, el cliente puede elegir el color al preguntar.'
+      }
+    </p>
+
+    {
+      variantes.map((v, k) => (
+        <div class="variante" id={`color-${v.id}`}>
+          <div class="variante__cab">
+            {v.swatch && <span class={`muestra sw-${v.id}`} />}
+            <h3>{v.nombre || 'Sin nombre'}</h3>
+            <span class="chico suave">{v.fotos.length} fotos</span>
+            <form method="post" class="linea">
+              <input type="hidden" name="_csrf" value={admin.csrf} />
+              <input type="hidden" name="vid" value={v.id} />
+              <button class="btn btn--sec btn--chico" name="accion" value="color-arriba" disabled={k === 0} aria-label="Subir este color">↑</button>
+              <button class="btn btn--sec btn--chico" name="accion" value="color-abajo" disabled={k === variantes.length - 1} aria-label="Bajar este color">↓</button>
+            </form>
+          </div>
+
+          <form method="post" class="campos" data-cuidar>
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <input type="hidden" name="vid" value={v.id} />
+            <input type="hidden" name="accion" value="color-guardar" />
+            <label class="campo">
+              <span>Nombre del color</span>
+              <input type="text" name="nombre" value={v.nombre} maxlength="40" placeholder="Ej.: Negro" />
+            </label>
+            <label class="campo">
+              <span>Identificador (en la URL)</span>
+              <input type="text" name="color" value={v.color} maxlength="30" pattern={SLUG.source} required />
+            </label>
+            <label class="campo">
+              <span>Color de muestra</span>
+              <span class="fila">
+                <input type="color" value={v.swatch || '#777777'} data-par={`sw-${v.id}`} aria-label="Elegir color" />
+                <input type="text" id={`sw-${v.id}`} name="swatch" value={v.swatch} maxlength="7" placeholder="#000000" />
+              </span>
+            </label>
+            <div class="campo">
+              <span>&nbsp;</span>
+              <button class="btn btn--sec" type="submit">Guardar color</button>
+            </div>
+          </form>
+
+          <div class="fotos">
+            {v.fotos.map((f, i) => (
+              <div class="foto">
+                <a class="foto__img" href={`/admin/imagenes/${f.foto.id}/`} title="Ver la foto">
+                  <img src={src(f.foto, 360)} alt={f.foto.alt || ''} loading="lazy" width="180" height="225" />
+                </a>
+                <div class="foto__pie">
+                  {p.tipo === 'pedido' && (
+                    <form method="post">
+                      <input type="hidden" name="_csrf" value={admin.csrf} />
+                      <input type="hidden" name="vid" value={v.id} />
+                      <input type="hidden" name="foto" value={f.foto.id} />
+                      <input type="hidden" name="accion" value="foto-vista" />
+                      <label class="sr" for={`vista-${v.id}-${i}`}>Vista</label>
+                      <select id={`vista-${v.id}-${i}`} name="vista" data-auto>
+                        {Object.entries(VISTAS).map(([kv, nv]) => <option value={kv} selected={f.vista === kv}>{nv}</option>)}
+                      </select>
+                      <noscript>
+                        <button class="btn btn--sec btn--chico" type="submit">Guardar</button>
+                      </noscript>
+                    </form>
+                  )}
+                  <form method="post" class="fila">
+                    <input type="hidden" name="_csrf" value={admin.csrf} />
+                    <input type="hidden" name="vid" value={v.id} />
+                    <input type="hidden" name="foto" value={f.foto.id} />
+                    <button class="btn btn--sec btn--chico" name="accion" value="foto-izq" disabled={i === 0} aria-label="Mover antes">←</button>
+                    <button class="btn btn--sec btn--chico" name="accion" value="foto-der" disabled={i === v.fotos.length - 1} aria-label="Mover después">→</button>
+                    <button class="enlace enlace--peligro chico" name="accion" value="foto-quitar" data-confirmar="¿Quitar esta foto de este color? Sigue en la biblioteca.">
+                      Quitar
+                    </button>
+                  </form>
+                </div>
+              </div>
+            ))}
+          </div>
+          {!v.fotos.length && <p class="aviso aviso--ojo">Este color no tiene fotos: no se muestra hasta que le agregues al menos una.</p>}
+
+          <hr class="separa" />
+          <div class="rejilla rejilla--2">
+            <form method="post" enctype="multipart/form-data">
+              <input type="hidden" name="_csrf" value={admin.csrf} />
+              <input type="hidden" name="vid" value={v.id} />
+              <input type="hidden" name="accion" value="fotos-subir" />
+              <label class="campo">
+                <span>Subir fotos a este color</span>
+                <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp,image/avif" multiple required data-previa={`previa-${v.id}`} />
+                <small>JPG, PNG, WebP o AVIF. Hasta 15 MB cada una. Se optimizan solas.</small>
+              </label>
+              <div class="fila" id={`previa-${v.id}`} />
+              <div class="acciones">
+                <button class="btn btn--sec" type="submit">Subir</button>
+                <a href={`/admin/imagenes/?para=${v.id}`}>o elegir de la biblioteca</a>
+              </div>
+            </form>
+            {p.tipo === 'pedido' && (
+              <div>
+                <p class="campo">
+                  <span>Foto sin fondo (portada)</span>
+                  <small>PNG con fondo transparente. Se usa en la portada si eliges este jean en «Página principal».</small>
+                </p>
+                {v.sinfondoFoto && (
+                  <div class="logo-previa logo-previa--claro">
+                    <img src={src(v.sinfondoFoto, 360)} alt="" width="120" height="150" loading="lazy" />
+                  </div>
+                )}
+                <form method="post" enctype="multipart/form-data" class="acciones">
+                  <input type="hidden" name="_csrf" value={admin.csrf} />
+                  <input type="hidden" name="vid" value={v.id} />
+                  <input type="file" name="sinfondo" accept="image/png,image/webp,image/avif" />
+                  <button class="btn btn--sec btn--chico" name="accion" value="sinfondo-subir">Subir</button>
+                  {v.sinfondoFoto && (
+                    <button class="enlace enlace--peligro chico" name="accion" value="sinfondo-quitar" formnovalidate>
+                      Quitar
+                    </button>
+                  )}
+                </form>
+              </div>
+            )}
+          </div>
+
+          <form method="post" class="acciones" data-confirmar={`¿Quitar el color «${v.nombre || v.color}»? Sus fotos siguen en la biblioteca.`}>
+            <input type="hidden" name="_csrf" value={admin.csrf} />
+            <input type="hidden" name="vid" value={v.id} />
+            <button class="enlace enlace--peligro chico" name="accion" value="color-borrar">
+              Quitar este color
+            </button>
+          </form>
+        </div>
+      ))
+    }
+
+    <form method="post" enctype="multipart/form-data" class="variante">
+      <input type="hidden" name="_csrf" value={admin.csrf} />
+      <input type="hidden" name="accion" value="color-nuevo" />
+      <h3>Agregar color</h3>
+      <div class="campos">
+        <label class="campo">
+          <span>Nombre del color</span>
+          <input type="text" name="nombre" maxlength="40" placeholder={p.tipo === 'pedido' ? 'Ej.: Azul oscuro' : 'Vacío si es una sola versión'} />
+        </label>
+        <label class="campo">
+          <span>Color de muestra</span>
+          <span class="fila">
+            <input type="color" value="#777777" data-par="sw-nuevo" aria-label="Elegir color" />
+            <input type="text" id="sw-nuevo" name="swatch" maxlength="7" placeholder="#000000" />
+          </span>
+        </label>
+        <label class="campo campo--ancho">
+          <span>Fotos (opcional)</span>
+          <input type="file" name="fotos" accept="image/jpeg,image/png,image/webp,image/avif" multiple data-previa="previa-nuevo" />
+        </label>
+      </div>
+      <div class="fila" id="previa-nuevo" />
+      <div class="acciones">
+        <button class="btn" type="submit">Agregar color</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="caja">
+    <h2>Más acciones</h2>
+    <div class="acciones">
+      {p.estado === 'publicado' && <a class="btn btn--sec" href={urlPublica} target="_blank" rel="noopener">Ver en la tienda ↗</a>}
+      <form method="post" class="linea">
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <button class="btn btn--sec" name="accion" value="duplicar">Duplicar</button>
+      </form>
+      <form method="post" class="linea" data-confirmar={`¿Borrar ${p.nombre} · ${p.ref} para siempre? Si solo quieres sacarlo de la tienda, mejor archívalo.`}>
+        <input type="hidden" name="_csrf" value={admin.csrf} />
+        <button class="btn btn--peligro" name="accion" value="borrar" disabled={p.estado === 'publicado'} title={p.estado === 'publicado' ? 'Archívalo u ocúltalo primero' : ''}>Borrar producto</button>
+      </form>
+    </div>
+  </section>
+</Admin>
