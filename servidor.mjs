@@ -48,7 +48,7 @@ const servidor = http.createServer((req, res) => {
   if (/^\/(img|catalogo|video|marca)\//.test(ruta)) {
     res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  } else if (/^\/fonts\//.test(ruta)) {
+  } else if (/^\/(fonts|media)\//.test(ruta)) {
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   }

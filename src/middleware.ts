@@ -1,23 +1,25 @@
-// Todas las peticiones pasan por aquí:
+// Todas las peticiones al servidor pasan por aquí (la tienda es estática: en el servidor solo está el panel).
+//  · Al compilar: las páginas de la tienda se arman con lo publicado (contenido/sitio.json).
 //  · /admin: exige sesión válida (si no, al inicio de sesión) y token CSRF en cada envío.
-//  · Formularios y API: el origen debe ser el propio sitio.
-//  · Tienda: datos publicados (o el borrador si el administrador está en vista previa).
+//  · Cada petición del panel trabaja sobre el borrador; si un envío lo cambia, se guarda al terminar.
+//  · /admin/vista-previa/…: la tienda armada con el borrador, para revisar antes de publicar.
 //  · Cabeceras de seguridad y CSP con la huella de cada <script>/<style> en línea (sin 'unsafe-inline').
-//  · Páginas públicas en memoria hasta la próxima publicación, comprimidas.
+import type { APIContext } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import zlib from 'node:zlib';
-import { iniciar } from './server/inicio';
-import { contexto } from './server/contexto';
-import { publicado, borrador, versionPublica } from './server/sitio';
-import { validar, COOKIE_SESION, COOKIE_VISTA, opcionesCookie } from './server/sesion';
-import { ORIGENES, HTTPS, PRODUCCION } from './server/entorno';
-import { enRestauracion } from './server/respaldos';
-import { hoyColombia } from './lib/banners';
+import { contexto, nuevoContexto, type Contexto } from './server/contexto';
+import { publicado, borrador } from './server/sitio';
+import { validar, firmaValida, COOKIE_SESION, opcionesCookie } from './server/sesion';
+import { ORIGENES, HTTPS, PRODUCCION, faltaConfigurar } from './server/entorno';
 import { servirMedia } from './server/media';
 import { rutaEncendida, INICIO_PANEL } from './server/secciones';
+import { asegurar, guardar, enFila, descartar } from './server/borrador';
+import { errorAlmacen } from './server/almacen';
+import { COOKIE_AVISO } from './server/panel';
 
-const COOKIE_AVISO = 'lucky_aviso';
+const VISTA = '/admin/vista-previa/';
+// fotos sin publicar: /admin/media/?f=<archivo> (con ?f= Vercel la manda al servidor; con extensión al final no)
+const MEDIA = '/admin/media/';
 
 const iguales = (a: string, b: string) => {
   const x = Buffer.from(a);
@@ -25,8 +27,8 @@ const iguales = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-// Encabezados que pone servidor.mjs (IP real y host). Solo se creen si traen la firma
-// secreta del proceso: un visitante no puede inventarlos.
+// Encabezados que pone servidor.mjs (IP real y host) al correr en un equipo propio. Solo se creen si
+// traen la firma secreta del proceso: un visitante no puede inventarlos. En Vercel no se usan.
 const deServidor = (req: Request) => {
   const firma = (globalThis as { __luckyFirma?: string }).__luckyFirma;
   const h = req.headers.get('x-lucky-firma');
@@ -50,7 +52,7 @@ function origenValido(req: Request, fiable: boolean) {
 }
 
 const sha = (s: string) => `'sha256-${createHash('sha256').update(s, 'utf8').digest('base64')}'`;
-function csp(html: string, admin = false) {
+export function csp(html: string, admin = false) {
   const scripts = new Set<string>();
   const estilos = new Set<string>();
   for (const [, attrs, codigo] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -92,45 +94,59 @@ function cabeceras(h: Headers, admin: boolean) {
   }
 }
 
-// ─── páginas públicas en memoria ───
-interface Guardada {
-  status: number;
-  headers: [string, string][];
-  cuerpo: Buffer;
-  br?: Buffer;
-  gz?: Buffer;
-}
-const G = globalThis as unknown as { __luckyHtml?: { v: string; m: Map<string, Guardada> } };
-const memoria = (G.__luckyHtml ??= { v: '', m: new Map() });
-const MAX_PAGINAS = 400;
+const texto = (status: number, t: string, extra: Record<string, string> = {}) =>
+  new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
 
-function responder(g: Guardada, req: Request) {
-  const h = new Headers(g.headers);
-  const acepta = req.headers.get('accept-encoding') || '';
-  let cuerpo: Buffer = g.cuerpo;
-  if (g.cuerpo.length > 1024) {
-    if (/\bbr\b/.test(acepta)) {
-      g.br ??= zlib.brotliCompressSync(g.cuerpo, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } });
-      cuerpo = g.br;
-      h.set('Content-Encoding', 'br');
-    } else if (/\bgzip\b/.test(acepta)) {
-      g.gz ??= zlib.gzipSync(g.cuerpo, { level: 6 });
-      cuerpo = g.gz;
-      h.set('Content-Encoding', 'gzip');
-    }
-    h.set('Vary', 'Accept-Encoding');
-  }
-  h.set('Content-Length', String(cuerpo.length));
-  return new Response(req.method === 'HEAD' ? null : new Uint8Array(cuerpo), { status: g.status, headers: h });
+/** En el panel y la vista previa, las fotos sin publicar salen por /admin/media; los enlaces de la vista previa siguen en ella. */
+function ajustarHtml(html: string, vista: boolean) {
+  let h = html.replace(/(["'\s,(])\/media\/(u[0-9a-f]{20}-v\d)/g, '$1/admin/media/?f=$2');
+  if (vista)
+    h = h.replace(/(\shref=")\/(?!\/|admin\/|_astro\/|img\/|fonts\/|media\/|video\/|marca\/|catalogo\/|site\.webmanifest|favicon|robots\.txt|sitemap\.xml)([^"]*)"/g, (_m, a: string, resto: string) => `${a}${VISTA}${resto}"`);
+  return h;
 }
 
-const LIMITE_CUERPO = (ruta: string) =>
-  ruta.startsWith('/admin/respaldos/') ? 600 * 1024 * 1024 : ruta.startsWith('/admin/') ? 80 * 1024 * 1024 : 32 * 1024;
+async function terminar(res: Response, admin: boolean, vista: boolean) {
+  const tipo = res.headers.get('content-type') || '';
+  const h = new Headers(res.headers);
+  cabeceras(h, admin);
+  if (!tipo.startsWith('text/html')) return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  const html = ajustarHtml(await res.text(), vista);
+  if (PRODUCCION) h.set('Content-Security-Policy', csp(html, admin));
+  h.delete('Content-Length');
+  return new Response(html, { status: res.status, headers: h });
+}
+
+/** Aviso de error en lugar del resultado de un envío que no se pudo guardar.
+ *  El aviso va por ctx.cookies: Astro agrega esas cookies a la respuesta final, así que reemplaza
+ *  el «guardado» que la página ya había dejado (una cabecera escrita a mano quedaría debajo). */
+function fallaGuardado(ctx: APIContext, res: Response, mensaje: string) {
+  if ((res.headers.get('content-type') || '').startsWith('application/json'))
+    return new Response(JSON.stringify({ ok: false, error: mensaje }), { status: 409, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const destino = res.headers.get('location') || ctx.url.pathname;
+  ctx.cookies.set(COOKIE_AVISO, Buffer.from(JSON.stringify({ tipo: 'error', texto: mensaje.slice(0, 300) })).toString('base64url'), {
+    path: '/admin/',
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: HTTPS,
+    maxAge: 60,
+  });
+  return new Response(null, { status: 303, headers: { Location: destino, 'Cache-Control': 'no-store' } });
+}
+
+const LIMITE_CUERPO = (ruta: string) => (ruta.startsWith('/admin/') ? 20 * 1024 * 1024 : 32 * 1024);
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  // páginas de la tienda (se arman al compilar, con lo publicado)
+  if (ctx.isPrerendered) {
+    ctx.locals.sitio = publicado();
+    ctx.locals.vistaPrevia = false;
+    ctx.locals.ip = '';
+    return next();
+  }
+
   const req = ctx.request;
-  const url = ctx.url;
-  const ruta = url.pathname;
+  const ruta = ctx.url.pathname;
+  const metodo = req.method;
   const fiable = deServidor(req);
   let ip = (fiable && req.headers.get('x-lucky-ip')) || '';
   if (!ip) {
@@ -141,48 +157,67 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     }
   }
   ctx.locals.ip = ip;
+  const esAdmin = ruta === '/admin' || ruta.startsWith('/admin/');
 
-  return contexto.run({ ip }, async () => {
-    try {
-      iniciar();
-    } catch (e) {
-      console.error('[lucky] no se pudo abrir la base de datos:', e);
-      return new Response('El sitio no está disponible en este momento.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' } });
-    }
-    const metodo = req.method;
-    const esAdmin = ruta === '/admin' || ruta.startsWith('/admin/');
-    const esApi = ruta.startsWith('/api/');
+  if (!['GET', 'HEAD', 'POST'].includes(metodo)) return texto(405, 'Método no permitido.', { Allow: 'GET, HEAD, POST' });
+  if (metodo === 'POST') {
+    const cl = req.headers.get('content-length');
+    // sin largo declarado (envío por partes) no se acepta: así el límite no se puede saltar
+    if (cl === null || !/^\d{1,12}$/.test(cl)) return texto(411, 'Falta el tamaño del envío.');
+    if (Number(cl) > LIMITE_CUERPO(ruta)) return texto(413, 'Envío demasiado grande.');
+    if (!origenValido(req, fiable)) return texto(403, 'Origen no permitido.');
+  }
 
-    if (!['GET', 'HEAD', 'POST'].includes(metodo)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
-    if (ruta.startsWith('/media/')) return metodo === 'POST' ? new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } }) : servirMedia(ruta, metodo);
-    if (enRestauracion() && !esAdmin) return new Response('Estamos actualizando la tienda. Vuelve en un minuto.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '30' } });
+  if (!esAdmin) {
+    // la tienda no usa imágenes generadas al vuelo ni islas de servidor
+    if (ruta.startsWith('/_image') || ruta.startsWith('/_server-islands')) return texto(404, 'No encontrado');
+    // fuera del panel no hay nada dinámico (por ejemplo, una dirección que no existe)
+    ctx.locals.sitio = publicado();
+    ctx.locals.vistaPrevia = false;
+    return terminar(await next(), false, false);
+  }
 
-    if (metodo === 'POST') {
-      const cl = req.headers.get('content-length');
-      // sin largo declarado (envío por partes) no se acepta: así el límite no se puede saltar
-      if (cl === null || !/^\d{1,12}$/.test(cl)) return new Response('Falta el tamaño del envío.', { status: 411 });
-      const largo = Number(cl);
-      if (largo > LIMITE_CUERPO(ruta)) return new Response('Envío demasiado grande.', { status: 413 });
-      if (!origenValido(req, fiable)) return new Response('Origen no permitido.', { status: 403 });
-    }
+  const falta = faltaConfigurar();
+  if (falta.length) {
+    console.error(`[lucky] el panel no está configurado. Falta: ${falta.join(', ')}`);
+    return texto(503, 'El panel todavía no está configurado en el servidor.');
+  }
 
-    // ─── panel ───
-    let sesion = null as ReturnType<typeof validar>;
-    const tokenSesion = ctx.cookies.get(COOKIE_SESION)?.value;
-    if (esAdmin || ctx.cookies.get(COOKIE_VISTA)?.value === '1') sesion = validar(tokenSesion);
+  const tokenSesion = ctx.cookies.get(COOKIE_SESION)?.value;
 
-    if (esAdmin) {
+  // fotos del borrador: solo con sesión; no tocan la base (no esperan en la fila)
+  if (ruta === MEDIA) {
+    if (metodo === 'POST') return texto(405, 'Método no permitido.', { Allow: 'GET, HEAD' });
+    if (!firmaValida(tokenSesion)) return texto(404, 'No encontrado');
+    return servirMedia(ctx.url.searchParams.get('f') ?? '', metodo);
+  }
+
+  const c: Contexto = nuevoContexto(ip);
+  return contexto.run(c, () =>
+    enFila(async () => {
+      try {
+        // con sesión se revisa siempre la última versión; sin sesión, como mucho cada 30 s
+        await asegurar(tokenSesion ? 0 : 30_000);
+      } catch (e) {
+        console.error('[lucky] no se pudo leer el borrador:', e instanceof Error ? e.message : e);
+        return texto(503, 'El panel no pudo leer los datos guardados. Intenta de nuevo en un momento.', { 'Retry-After': '30' });
+      }
+
+      const sesion = validar(tokenSesion);
       const publica = ruta === '/admin/entrar/';
       if (!publica && !sesion) {
         if (tokenSesion) ctx.cookies.delete(COOKIE_SESION, opcionesCookie());
-        if (metodo === 'POST') return new Response('Sesión vencida. Vuelve a iniciar sesión.', { status: 403 });
+        if (metodo === 'POST') return texto(403, 'Sesión vencida. Vuelve a iniciar sesión.');
         const volver = ruta !== '/admin/' && /^\/admin\/[a-z0-9/_-]*$/.test(ruta) ? `?volver=${encodeURIComponent(ruta)}` : '';
         return ctx.redirect(`/admin/entrar/${volver}`, 303);
       }
-      if (sesion) ctx.locals.admin = sesion;
+      if (sesion) {
+        ctx.locals.admin = sesion;
+        if (sesion.renovada) ctx.cookies.set(COOKIE_SESION, sesion.renovada.valor, opcionesCookie(sesion.renovada.maxAge));
+      }
       // secciones apagadas: ni se ven ni se pueden usar, aunque se escriba la URL
       if (sesion && !publica && !rutaEncendida(ruta)) {
-        if (metodo === 'POST') return new Response('Esta sección no está disponible.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        if (metodo === 'POST') return texto(404, 'Esta sección no está disponible.');
         return ctx.redirect(INICIO_PANEL, 303);
       }
       if (metodo === 'POST' && sesion && !publica) {
@@ -191,9 +226,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
           const tipo = req.headers.get('content-type') || '';
           if (tipo.startsWith('multipart/form-data') || tipo.startsWith('application/x-www-form-urlencoded')) token = String((await req.clone().formData()).get('_csrf') ?? '');
         } catch {
-          return new Response('Envío inválido.', { status: 400 });
+          return texto(400, 'Envío inválido.');
         }
-        if (!token || !iguales(token, sesion.csrf)) return new Response('El formulario venció. Recarga la página e intenta de nuevo.', { status: 403 });
+        if (!token || !iguales(token, sesion.csrf)) return texto(403, 'El formulario venció. Recarga la página e intenta de nuevo.');
       }
       const aviso = ctx.cookies.get(COOKIE_AVISO)?.value;
       if (aviso && metodo === 'GET') {
@@ -203,63 +238,31 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
         } catch {}
         ctx.cookies.delete(COOKIE_AVISO, { path: '/admin/' });
       }
-    }
 
-    // ─── datos de la tienda ───
-    const pideVista = ctx.cookies.get(COOKIE_VISTA)?.value === '1';
-    const previa = !esAdmin && !!sesion && pideVista;
-    if (pideVista && !sesion) ctx.cookies.delete(COOKIE_VISTA, opcionesCookie());
-    ctx.locals.vistaPrevia = previa;
-    if (previa) ctx.locals.admin = sesion!;
-    ctx.locals.sitio = previa ? borrador() : publicado();
+      const vista = !!sesion && (ruta === VISTA || ruta.startsWith(VISTA));
+      ctx.locals.vistaPrevia = vista;
+      ctx.locals.sitio = vista ? borrador() : publicado();
 
-    // ─── página pública en memoria ───
-    const cacheable = !esAdmin && !esApi && !previa && (metodo === 'GET' || metodo === 'HEAD') && !ruta.startsWith('/media/');
-    const clave = `${ruta}${url.search}`;
-    if (cacheable) {
-      // cambia al publicar, al mover inventario y al cambiar el día (banners programados)
-      const v = `${versionPublica()}|${hoyColombia()}`;
-      if (memoria.v !== v) {
-        memoria.v = v;
-        memoria.m.clear();
+      let res: Response;
+      try {
+        res = await next();
+      } catch (e) {
+        console.error('[lucky] error en', ruta, e);
+        res = texto(500, 'Algo salió mal. Intenta de nuevo en un momento.');
       }
-      const g = memoria.m.get(clave);
-      if (g) {
-        memoria.m.delete(clave);
-        memoria.m.set(clave, g);
-        return responder(g, req);
+
+      // un envío que cambió algo se guarda antes de responder (si no se pudo, se avisa y no queda nada a medias)
+      if (metodo === 'POST' && sesion) {
+        if (res.status >= 500) descartar();
+        else {
+          try {
+            await guardar(c);
+          } catch (e) {
+            return fallaGuardado(ctx, res, errorAlmacen(e));
+          }
+        }
       }
-    }
-
-    let res: Response;
-    try {
-      res = await next();
-    } catch (e) {
-      console.error('[lucky] error en', ruta, e);
-      res = new Response('Algo salió mal. Intenta de nuevo en un momento.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    }
-
-    const tipo = res.headers.get('content-type') || '';
-    if (!tipo.startsWith('text/html')) {
-      const h = new Headers(res.headers);
-      cabeceras(h, esAdmin);
-      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
-    }
-
-    const html = await res.text();
-    const h = new Headers(res.headers);
-    cabeceras(h, esAdmin || previa);
-    if (PRODUCCION) h.set('Content-Security-Policy', csp(html, esAdmin));
-    h.delete('Content-Length');
-    const g: Guardada = { status: res.status, headers: [...h.entries()].filter(([k]) => k !== 'set-cookie'), cuerpo: Buffer.from(html, 'utf8') };
-    // las cookies (inicio de sesión, avisos) se pasan tal cual: nunca se guardan en memoria
-    const cookies = res.headers.getSetCookie?.() ?? [];
-    if (cacheable && res.status === 200 && !cookies.length) {
-      memoria.m.set(clave, g);
-      if (memoria.m.size > MAX_PAGINAS) memoria.m.delete(memoria.m.keys().next().value!);
-    }
-    const r = responder(g, req);
-    for (const c of cookies) r.headers.append('Set-Cookie', c);
-    return r;
-  });
+      return terminar(res, true, vista);
+    }),
+  );
 });

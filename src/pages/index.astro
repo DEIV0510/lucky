@@ -1,43 +1,8 @@
 ---
-import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import Coleccion from '../components/Coleccion.astro';
-import Mujer from '../components/Mujer.astro';
-import Banners from '../components/Banners.astro';
-import Angulos from '../components/Angulos.astro';
-import Tienda from '../components/Tienda.astro';
-import { urlProducto, resumenPrecios } from '../lib/sitio';
-import { precargaHero } from '../lib/portada';
+// Página estática (se arma al publicar). El contenido está en src/vistas/Inicio.astro (también lo usa la vista previa).
+import Inicio from '../vistas/Inicio.astro';
 
-const s = Astro.locals.sitio;
-const site = Astro.site!;
-const visibles = s.secciones.filter((x) => x.visible).map((x) => x.id);
-const lista = {
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  name: `Colección ${s.tienda.nombre}`,
-  itemListElement: s.productos.map((p, i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    url: new URL(urlProducto(p), site).href,
-    name: `${p.nombre} Ref. ${p.ref}`,
-  })),
-};
-const rango = resumenPrecios(s.productos).rango;
-const ciudad = s.tienda.direccion.ciudad;
-const titulo = s.seo.inicio.titulo || `${s.tienda.nombre} · Jeans Baggy, Cargo y Relax Fit en ${ciudad}`;
-const descripcion =
-  s.seo.inicio.descripcion ||
-  `Tienda de ropa en ${ciudad}, ${s.tienda.direccion.departamento}. Jeans baggy, cargo, skate y relax fit para hombre ${rango}, y vestidos, conjuntos, jeans y tops para mujer. Pide por WhatsApp.`;
-const componentes = { hero: Hero, coleccion: Coleccion, mujer: Mujer, banners: Banners, angulos: Angulos, tienda: Tienda };
+export const prerender = true;
 ---
 
-<Base titulo={titulo} descripcion={descripcion} jsonld={[lista]} intro={visibles[0] === 'hero'} indicador precargas={visibles.includes('hero') ? precargaHero(s) : []}>
-  {!visibles.includes('hero') && <h1 class="sr">{s.tienda.nombre}</h1>}
-  {
-    visibles.map((id) => {
-      const C = componentes[id];
-      return C ? <C /> : null;
-    })
-  }
-</Base>
+<Inicio />

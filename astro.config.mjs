@@ -1,15 +1,23 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
+import vercel from '@astrojs/vercel';
 
 // Dominio público: canonical, Open Graph, datos estructurados y sitemap salen con URL absoluta.
-// En el servidor se define SITE_URL (variable de entorno). Sin ella se usa la dirección actual.
 const site = process.env.SITE_URL || 'https://luckystore-zarzal.vercel.app';
+
+// La tienda es estática (se arma con contenido/sitio.json, lo que publica el panel). En el servidor
+// solo corre el panel /admin. En Vercel usa su adaptador; en un equipo propio, Node.
+const enVercel = !!process.env.VERCEL;
 
 export default defineConfig({
   site,
-  // Todo se arma en el servidor con los datos de la base (src/server). El panel /admin los edita.
   output: 'server',
-  adapter: node({ mode: 'standalone', bodySizeLimit: 700 * 1024 * 1024 }),
+  adapter: enVercel
+    ? vercel({
+        // subir y procesar una foto + guardarla en GitHub puede tardar unos segundos
+        maxDuration: 60,
+      })
+    : node({ mode: 'standalone', bodySizeLimit: 25 * 1024 * 1024 }),
   trailingSlash: 'always',
   build: {
     format: 'directory',
@@ -17,8 +25,7 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   security: {
-    // El origen de los formularios lo revisa src/middleware.ts contra SITE_URL (detrás del proxy
-    // el Host puede no coincidir y la revisión propia de Astro rechazaría todo).
+    // El origen de los formularios lo revisa src/middleware.ts (Origin contra el propio sitio).
     checkOrigin: false,
   },
   vite: {

@@ -88,7 +88,7 @@ const ogSrc = og ? og.og || src(og, 600) : '/img/og-lucky-store.jpg';
       <h2>Logo</h2>
       <p class="caja__nota">Se ve en el encabezado, el menú y la pantalla de carga. Mejor PNG o WebP con fondo transparente.</p>
       {logo && <div class="logo-previa"><img src={src(logo, 240)} alt="Logo actual" width="120" height="120" /></div>}
-      <form method="post" enctype="multipart/form-data" class="acciones">
+      <form method="post" enctype="multipart/form-data" data-subida="directa" class="acciones">
         <input type="hidden" name="_csrf" value={admin.csrf} />
         <input type="file" name="archivo" accept="image/png,image/webp,image/avif,image/jpeg" required />
         <button class="btn btn--sec" name="accion" value="logo">Subir logo</button>
@@ -107,7 +107,7 @@ const ogSrc = og ? og.og || src(og, 600) : '/img/og-lucky-store.jpg';
       <h2>Ícono del sitio</h2>
       <p class="caja__nota">El que se ve en la pestaña del navegador y al guardar la tienda en el celular. Imagen cuadrada de 512 px o más.</p>
       <div class="logo-previa logo-previa--claro"><img src={iconoSrc} alt="Ícono actual" width="64" height="64" /></div>
-      <form method="post" enctype="multipart/form-data" class="acciones">
+      <form method="post" enctype="multipart/form-data" data-subida="directa" class="acciones">
         <input type="hidden" name="_csrf" value={admin.csrf} />
         <input type="file" name="archivo" accept="image/png,image/webp,image/avif,image/jpeg" required />
         <button class="btn btn--sec" name="accion" value="icono">Subir ícono</button>
@@ -127,7 +127,7 @@ const ogSrc = og ? og.og || src(og, 600) : '/img/og-lucky-store.jpg';
     <h2>Imagen para compartir</h2>
     <p class="caja__nota">La que aparece al mandar el enlace de la tienda por WhatsApp, Facebook o Instagram. Se recorta a 1200 × 630.</p>
     <img src={ogSrc} alt="Imagen para compartir actual" width="300" height="158" />
-    <form method="post" enctype="multipart/form-data" class="acciones">
+    <form method="post" enctype="multipart/form-data" data-subida="directa" class="acciones">
       <input type="hidden" name="_csrf" value={admin.csrf} />
       <input type="file" name="archivo" accept="image/png,image/webp,image/avif,image/jpeg" required />
       <button class="btn btn--sec" name="accion" value="og">Subir imagen</button>

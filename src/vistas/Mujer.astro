@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import CatNav from '../components/CatNav.astro';
+import GridPrendas from '../components/GridPrendas.astro';
+import { deCategoria, deLinea, urlCategoria, precioJean } from '../lib/sitio';
+
+const s = Astro.locals.sitio;
+const t = s.textos.mujerPagina;
+const site = Astro.site!;
+const d = s.tienda.direccion;
+const mujer = deLinea(s, 'mujer');
+const pj = precioJean(s);
+// cada categoría muestra 4 prendas propias (sin repetir las que ya salieron arriba)
+const vistas = new Set<string>();
+const bloques = s.categorias
+  .map((c) => {
+    const todas = deCategoria(s, c.id);
+    const muestra = todas.filter((p) => p.cats[0] === c.id && !vistas.has(p.codigo)).slice(0, 4);
+    muestra.forEach((p) => vistas.add(p.codigo));
+    return { id: c.id, cat: c, n: todas.length, muestra };
+  })
+  .filter((b) => b.n > 0);
+const lista = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `Mujer · ${s.tienda.nombre}`,
+  url: new URL('/mujer/', site).href,
+  hasPart: bloques.map((b) => ({ '@type': 'CollectionPage', name: b.cat.nombre, url: new URL(urlCategoria(b.id), site).href })),
+};
+const titulo = s.seo.mujer.titulo || `Ropa para mujer en ${d.ciudad} | ${s.tienda.nombre}`;
+const descripcion =
+  s.seo.mujer.descripcion ||
+  `Vestidos, conjuntos, jeans, pantalones, faldas y tops para mujer en ${d.ciudad}, ${d.departamento}. ${mujer.length} prendas${pj ? `, jeans a ${pj}` : ''}: pregunta precio y tallas por WhatsApp o visítanos en la ${d.calle}.`;
+const lead =
+  t.lead ||
+  `${mujer.length} prendas para mujer.${pj ? ` Los jeans están a ${pj}; el precio de lo demás y las tallas te los damos por WhatsApp,` : ' El precio y las tallas te los damos por WhatsApp,'} o ven a verlas a la ${d.calle}, ${d.ciudad}.`;
+---
+
+<Base titulo={titulo} descripcion={descripcion} jsonld={[lista]} seccion="mujer">
+  <section class="cat wrap" aria-labelledby="m-titulo">
+    <header class="cat__cab">
+      <p class="etiqueta cat__sup">{s.tienda.nombre} · {t.titulo}</p>
+      <h1 class="titulo" id="m-titulo">{t.titulo}</h1>
+      <p class="cat__lead">{lead}</p>
+    </header>
+
+    <CatNav />
+
+    {
+      bloques.map((b, k) => (
+        <section class="cat__bloque" aria-labelledby={`b-${b.id}`}>
+          <header class="cat__bcab">
+            <h2 class="cat__h2" id={`b-${b.id}`}>
+              <a href={urlCategoria(b.id)}>{b.cat.nombre}</a>
+            </h2>
+            <a class="enlace etiqueta" href={urlCategoria(b.id)}>
+              Ver {b.n} {b.n === 1 ? b.cat.singular.toLowerCase() : b.cat.nombre.toLowerCase()}
+            </a>
+          </header>
+          <GridPrendas prendas={b.muestra} primeras={k === 0 ? 4 : 0} />
+        </section>
+      ))
+    }
+  </section>
+</Base>
+
+<style>
+  .cat {
+    padding-top: calc(var(--hd) + clamp(28px, 5vw, 64px));
+    padding-bottom: clamp(56px, 8vw, 120px);
+  }
+  .cat__cab {
+    display: grid;
+    gap: 0.9rem;
+    padding-bottom: clamp(24px, 3vw, 40px);
+    max-width: 52rem;
+  }
+  .cat__sup {
+    color: var(--gris);
+  }
+  .cat__lead {
+    color: var(--tinta-3);
+    font-size: clamp(0.98rem, 1.4vw, 1.1rem);
+    max-width: 40rem;
+  }
+  .cat__bloque {
+    padding-top: clamp(36px, 5vw, 64px);
+  }
+  .cat__bcab {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: clamp(16px, 2vw, 24px);
+  }
+  .cat__h2 {
+    font-stretch: 62%;
+    font-weight: 650;
+    text-transform: uppercase;
+    line-height: 0.95;
+    font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+  }
+</style>

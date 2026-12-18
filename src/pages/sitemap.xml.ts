@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+
+export const prerender = true;
 import { urlProducto, urlCategoria, urlPrenda, deCategoria } from '../lib/sitio';
 
 export const GET: APIRoute = ({ site, locals }) => {

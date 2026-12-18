@@ -1,0 +1,39 @@
+---
+// Vista previa: la tienda armada con el borrador (lo que todavía no está publicado), solo con sesión.
+// Usa las mismas vistas que las páginas publicadas; los enlaces internos siguen dentro de la vista previa.
+import Inicio from '../../../vistas/Inicio.astro';
+import Hombre from '../../../vistas/Hombre.astro';
+import Mujer from '../../../vistas/Mujer.astro';
+import Categoria from '../../../vistas/Categoria.astro';
+import Prenda from '../../../vistas/Prenda.astro';
+import Coleccion from '../../../vistas/Coleccion.astro';
+import Pagina from '../../../vistas/Pagina.astro';
+import NoEncontrada from '../../../vistas/NoEncontrada.astro';
+import { deCategoria } from '../../../lib/sitio';
+
+export const prerender = false;
+
+const s = Astro.locals.sitio;
+const [a, b, sobra] = (Astro.params.ruta ?? '').split('/').filter(Boolean);
+let vista = '';
+let arg = '';
+if (!a) vista = 'inicio';
+else if (sobra === undefined) {
+  if (a === 'hombre' && !b) vista = 'hombre';
+  else if (a === 'mujer' && !b) vista = 'mujer';
+  else if (a === 'mujer' && b && s.categorias.some((c) => c.id === b) && deCategoria(s, b).length) [vista, arg] = ['categoria', b];
+  else if (a === 'prenda' && b && s.prendas.some((p) => p.slug === b)) [vista, arg] = ['prenda', b];
+  else if (a === 'coleccion' && b && s.productos.some((p) => p.slug === b)) [vista, arg] = ['coleccion', b];
+  else if (!b && s.paginas.some((p) => p.slug === a)) [vista, arg] = ['pagina', a];
+}
+if (!vista) Astro.response.status = 404;
+---
+
+{vista === 'inicio' && <Inicio />}
+{vista === 'hombre' && <Hombre />}
+{vista === 'mujer' && <Mujer />}
+{vista === 'categoria' && <Categoria categoria={arg} />}
+{vista === 'prenda' && <Prenda slug={arg} />}
+{vista === 'coleccion' && <Coleccion slug={arg} />}
+{vista === 'pagina' && <Pagina pagina={arg} />}
+{!vista && <NoEncontrada />}

@@ -1,42 +1,8 @@
 ---
-import Base from '../layouts/Base.astro';
-import Trebol from '../components/Trebol.astro';
-const s = Astro.locals.sitio;
-const t = s.textos.noEncontrada;
+// Página estática (se arma al publicar). El contenido está en src/vistas/NoEncontrada.astro (también lo usa la vista previa).
+import NoEncontrada from '../vistas/NoEncontrada.astro';
+
+export const prerender = true;
 ---
 
-<Base titulo={`Página no encontrada | ${s.tienda.nombre}`} descripcion={`Esta página no existe. Vuelve a la colección de ${s.tienda.nombre}.`} noindex>
-  <section class="nf">
-    <div class="wrap nf__in">
-      <Trebol class="nf__trebol" />
-      <p class="etiqueta">Error 404</p>
-      <h1 class="titulo">{t.titulo}</h1>
-      <p class="nf__txt">{t.texto}</p>
-      <a class="btn" href="/#coleccion">Ver la colección</a>
-    </div>
-  </section>
-</Base>
-
-<style>
-  .nf {
-    min-height: 80svh;
-    display: grid;
-    align-items: center;
-    padding-block: calc(var(--hd) + 48px) 64px;
-  }
-  .nf__in {
-    display: grid;
-    justify-items: start;
-    gap: 1.1rem;
-  }
-  .nf__in :global(.nf__trebol) {
-    width: 72px;
-    height: 72px;
-  }
-  .nf .etiqueta {
-    color: var(--gris);
-  }
-  .nf__txt {
-    color: var(--tinta-3);
-  }
-</style>
+<NoEncontrada />

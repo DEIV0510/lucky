@@ -3,7 +3,7 @@
 import Admin from '../../../layouts/Admin.astro';
 import { uno, todos } from '../../../server/db';
 import { Datos, volver, mensajeError, paginar, tamano, fechaHora } from '../../../server/panel';
-import { subir, recuperar, espacioLiberable, liberarEspacio } from '../../../server/fotos';
+import { subir, recuperar, espacioLiberable, liberarEspacio, yaSubidas } from '../../../server/fotos';
 import { agregarFotos } from '../../../server/productos';
 import { fotoDeFila } from '../../../server/sitio';
 import { src } from '../../../lib/sitio';
@@ -20,9 +20,9 @@ if (Astro.request.method === 'POST') {
     switch (d.accion) {
       case 'subir': {
         const archivos = d.archivos('fotos');
-        if (!archivos.length) throw new Error('Elige al menos una foto.');
         const alt = d.linea('alt', 200);
-        const ids: string[] = [];
+        const ids: string[] = yaSubidas(d.todos('fotos_ids', 30), alt);
+        if (!archivos.length && !ids.length) throw new Error('Elige al menos una foto.');
         const errores: string[] = [];
         for (const a of archivos) {
           try {
@@ -48,7 +48,7 @@ if (Astro.request.method === 'POST') {
         recuperar(d.linea('id', 40), admin.id);
         return volver(Astro, regreso, 'ok', 'Foto recuperada.');
       case 'liberar': {
-        const r = liberarEspacio(admin.id);
+        const r = await liberarEspacio(admin.id);
         return volver(Astro, regreso, 'ok', `Listo: se eliminaron ${r.fotos} fotos de la papelera y ${r.archivos} archivos sin uso.`);
       }
     }
@@ -75,7 +75,7 @@ const yaEnColor = destino ? new Set(todos('SELECT foto_id FROM variante_fotos WH
 const usadas = new Set(
   todos('SELECT foto_id AS id FROM variante_fotos UNION SELECT sinfondo FROM variantes WHERE sinfondo IS NOT NULL UNION SELECT foto_id FROM banners WHERE foto_id IS NOT NULL').map((r) => r.id as string),
 );
-const liberable = ver === 'papelera' ? espacioLiberable() : null;
+const liberable = ver === 'papelera' ? await espacioLiberable() : null;
 const cuentas = Object.fromEntries(
   todos("SELECT CASE WHEN borrada = 1 THEN 'papelera' WHEN origen = 'fija' THEN 'sitio' ELSE 'subidas' END AS k, COUNT(*) AS n FROM fotos GROUP BY k").map((r) => [r.k, r.n]),
 );

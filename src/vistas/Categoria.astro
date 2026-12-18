@@ -1,0 +1,75 @@
+---
+interface Props {
+  categoria: string;
+}
+import Base from '../layouts/Base.astro';
+import CatNav from '../components/CatNav.astro';
+import GridPrendas from '../components/GridPrendas.astro';
+import { deCategoria, urlCategoria, urlPrenda, precioJean } from '../lib/sitio';
+
+const s = Astro.locals.sitio;
+const { categoria } = Astro.props as { categoria: string };
+const cat = s.categorias.find((c) => c.id === categoria);
+const lista = cat ? deCategoria(s, cat.id) : [];
+if (!cat || !lista.length) throw new Error('No existe');
+const site = Astro.site!;
+const d = s.tienda.direccion;
+const pj = precioJean(s);
+// en Jeans el precio es fijo; en las demás categorías se pregunta
+const nota = cat.id === 'jeans' && pj ? `Cada jean a ${pj}; tallas por WhatsApp.` : 'Precio y tallas por WhatsApp.';
+const migas = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: new URL('/', site).href },
+    { '@type': 'ListItem', position: 2, name: 'Mujer', item: new URL('/mujer/', site).href },
+    { '@type': 'ListItem', position: 3, name: cat.nombre, item: new URL(urlCategoria(cat.id), site).href },
+  ],
+};
+const items = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `${cat.nombre} para mujer · ${s.tienda.nombre}`,
+  itemListElement: lista.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(urlPrenda(p), site).href, name: p.nombre })),
+};
+const titulo = cat.seo.titulo || `${cat.nombre} para mujer en ${d.ciudad} | ${s.tienda.nombre}`;
+const descripcion = cat.seo.descripcion || `${lista.length} ${cat.nombre.toLowerCase()} para mujer en ${s.tienda.nombre}, ${d.ciudad}. ${cat.intro} ${nota}`;
+---
+
+<Base titulo={titulo} descripcion={descripcion} jsonld={[migas, items]} seccion="mujer">
+  <section class="cat wrap" aria-labelledby="c-titulo">
+    <header class="cat__cab">
+      <p class="etiqueta cat__sup"><a class="enlace" href="/mujer/">Mujer</a> · {lista.length} prendas</p>
+      <h1 class="titulo" id="c-titulo">{cat.nombre}</h1>
+      <p class="cat__lead">{cat.intro} {nota}</p>
+    </header>
+    <CatNav actual={cat.id} />
+    <div class="cat__grid">
+      <GridPrendas prendas={lista} primeras={4} />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .cat {
+    padding-top: calc(var(--hd) + clamp(28px, 5vw, 64px));
+    padding-bottom: clamp(56px, 8vw, 120px);
+  }
+  .cat__cab {
+    display: grid;
+    gap: 0.9rem;
+    padding-bottom: clamp(24px, 3vw, 40px);
+    max-width: 52rem;
+  }
+  .cat__sup {
+    color: var(--gris);
+  }
+  .cat__lead {
+    color: var(--tinta-3);
+    font-size: clamp(0.98rem, 1.4vw, 1.1rem);
+    max-width: 40rem;
+  }
+  .cat__grid {
+    padding-top: clamp(28px, 4vw, 48px);
+  }
+</style>

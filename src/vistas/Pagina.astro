@@ -1,0 +1,16 @@
+---
+interface Props {
+  pagina: string;
+}
+// Páginas editables desde el panel (privacidad, términos, cambios, preguntas frecuentes…).
+import Legal from '../layouts/Legal.astro';
+import { aHtml } from '../lib/texto';
+
+const s = Astro.locals.sitio;
+const p = s.paginas.find((x) => x.slug === Astro.props.pagina);
+if (!p) throw new Error('No existe');
+---
+
+<Legal titulo={p.titulo} descripcion={p.descripcion || p.titulo} actualizado={p.actualizado}>
+  <Fragment set:html={aHtml(p.contenido)} />
+</Legal>

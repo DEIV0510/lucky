@@ -94,7 +94,7 @@ const banners = todos('SELECT * FROM banners ORDER BY orden, id').map((b) => {
 <Admin titulo="Banners" descripcion="Avisos y promociones. «Barra» es la franja fina arriba de toda la tienda (se ve el primero vigente); «Portada» son bloques en el inicio, en la sección «Banners de portada».">
   {
     banners.map((b, i) => (
-      <form method="post" enctype="multipart/form-data" class="caja" id={`b-${b.id}`} data-cuidar>
+      <form method="post" enctype="multipart/form-data" data-subida="directa" class="caja" id={`b-${b.id}`} data-cuidar>
         <input type="hidden" name="_csrf" value={admin.csrf} />
         <input type="hidden" name="id" value={b.id} />
         <div class="caja__cab">
@@ -138,7 +138,7 @@ const banners = todos('SELECT * FROM banners ORDER BY orden, id').map((b) => {
   }
   {!banners.length && <p class="suave">Todavía no hay banners.</p>}
 
-  <form method="post" enctype="multipart/form-data" class="caja">
+  <form method="post" enctype="multipart/form-data" data-subida="directa" class="caja">
     <input type="hidden" name="_csrf" value={admin.csrf} />
     <h2>Nuevo banner</h2>
     <div class="campos">

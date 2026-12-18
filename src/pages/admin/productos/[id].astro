@@ -24,9 +24,8 @@ import {
   type EstadoProducto,
   type VistaFoto,
 } from '../../../server/productos';
-import { controlarStock } from '../../../server/pedidos';
 import { activa } from '../../../server/secciones';
-import { subir } from '../../../server/fotos';
+import { subir, yaSubidas } from '../../../server/fotos';
 import { fotoDeFila, faltantes } from '../../../server/sitio';
 import { precio, src } from '../../../lib/sitio';
 
@@ -75,9 +74,7 @@ if (Astro.request.method === 'POST') {
         guardarCategorias(id, d.todos('cats').map(Number).filter(Number.isInteger), admin.id);
         return volver(Astro, ancla('categorias'), 'ok', 'Categorías guardadas.');
       case 'stock':
-        if (!activa('inventario')) throw new Error('El inventario no está activo.');
-        controlarStock(id, d.si('activo'), admin.id);
-        return volver(Astro, ancla('inventario'), 'ok', d.si('activo') ? 'Control de inventario activado: las tallas en cero se muestran agotadas.' : 'Control de inventario desactivado.');
+        throw new Error('El inventario no está disponible en esta versión del panel.');
       case 'duplicar': {
         const nuevo = duplicarProducto(id, admin.id);
         return volver(Astro, `/admin/productos/${nuevo}/`, 'ok', 'Copia creada en borrador.');
@@ -88,8 +85,9 @@ if (Astro.request.method === 'POST') {
       case 'color-nuevo': {
         const nv = agregarVariante(id, d.linea('nombre', 40), d.linea('swatch', 7), admin.id);
         const archivos = d.archivos('fotos');
-        const ids: string[] = [];
-        for (const a of archivos) ids.push(await subir(a, admin.id, 'foto', `${p0.nombre} ${d.linea('nombre', 40)}`.trim()));
+        const alt = `${p0.nombre} ${d.linea('nombre', 40)}`.trim();
+        const ids: string[] = yaSubidas(d.todos('fotos_ids', 30), alt);
+        for (const a of archivos) ids.push(await subir(a, admin.id, 'foto', alt));
         if (ids.length) agregarFotos(nv, ids, admin.id);
         return volver(Astro, ancla(`color-${nv}`), 'ok', `Color agregado${ids.length ? ` con ${ids.length} fotos` : ''}.`);
       }
@@ -108,9 +106,9 @@ if (Astro.request.method === 'POST') {
         return volver(Astro, ancla(`color-${vid}`), 'ok', 'Orden de colores actualizado.');
       case 'fotos-subir': {
         const archivos = d.archivos('fotos');
-        if (!archivos.length) throw new Error('Elige al menos una foto.');
         const v = uno('SELECT nombre FROM variantes WHERE id = ?', vid)!;
-        const ids: string[] = [];
+        const ids: string[] = yaSubidas(d.todos('fotos_ids', 30), `${p0.nombre} ${v.nombre}`.trim());
+        if (!archivos.length && !ids.length) throw new Error('Elige al menos una foto.');
         const errores: string[] = [];
         for (const a of archivos) {
           try {
@@ -135,8 +133,9 @@ if (Astro.request.method === 'POST') {
         return volver(Astro, ancla(`color-${vid}`), 'ok', 'Orden de fotos actualizado.');
       case 'sinfondo-subir': {
         const a = d.archivo('sinfondo');
-        if (!a) throw new Error('Elige un PNG con fondo transparente.');
-        const f = await subir(a, admin.id, 'foto', `${p0.nombre} ${p0.ref} sin fondo`);
+        const previa = yaSubidas(d.todos('sinfondo_ids', 1), `${p0.nombre} ${p0.ref} sin fondo`)[0];
+        if (!a && !previa) throw new Error('Elige un PNG con fondo transparente.');
+        const f = previa ?? (await subir(a!, admin.id, 'foto', `${p0.nombre} ${p0.ref} sin fondo`));
         ponerSinfondo(vid, f, admin.id);
         return volver(Astro, ancla(`color-${vid}`), 'ok', 'Foto sin fondo guardada.');
       }
@@ -184,12 +183,7 @@ const swatchCss = variantes
   <Fragment slot="acciones">
     <div class="fila">
       <span class={`est est--${p.estado}`}>{ESTADOS_PRODUCTO[p.estado as EstadoProducto]}</span>
-      <form method="post" action="/admin/vista-previa/" class="linea" target="_blank">
-        <input type="hidden" name="_csrf" value={admin.csrf} />
-        <input type="hidden" name="accion" value="entrar" />
-        <input type="hidden" name="ir" value={urlPublica} />
-        <button class="btn btn--sec btn--chico" type="submit">Vista previa ↗</button>
-      </form>
+      <a class="btn btn--sec btn--chico" href={`/admin/vista-previa${urlPublica}`} target="_blank">Vista previa ↗</a>
     </div>
   </Fragment>
   {swatchCss && <style set:html={swatchCss} />}

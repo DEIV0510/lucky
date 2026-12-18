@@ -1,9 +1,11 @@
-// Arma los datos de la tienda desde la base, publica (guarda una copia completa e inmutable)
-// y restaura publicaciones anteriores al borrador.
-import { createHash } from 'node:crypto';
-import { uno, todos, correr, tx, tocar, cambios, ahora } from './db';
-import { ajuste, ponAjuste } from './ajustes';
+// Arma los datos de la tienda desde el borrador y los publica.
+// Lo publicado vive en contenido/sitio.json (rama main): la tienda se arma con eso al compilar.
+import { uno, todos, tx, cambios, ahora, meta, ponMeta } from './db';
+import { ajuste } from './ajustes';
 import { registrar } from './auditoria';
+import { almacen } from './almacen';
+import { ARCHIVO_MEDIA } from './nombres';
+import { publicado } from '../lib/publicado';
 import type { Sitio, Foto, Producto, Prenda, Variante, Vista, Banner, EnlaceMenu, Categoria, Pagina } from '../lib/tipos';
 
 const OG_DEFECTO = '/img/og-lucky-store.jpg';
@@ -167,12 +169,7 @@ export function armar(version: number): Sitio {
   };
 }
 
-// ─── inventario en vivo (no espera a publicar) ───
-const G = globalThis as unknown as { __luckyStock?: { v: number } };
-const stock = (G.__luckyStock ??= { v: 0 });
-export const tocarStock = () => void stock.v++;
-export const versionStock = () => stock.v;
-
+// ─── inventario (si se activa, queda fijo en cada publicación) ───
 function conStock(s: Sitio): Sitio {
   const control = new Set(todos('SELECT id FROM productos WHERE controlar_stock = 1').map((r) => r.id as number));
   if (!control.size) return s;
@@ -188,114 +185,53 @@ function conStock(s: Sitio): Sitio {
   };
 }
 
-// ─── cachés en memoria ───
-const C = globalThis as unknown as { __luckyCache?: { pub?: { id: number; s: Sitio }; final?: { k: string; s: Sitio }; borr?: { k: string; s: Sitio } } };
-const cache = (C.__luckyCache ??= {});
-export function limpiarCaches() {
-  cache.pub = cache.final = cache.borr = undefined;
-  stock.v++;
-}
-
-export const ultimaPublicacion = () => uno('SELECT id, fecha, cambios FROM publicaciones ORDER BY id DESC LIMIT 1');
-
-/** Lo que ve el público: la última publicación + inventario en vivo. */
-export function publicado(): Sitio {
-  const u = ultimaPublicacion();
-  if (!u) throw new Error('No hay ninguna publicación');
-  if (cache.pub?.id !== u.id) {
-    const fila = uno('SELECT datos FROM publicaciones WHERE id = ?', u.id)!;
-    cache.pub = { id: u.id, s: JSON.parse(fila.datos) };
-  }
-  const k = `${u.id}:${stock.v}`;
-  if (cache.final?.k !== k) cache.final = { k, s: conStock(cache.pub!.s) };
-  return cache.final.s;
-}
-export const versionPublica = () => `${ultimaPublicacion()?.id ?? 0}.${stock.v}`;
+/** Lo que ve el público: lo publicado cuando se armó esta versión de la tienda. */
+export { publicado };
 
 /** Vista previa para el administrador: el borrador tal cual está. */
+const C = globalThis as unknown as { __luckyBorr?: { k: string; s: Sitio } };
 export function borrador(): Sitio {
-  const k = `${cambios()}:${stock.v}`;
-  if (cache.borr?.k !== k) cache.borr = { k, s: conStock(armar(0)) };
-  return cache.borr.s;
+  const k = `${cambios()}|${meta('pub_n') ?? ''}`;
+  if (C.__luckyBorr?.k !== k) C.__luckyBorr = { k, s: conStock(armar(0)) };
+  return C.__luckyBorr.s;
+}
+export const olvidarBorrador = () => void (C.__luckyBorr = undefined);
+
+export function ultimaPublicacion() {
+  const fecha = meta('pub_fecha');
+  if (!fecha) return undefined;
+  return { id: Number(meta('pub_n') || 0), fecha, cambios: Number(meta('pub_cambios') || 0), commit: meta('pub_commit') || '', nota: meta('pub_nota') || '' };
+}
+export const hayCambios = () => cambios() > Number(meta('pub_cambios') ?? -1);
+
+/** Fotos subidas que usa un sitio armado (nombres base u…-vN). */
+export function basesUsadas(texto: string) {
+  return new Set([...texto.matchAll(/\/media\/(u[0-9a-f]{20}-v\d+)/g)].map((m) => m[1]));
 }
 
-export const hayCambios = () => cambios() > Number(ultimaPublicacion()?.cambios ?? -1);
-
-// ─── volcado de las tablas de contenido (para restaurar) ───
-const TABLAS = ['categorias', 'productos', 'producto_categorias', 'tallas', 'variantes', 'variante_fotos', 'banners', 'menu', 'paginas'] as const;
-const AJUSTES_CONTENIDO = ['tienda', 'textos', 'secciones', 'tema', 'marca', 'plantillas', 'seo'];
-
-function volcar() {
-  const d: Record<string, Record<string, unknown>[]> = {};
-  for (const t of TABLAS) d[t] = todos(`SELECT * FROM ${t}`).map((f) => ({ ...f }));
-  d.ajustes = todos('SELECT * FROM ajustes').filter((a) => AJUSTES_CONTENIDO.includes(a.clave)).map((f) => ({ ...f }));
-  return d;
-}
-const huella = (datos: string, tablas: string) => createHash('sha256').update(datos).update('\n').update(tablas).digest('hex');
-
-export function publicar(adminId: number | null, nota = '') {
-  return tx(() => {
-    const id = Number(uno('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM publicaciones')!.n);
-    const datos = JSON.stringify(armar(id));
-    const tablas = JSON.stringify(volcar());
-    correr(
-      'INSERT INTO publicaciones (id, fecha, admin_id, nota, cambios, datos, tablas, sha256) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      id,
-      ahora(),
-      adminId,
-      nota.slice(0, 200),
-      cambios(),
-      datos,
-      tablas,
-      huella(datos, tablas),
-    );
-    // se guardan las últimas 60 publicaciones
-    correr('DELETE FROM publicaciones WHERE id <= ?', id - 60);
-    registrar(adminId, 'publicar', 'sitio', String(id), nota ? `Publicó: ${nota}` : 'Publicó los cambios');
-    return id;
+/**
+ * Publica el borrador: commit en la rama de la tienda con contenido/sitio.json y las fotos que usa.
+ * Vercel vuelve a armar la tienda con eso (tarda uno o dos minutos).
+ */
+export async function publicar(adminId: number | null, nota = '') {
+  const n = Number(meta('pub_n') || 0) + 1;
+  const texto = JSON.stringify(conStock(armar(n)), null, 1) + '\n';
+  const usadas = basesUsadas(texto);
+  const archivos = [...(await almacen().listarFotos()).keys()].filter((f) => {
+    const m = ARCHIVO_MEDIA.exec(f);
+    return !!m && usadas.has(`${m[1]}-v${m[2]}`);
   });
-}
-
-/** Fotos que usa una copia de tablas (para no borrarlas mientras exista la copia). */
-export function fotosDeTablas(tablas: Record<string, Record<string, any>[]>) {
-  const ids = new Set<string>();
-  for (const f of tablas.variante_fotos ?? []) ids.add(f.foto_id);
-  for (const v of tablas.variantes ?? []) if (v.sinfondo) ids.add(v.sinfondo);
-  for (const b of tablas.banners ?? []) if (b.foto_id) ids.add(b.foto_id);
-  const marca = (tablas.ajustes ?? []).find((a) => a.clave === 'marca');
-  if (marca) {
-    const m = json<Record<string, string | null>>(marca.valor, {});
-    for (const k of ['logo', 'icono', 'og']) if (m[k]) ids.add(m[k]!);
-  }
-  return ids;
-}
-
-/** Copia una publicación anterior al borrador. El inventario y los pedidos no se tocan. */
-export function restaurar(pubId: number, adminId: number) {
-  const fila = uno('SELECT * FROM publicaciones WHERE id = ?', pubId);
-  if (!fila) throw new Error('Esa publicación no existe.');
-  if (huella(fila.datos, fila.tablas) !== fila.sha256) throw new Error('La copia de esa publicación está dañada: no se restauró.');
-  const tablas = JSON.parse(fila.tablas) as Record<string, Record<string, any>[]>;
-  const faltan = [...fotosDeTablas(tablas)].filter((id) => !uno('SELECT 1 FROM fotos WHERE id = ?', id));
-  if (faltan.length) throw new Error(`Faltan ${faltan.length} fotos de esa publicación (se borraron de forma definitiva).`);
-
+  const conArchivo = new Set(archivos.map((f) => f.replace(/-[^-]+$/, '')));
+  const sinArchivo = [...usadas].filter((b) => !conArchivo.has(b));
+  if (sinArchivo.length) throw new Error(`Faltan los archivos de ${sinArchivo.length} fotos. No se publicó nada.`);
+  const commit = await almacen().publicar(texto, archivos, `Tienda: publicación #${n}${nota ? ' · ' + nota : ''}`);
   tx(() => {
-    const existencias = todos('SELECT * FROM existencias');
-    for (const t of [...TABLAS].reverse()) correr(`DELETE FROM ${t}`);
-    for (const t of TABLAS) {
-      for (const f of tablas[t] ?? []) {
-        const cols = Object.keys(f);
-        correr(`INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, ...cols.map((c) => f[c]));
-      }
-    }
-    for (const a of tablas.ajustes ?? []) ponAjuste(a.clave, JSON.parse(a.valor), true);
-    // inventario: se conserva para las variantes que siguen existiendo
-    for (const e of existencias)
-      if (uno('SELECT 1 FROM variantes WHERE id = ?', e.variante_id))
-        correr('INSERT OR IGNORE INTO existencias (variante_id, talla, cantidad) VALUES (?, ?, ?)', e.variante_id, e.talla, e.cantidad);
-    for (const id of fotosDeTablas(tablas)) correr('UPDATE fotos SET borrada = 0 WHERE id = ?', id);
-    tocar();
-    registrar(adminId, 'restaurar', 'sitio', String(pubId), `Restauró al borrador la publicación #${pubId}`);
+    ponMeta('pub_n', String(n));
+    ponMeta('pub_cambios', String(cambios()));
+    ponMeta('pub_fecha', ahora());
+    ponMeta('pub_commit', commit);
+    ponMeta('pub_nota', nota.slice(0, 200));
+    registrar(adminId, 'publicar', 'sitio', String(n), nota ? `Publicó: ${nota}` : 'Publicó los cambios');
   });
-  limpiarCaches();
+  return n;
 }

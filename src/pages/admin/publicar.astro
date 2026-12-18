@@ -1,9 +1,11 @@
 ---
-// Publicar: la tienda pasa a mostrar el borrador. Se guarda una copia completa (para volver atrás).
+// Publicar: la tienda pasa a mostrar el borrador. Queda un commit en main con lo publicado (historial
+// en GitHub) y Vercel vuelve a armar la tienda en uno o dos minutos.
 import Admin from '../../layouts/Admin.astro';
 import { todos } from '../../server/db';
 import { publicar, hayCambios, ultimaPublicacion, borrador, publicado } from '../../server/sitio';
-import { Datos, volver, mensajeError, fechaHora } from '../../server/panel';
+import { Datos, volver, fechaHora } from '../../server/panel';
+import { errorAlmacen } from '../../server/almacen';
 import { INICIO_PANEL } from '../../server/secciones';
 
 const admin = Astro.locals.admin!;
@@ -11,10 +13,10 @@ if (Astro.request.method === 'POST') {
   const d = await Datos.de(Astro.request);
   if (!hayCambios()) return volver(Astro, INICIO_PANEL, 'ok', 'No había cambios por publicar.');
   try {
-    const id = publicar(admin.id, d.linea('nota', 200));
-    return volver(Astro, INICIO_PANEL, 'ok', `Publicado. La tienda ya muestra los cambios (publicación #${id}).`);
+    const id = await publicar(admin.id, d.linea('nota', 200));
+    return volver(Astro, INICIO_PANEL, 'ok', `Publicado (#${id}). La tienda muestra los cambios en uno o dos minutos.`);
   } catch (e) {
-    return volver(Astro, '/admin/publicar/', 'error', mensajeError(e));
+    return volver(Astro, '/admin/publicar/', 'error', errorAlmacen(e));
   }
 }
 
@@ -80,14 +82,10 @@ const comparar = [
           <h2>Revisar y publicar</h2>
           <p class="caja__nota">Antes de publicar puedes ver la tienda exactamente como quedará.</p>
           <div class="acciones">
-            <form method="post" action="/admin/vista-previa/" class="linea" target="_blank">
-              <input type="hidden" name="_csrf" value={admin.csrf} />
-              <input type="hidden" name="accion" value="entrar" />
-              <button class="btn btn--sec" type="submit">Abrir vista previa ↗</button>
-            </form>
+            <a class="btn btn--sec" href="/admin/vista-previa/" target="_blank">Abrir vista previa ↗</a>
           </div>
           <hr class="separa" />
-          <form method="post" data-confirmar="¿Publicar ahora? Tus clientes verán los cambios de inmediato.">
+          <form method="post" data-confirmar="¿Publicar ahora? Tus clientes verán los cambios en uno o dos minutos.">
             <input type="hidden" name="_csrf" value={admin.csrf} />
             <label class="campo">
               <span>Nota (opcional)</span>

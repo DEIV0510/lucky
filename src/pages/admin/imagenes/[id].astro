@@ -94,13 +94,13 @@ const u = usos(id);
 
       {
         f.origen === 'subida' && (
-          <form method="post" class="caja" enctype="multipart/form-data">
+          <form method="post" class="caja" enctype="multipart/form-data" data-subida="directa">
             <input type="hidden" name="_csrf" value={admin.csrf} />
             <input type="hidden" name="accion" value="reemplazar" />
             <label class="campo">
               <span>Reemplazar por otra foto</span>
               <input type="file" name="archivo" accept="image/jpeg,image/png,image/webp,image/avif" required data-previa="previa-reemplazo" />
-              <small>Cambia en todos los lugares donde se usa. La versión anterior queda en las publicaciones guardadas.</small>
+              <small>Cambia en todos los lugares donde se usa. La versión anterior sigue en la tienda hasta que publiques.</small>
             </label>
             <div class="fila" id="previa-reemplazo" />
             <button class="btn btn--sec" type="submit">Reemplazar</button>

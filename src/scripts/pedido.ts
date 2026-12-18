@@ -161,18 +161,3 @@ export function mensaje(nombre: string, codigo: string) {
 }
 
 export const urlWhatsApp = (texto: string) => enlaceWa(datos().tienda.whatsapp, texto);
-
-/** Guarda el pedido en la tienda (sin esperar: WhatsApp se abre igual aunque falle la red). */
-export function registrar(nombre: string, codigo: string) {
-  try {
-    fetch('/api/pedido/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ codigo, nombre, lineas }),
-      keepalive: true,
-      credentials: 'same-origin',
-    }).catch(() => {});
-  } catch {
-    /* sin red: el pedido sigue en el mensaje de WhatsApp */
-  }
-}

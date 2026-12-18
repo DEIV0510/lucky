@@ -1,23 +1,16 @@
-// Consola de administración (se corre EN EL SERVIDOR, nunca desde la web):
-//   npm run admin:crear   → crea el primer administrador (solo si no hay ninguno)
-//   npm run admin:clave   → cambia la contraseña de un administrador (si se olvidó)
-//   npm run admin:hash    → genera ADMIN_CLAVE_HASH para crear el administrador desde variables de entorno
-// La contraseña se escribe oculta y nunca se guarda en texto plano (solo su hash scrypt).
-import path from 'node:path';
-import fs from 'node:fs';
+// Consola de administración (se corre en TU equipo, nunca desde la web):
+//   npm run admin:vercel  → configura el panel en Vercel: usuario, contraseña (solo su hash scrypt),
+//                           clave secreta de sesiones y el token de GitHub. Pide todo oculto.
+//   npm run admin:hash    → solo genera ADMIN_CLAVE_HASH (por ejemplo, para otro servidor)
+// La contraseña nunca se guarda ni se muestra: se escribe oculta y se convierte en hash aquí mismo.
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import readline from 'node:readline';
-import { DatabaseSync } from 'node:sqlite';
-import { preparar } from '../src/server/esquema.mjs';
 import { cifrarClave, claveDebil, usuarioValido } from '../src/server/clave.mjs';
 
-try {
-  process.loadEnvFile('.env');
-} catch {}
-const DATA_DIR = path.resolve(process.env.DATA_DIR || 'datos');
-const RUTA_BASE = path.join(DATA_DIR, 'lucky.db');
 const orden = process.argv[2];
 
-// ─── preguntas (la contraseña no se muestra al escribir) ───
+// ─── preguntas (lo oculto no se muestra al escribir) ───
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
 let oculto = false;
 const escribir = rl._writeToOutput?.bind(rl);
@@ -46,7 +39,7 @@ function pregunta(texto, ocultar = false) {
 
 async function pideClave(usuario) {
   for (let i = 0; i < 3; i++) {
-    const c = await pregunta('Contraseña nueva (mínimo 12 caracteres): ', true);
+    const c = await pregunta('Contraseña del panel (mínimo 12 caracteres): ', true);
     const motivo = claveDebil(c, usuario);
     if (motivo) {
       console.log(`  ✗ ${motivo}`);
@@ -63,78 +56,58 @@ async function pideClave(usuario) {
   process.exit(1);
 }
 
-function abrir() {
-  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
-  const db = new DatabaseSync(RUTA_BASE);
-  preparar(db);
-  return db;
+async function hash() {
+  console.log('Genera el valor de ADMIN_CLAVE_HASH (no se guarda nada).\n');
+  const c = await pideClave('');
+  console.log('\nADMIN_CLAVE_HASH=' + (await cifrarClave(c)));
 }
-const ahora = () => new Date().toISOString();
-const audita = (db, adminId, usuario, accion, resumen) =>
-  db.prepare('INSERT INTO auditoria (fecha, admin_id, usuario, ip, accion, entidad, entidad_id, resumen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(ahora(), adminId, usuario, 'consola', accion, 'admin', String(adminId ?? ''), resumen);
 
-async function crear() {
-  const db = abrir();
-  const hay = db.prepare('SELECT COUNT(*) AS n FROM admins').get().n;
-  if (hay) {
-    console.error('Ya existe un administrador. Para cambiar su contraseña usa: npm run admin:clave');
-    process.exit(1);
+/** Guarda una variable en Vercel (producción, sensible). El valor va por la entrada estándar. */
+function ponerEnVercel(nombre, valor) {
+  const r = spawnSync('vercel', ['env', 'add', nombre, 'production', '--force', '--yes'], { input: valor, encoding: 'utf8', shell: process.platform === 'win32' });
+  if (r.status !== 0) {
+    console.error(`  ✗ ${nombre}: ${(r.stderr || r.stdout || '').trim().split('\n').pop()}`);
+    return false;
   }
-  console.log('Crear el administrador del panel de LUCKY STORE\n');
+  console.log(`  ✓ ${nombre}`);
+  return true;
+}
+
+async function vercel() {
+  console.log('Configurar el panel de LUCKY STORE en Vercel (proyecto enlazado en esta carpeta).');
+  console.log('Lo que escribas oculto no se muestra ni se guarda en ningún archivo.\n');
   let usuario = '';
   for (let i = 0; i < 3 && !usuario; i++) {
-    const u = (await pregunta('Usuario (letras, números, punto o guion; 3 a 40): ')).trim();
+    const u = (await pregunta('Usuario del panel (letras, números, punto o guion; 3 a 40): ')).trim();
     if (usuarioValido(u)) usuario = u;
     else console.log('  ✗ Usuario no válido.');
   }
   if (!usuario) process.exit(1);
   const clave = await pideClave(usuario);
-  const hash = await cifrarClave(clave);
-  const t = ahora();
-  const r = db.prepare('INSERT INTO admins (usuario, hash, creado, clave_cambiada) VALUES (?, ?, ?, ?)').run(usuario, hash, t, t);
-  audita(db, Number(r.lastInsertRowid), usuario, 'crear-admin', `Se creó el administrador «${usuario}» desde la consola`);
-  db.close();
-  console.log(`\n✓ Administrador «${usuario}» creado. Entra en /admin/ con ese usuario y contraseña.`);
-}
-
-async function clave() {
-  const db = abrir();
-  const admins = db.prepare('SELECT id, usuario FROM admins ORDER BY id').all();
-  if (!admins.length) {
-    console.error('No hay administradores. Créalo con: npm run admin:crear');
+  console.log('\nToken de GitHub (fine-grained, solo el repositorio DEIV0510/lucky, permiso «Contents: Read and write»).');
+  const token = (await pregunta('Pega el token (Enter para no cambiarlo): ', true)).trim();
+  if (token && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)) {
+    console.error('  ✗ Eso no parece un token de GitHub. No se cambió nada.');
     process.exit(1);
   }
-  console.log('Administradores: ' + admins.map((a) => a.usuario).join(', '));
-  const u = (await pregunta('Usuario al que se le cambia la contraseña: ')).trim();
-  const a = admins.find((x) => x.usuario.toLowerCase() === u.toLowerCase());
-  if (!a) {
-    console.error('Ese usuario no existe.');
+  console.log('\nGuardando en Vercel (producción)…');
+  const ok = [
+    ponerEnVercel('ADMIN_USUARIO', usuario),
+    ponerEnVercel('ADMIN_CLAVE_HASH', await cifrarClave(clave)),
+    // clave nueva: cierra cualquier sesión anterior
+    ponerEnVercel('SESION_SECRETO', randomBytes(48).toString('base64url')),
+    ...(token ? [ponerEnVercel('GITHUB_TOKEN', token)] : []),
+  ].every(Boolean);
+  if (!ok) {
+    console.error('\nAlgo no se guardó. Revisa que estés en la carpeta del proyecto y con sesión en Vercel (vercel login).');
     process.exit(1);
   }
-  const c = await pideClave(a.usuario);
-  const hash = await cifrarClave(c);
-  db.exec('BEGIN IMMEDIATE');
-  db.prepare('UPDATE admins SET hash = ?, clave_cambiada = ?, activo = 1 WHERE id = ?').run(hash, ahora(), a.id);
-  // se cierran todas sus sesiones abiertas y se limpian los bloqueos por intentos fallidos
-  db.prepare('DELETE FROM sesiones WHERE admin_id = ?').run(a.id);
-  db.prepare('DELETE FROM intentos WHERE usuario = ? AND ok = 0').run(a.usuario.toLowerCase());
-  audita(db, a.id, a.usuario, 'cambiar-clave', 'Cambió la contraseña desde la consola y cerró todas las sesiones');
-  db.exec('COMMIT');
-  db.close();
-  console.log(`\n✓ Contraseña de «${a.usuario}» cambiada. Se cerraron sus sesiones abiertas.`);
+  console.log('\n✓ Listo. Se aplica en el próximo despliegue de producción.');
 }
 
-async function hash() {
-  console.log('Genera el valor de ADMIN_CLAVE_HASH (no se guarda nada).\n');
-  const c = await pideClave('');
-  console.log('\nADMIN_CLAVE_HASH=' + (await cifrarClave(c)));
-  console.log('\nPonlo como variable de entorno del servidor junto con ADMIN_USUARIO. Al arrancar, si no hay');
-  console.log('ningún administrador, se crea con esos datos. Después puedes quitar la variable.');
-}
-
-const ordenes = { crear, clave, hash };
+const ordenes = { hash, vercel };
 if (!ordenes[orden]) {
-  console.log('Uso: node scripts/admin.mjs crear | clave | hash');
+  console.log('Uso: node scripts/admin.mjs vercel | hash');
   process.exit(1);
 }
 await ordenes[orden]();

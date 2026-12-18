@@ -1,0 +1,133 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductoCard from '../components/ProductoCard.astro';
+import GridPrendas from '../components/GridPrendas.astro';
+import { urlProducto, resumenPrecios, deLinea } from '../lib/sitio';
+
+const s = Astro.locals.sitio;
+const t = s.textos.hombre;
+const productos = s.productos;
+const hombre = deLinea(s, 'hombre');
+const rango = resumenPrecios(productos).rango;
+const site = Astro.site!;
+const d = s.tienda.direccion;
+const pad = (n: number) => String(n).padStart(2, '0');
+const lista = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Jeans para hombre · ${s.tienda.nombre}`,
+  itemListElement: productos.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: new URL(urlProducto(p), site).href, name: `${p.nombre} Ref. ${p.ref}` })),
+};
+const titulo = s.seo.hombre.titulo || `Hombre · Jeans baggy, cargo, skate y relax fit en ${d.ciudad} | ${s.tienda.nombre}`;
+const descripcion =
+  s.seo.hombre.descripcion ||
+  `Jeans para hombre en ${d.ciudad} ${rango}: baggy extra cargo, relax fit, skate fit y super baggy, con tallas y precio. Además camisetas, camisas, buzos y chaquetas por consulta.`;
+---
+
+<Base titulo={titulo} descripcion={descripcion} jsonld={[lista]} seccion="hombre">
+  <section class="hb wrap" aria-labelledby="h-titulo">
+    <header class="hb__cab">
+      <p class="etiqueta hb__sup">{s.tienda.nombre} · {t.titulo}</p>
+      <h1 class="titulo" id="h-titulo">{t.titulo}</h1>
+      {t.lead && <p class="hb__lead">{productos.length} {t.lead}</p>}
+    </header>
+
+    {
+      productos.length > 0 && (
+        <>
+          <div class="hb__bcab">
+            <h2 class="hb__h2">{t.jeans}</h2>
+            <p class="etiqueta hb__cuenta">
+              {pad(productos.length)} referencias · {rango}
+            </p>
+          </div>
+          <div class="hb__grid">
+            {productos.map((p, i) => (
+              <ProductoCard producto={p} indice={i + 1} total={productos.length} />
+            ))}
+          </div>
+        </>
+      )
+    }
+
+    {
+      hombre.length > 0 && (
+        <section class="hb__mas" id="mas-prendas" aria-labelledby="mas-titulo">
+          <div class="hb__bcab">
+            <h2 class="hb__h2" id="mas-titulo">
+              {t.masTitulo}
+            </h2>
+            <p class="etiqueta hb__cuenta">{pad(hombre.length)} prendas · precio por WhatsApp</p>
+          </div>
+          {t.masNota && <p class="hb__nota">{t.masNota}</p>}
+          <GridPrendas prendas={hombre} />
+        </section>
+      )
+    }
+  </section>
+</Base>
+
+<style>
+  .hb {
+    padding-top: calc(var(--hd) + clamp(28px, 5vw, 64px));
+    padding-bottom: clamp(56px, 8vw, 120px);
+  }
+  .hb__cab {
+    display: grid;
+    gap: 0.9rem;
+    padding-bottom: clamp(32px, 4vw, 56px);
+    max-width: 52rem;
+  }
+  .hb__sup {
+    color: var(--gris);
+  }
+  .hb__lead {
+    color: var(--tinta-3);
+    font-size: clamp(0.98rem, 1.4vw, 1.1rem);
+    max-width: 40rem;
+  }
+  .hb__bcab {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.8rem;
+    margin-bottom: clamp(20px, 3vw, 36px);
+    border-bottom: 1px solid var(--tinta);
+  }
+  .hb__h2 {
+    font-stretch: 62%;
+    font-weight: 650;
+    text-transform: uppercase;
+    line-height: 0.95;
+    font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+  }
+  .hb__cuenta {
+    color: var(--gris);
+  }
+  .hb__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 12px;
+  }
+  @media (min-width: 600px) {
+    .hb__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 48px clamp(14px, 2.6vw, 44px);
+    }
+  }
+  @media (min-width: 1200px) {
+    .hb__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .hb__mas {
+    padding-top: clamp(64px, 9vw, 130px);
+  }
+  .hb__nota {
+    color: var(--gris);
+    margin: -0.4rem 0 clamp(20px, 3vw, 32px);
+    max-width: 40rem;
+  }
+</style>

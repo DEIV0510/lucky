@@ -3,9 +3,8 @@
 // vista previa, enlace a la tienda y salida. Solo se ve con sesión válida (lo exige el middleware).
 import '../styles/admin.css';
 import { hayCambios, borrador } from '../server/sitio';
-import { resumenPedidos } from '../server/pedidos';
 import { src } from '../lib/sitio';
-import { menuPanel, activa, INICIO_PANEL } from '../server/secciones';
+import { menuPanel, INICIO_PANEL } from '../server/secciones';
 
 interface Props {
   titulo: string;
@@ -17,7 +16,7 @@ const admin = Astro.locals.admin!;
 const aviso = Astro.locals.aviso;
 const ruta = Astro.url.pathname;
 const pendientes = hayCambios();
-const nuevos = activa('pedidos') ? (resumenPedidos().nuevo ?? 0) : 0;
+const nuevos = 0;
 const logo = borrador().marca.logo;
 
 const GRUPOS = menuPanel().map((g) => ({
@@ -85,11 +84,7 @@ const actual = (href: string) => (href === '/admin/' ? ruta === '/admin/' : ruta
           <p class="pn__estado crece">
             {pendientes ? <><b>Hay cambios sin publicar.</b> La tienda sigue mostrando la versión anterior.</> : 'Todo publicado.'}
           </p>
-          <form method="post" action="/admin/vista-previa/" class="linea">
-            <input type="hidden" name="_csrf" value={admin.csrf} />
-            <input type="hidden" name="accion" value="entrar" />
-            <button class="btn btn--sec btn--chico" type="submit">Vista previa</button>
-          </form>
+          <a class="btn btn--sec btn--chico" href="/admin/vista-previa/" target="_blank">Vista previa ↗</a>
           {pendientes && <a class="btn btn--lima btn--chico" href="/admin/publicar/">Publicar cambios</a>}
           <a class="btn btn--sec btn--chico" href="/" target="_blank" rel="noopener">Ver tienda ↗</a>
           <span class="pn__usuario">{admin.usuario}</span>

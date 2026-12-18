@@ -935,3 +935,12 @@ pre {
 .fila > select {
   width: auto;
 }
+
+/* estado al subir fotos (lo escribe src/scripts/admin.ts) */
+.subiendo {
+  margin: 10px 0 0;
+}
+.subiendo--error {
+  color: var(--rojo);
+  font-weight: 600;
+}

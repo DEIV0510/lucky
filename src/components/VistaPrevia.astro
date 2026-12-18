@@ -1,16 +1,11 @@
 ---
 // Aviso fijo cuando el administrador ve el borrador (lo que todavía no está publicado).
-const admin = Astro.locals.admin;
 ---
 
 <div class="vp" role="status">
   <span>Vista previa · sin publicar</span>
   <a href="/admin/publicar/">Publicar</a>
-  <form method="post" action="/admin/vista-previa/">
-    <input type="hidden" name="_csrf" value={admin?.csrf} />
-    <input type="hidden" name="accion" value="salir" />
-    <button type="submit">Salir</button>
-  </form>
+  <a href="/admin/">Volver al panel</a>
 </div>
 
 <style>
@@ -30,16 +25,9 @@ const admin = Astro.locals.admin;
     text-transform: uppercase;
     border: 1px solid #e0e497;
   }
-  .vp a,
-  .vp button {
+  .vp a {
     color: #e0e497;
     text-decoration: underline;
     text-underline-offset: 3px;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-  }
-  .vp form {
-    display: contents;
   }
 </style>

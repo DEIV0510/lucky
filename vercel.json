@@ -1,3 +1,11 @@
 {
-  "git": { "deploymentEnabled": false }
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "astro",
+  "buildCommand": "npm run build",
+  "git": {
+    "deploymentEnabled": {
+      "datos": false,
+      "admin": false
+    }
+  }
 }

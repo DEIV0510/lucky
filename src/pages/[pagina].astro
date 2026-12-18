@@ -1,13 +1,13 @@
 ---
-// Páginas editables desde el panel (privacidad, términos, cambios, preguntas frecuentes…).
-import Legal from '../layouts/Legal.astro';
-import { aHtml } from '../lib/texto';
+// Página estática (se arma al publicar). El contenido está en src/vistas/Pagina.astro (también lo usa la vista previa).
+import Pagina from '../vistas/Pagina.astro';
+import { publicado } from '../lib/publicado';
 
-const s = Astro.locals.sitio;
-const p = s.paginas.find((x) => x.slug === Astro.params.pagina);
-if (!p) return Astro.rewrite('/404/');
+export const prerender = true;
+export function getStaticPaths() {
+  const s = publicado();
+  return s.paginas.map((p) => ({ params: { pagina: p.slug } }));
+}
 ---
 
-<Legal titulo={p.titulo} descripcion={p.descripcion || p.titulo} actualizado={p.actualizado}>
-  <Fragment set:html={aHtml(p.contenido)} />
-</Legal>
+<Pagina pagina={Astro.params.pagina!} />

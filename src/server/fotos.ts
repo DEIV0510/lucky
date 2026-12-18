@@ -1,6 +1,8 @@
 // Fotos subidas desde el panel. Se valida el CONTENIDO real (no la extensión ni el tipo que manda
 // el navegador), se vuelve a codificar con sharp (eso descarta metadatos y cualquier carga escondida)
-// y se guardan con nombre aleatorio fuera de public/. Solo JPEG, PNG, WebP y AVIF: nunca SVG ni HTML.
+// y se guardan con nombre aleatorio. Solo JPEG, PNG, WebP y AVIF: nunca SVG ni HTML.
+// Los archivos se generan en una carpeta temporal y se guardan en el borrador (rama `datos`) al terminar
+// la petición; al publicar pasan a public/media de la tienda.
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
@@ -8,7 +10,12 @@ import sharp from 'sharp';
 import { uno, todos, correr, tx, ahora, tocar } from './db';
 import { RUTAS } from './entorno';
 import { registrar } from './auditoria';
-import { fotosDeTablas } from './sitio';
+import { contexto } from './contexto';
+import { almacen } from './almacen';
+import { ARCHIVO_MEDIA } from './nombres';
+import { publicado, basesUsadas } from './sitio';
+
+export { ARCHIVO_MEDIA };
 
 export const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PIXELES = 50_000_000;
@@ -28,9 +35,6 @@ export function formatoReal(b: Uint8Array): 'jpeg' | 'png' | 'webp' | 'avif' | n
   if (txt(4, 4) === 'ftyp' && ['avif', 'avis'].includes(txt(8, 4))) return 'avif';
   return null;
 }
-
-/** Nombre de archivo servible por /media (solo lo que genera este módulo). */
-export const ARCHIVO_MEDIA = /^(u[0-9a-f]{20})-v(\d{1,5})-(\d{2,4}\.(?:avif|webp)|og\.jpg|i(?:32|48|180|192|512)\.png)$/;
 
 const nombreSeguro = (s: string) =>
   String(s)
@@ -61,6 +65,7 @@ async function generar(entrada: Buffer, id: string, version: number, uso: Uso): 
   const H = info.height;
   if (W < 64 || H < 64) throw new Error('La imagen es demasiado pequeña (mínimo 64 × 64 px).');
 
+  await fs.promises.mkdir(RUTAS.fotos, { recursive: true, mode: 0o700 });
   const base = path.join(RUTAS.fotos, `${id}-v${version}`);
   const escritos: string[] = [];
   const escribe = async (ruta: string, buf: Buffer) => {
@@ -94,6 +99,8 @@ async function generar(entrada: Buffer, id: string, version: number, uso: Uso): 
           : await sharp(data).resize({ width: 1080, withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
       await escribe(`${base}-og.jpg`, jpg);
     }
+    // se guardan en el borrador al terminar la petición
+    contexto.getStore()?.archivos.push(...escritos.map((r) => path.basename(r)));
     const hReal = Math.round((H * anchos.at(-1)!) / W);
     return { w: anchos.at(-1)!, h: hReal, avif: anchos, webp: anchos, alfa, og: uso !== 'logo' && uso !== 'icono', bytes };
   } catch (e) {
@@ -140,6 +147,22 @@ export async function subir(archivo: File, adminId: number, uso: Uso = 'foto', a
   );
   registrar(adminId, 'subir', 'foto', id, `Subió la foto «${nombreSeguro(archivo.name)}»`);
   return id;
+}
+
+/**
+ * Fotos que el navegador ya subió una por una (/admin/subir/) y ahora manda por su id.
+ * Solo fotos subidas que existen y no están en la papelera; si no tienen descripción, se les pone `alt`.
+ */
+export function yaSubidas(ids: string[], alt = '') {
+  const ok: string[] = [];
+  for (const id of ids.slice(0, 30)) {
+    if (!/^u[0-9a-f]{20}$/.test(id) || ok.includes(id)) continue;
+    const f = uno("SELECT alt FROM fotos WHERE id = ? AND origen = 'subida' AND borrada = 0", id);
+    if (!f) continue;
+    if (alt && !f.alt) correr('UPDATE fotos SET alt = ? WHERE id = ?', alt.slice(0, 200), id);
+    ok.push(id);
+  }
+  return ok;
 }
 
 /** Reemplaza el archivo de una foto subida (misma foto en todos lados, nueva versión). */
@@ -212,48 +235,42 @@ export function recuperar(id: string, adminId: number) {
   registrar(adminId, 'recuperar', 'foto', id, 'Sacó una foto de la papelera');
 }
 
-/** Lo que se puede eliminar de verdad: archivos que no usa el borrador ni ninguna publicación guardada. */
-function enUso() {
-  const ids = new Set<string>(todos('SELECT id FROM fotos WHERE borrada = 0').map((f) => f.id));
-  const bases = new Set<string>(todos("SELECT base FROM fotos WHERE origen = 'subida'").map((f) => String(f.base).slice('/media/'.length)));
-  for (const p of todos('SELECT datos, tablas FROM publicaciones')) {
-    for (const m of String(p.datos).matchAll(/\/media\/(u[0-9a-f]{20}-v\d+)/g)) bases.add(m[1]);
-    for (const id of fotosDeTablas(JSON.parse(p.tablas))) ids.add(id);
-  }
-  return { ids, bases };
-}
-
-export function espacioLiberable() {
-  const { ids, bases } = enUso();
-  const filas = todos("SELECT id FROM fotos WHERE origen = 'subida' AND borrada = 1").filter((f) => !ids.has(f.id));
-  const vivos = new Set([...bases].filter((b) => ids.has(b.split('-v')[0])));
-  let archivos = 0;
+/**
+ * Lo que se puede eliminar de verdad: fotos en la papelera que no usa el borrador ni la tienda publicada,
+ * y archivos de versiones viejas. Lo publicado sigue en la tienda (public/media) aunque se borre aquí.
+ */
+async function sobrantes() {
+  const publicadas = basesUsadas(JSON.stringify(publicado()));
+  const filas = todos("SELECT id, version, borrada FROM fotos WHERE origen = 'subida'");
+  const vivas = new Set<string>();
+  for (const f of filas) if (!f.borrada || publicadas.has(`${f.id}-v${f.version}`)) vivas.add(`${f.id}-v${f.version}`);
+  for (const b of publicadas) vivas.add(b);
+  const quitar = filas.filter((f) => f.borrada && ![...vivas].some((v) => v.startsWith(`${f.id}-v`))).map((f) => f.id as string);
+  const lista = await almacen().listarFotos();
+  const archivos: string[] = [];
   let bytes = 0;
-  for (const n of fs.existsSync(RUTAS.fotos) ? fs.readdirSync(RUTAS.fotos) : []) {
+  for (const [n, b] of lista) {
     const m = ARCHIVO_MEDIA.exec(n);
-    if (!m || !vivos.has(`${m[1]}-v${m[2]}`)) {
-      archivos++;
-      bytes += fs.statSync(path.join(RUTAS.fotos, n)).size;
+    if (!m || !vivas.has(`${m[1]}-v${m[2]}`)) {
+      archivos.push(n);
+      bytes += b;
     }
   }
-  return { fotos: filas.length, archivos, bytes };
+  return { quitar, archivos, bytes };
 }
 
-export function liberarEspacio(adminId: number) {
-  const { ids, bases } = enUso();
-  const vivos = new Set([...bases].filter((b) => ids.has(b.split('-v')[0])));
+export async function espacioLiberable() {
+  const r = await sobrantes();
+  return { fotos: r.quitar.length, archivos: r.archivos.length, bytes: r.bytes };
+}
+
+export async function liberarEspacio(adminId: number) {
+  const { quitar, archivos } = await sobrantes();
+  contexto.getStore()?.borradas.push(...archivos);
   let n = 0;
-  for (const nombre of fs.existsSync(RUTAS.fotos) ? fs.readdirSync(RUTAS.fotos) : []) {
-    const m = ARCHIVO_MEDIA.exec(nombre);
-    if (!m || !vivos.has(`${m[1]}-v${m[2]}`)) {
-      fs.rmSync(path.join(RUTAS.fotos, nombre), { force: true });
-      n++;
-    }
-  }
-  const r = correr(
-    `DELETE FROM fotos WHERE origen = 'subida' AND borrada = 1 AND id NOT IN (${[...ids].map(() => '?').join(',') || "''"})`,
-    ...ids,
-  );
-  registrar(adminId, 'liberar', 'foto', '', `Eliminó de forma definitiva ${r.cambios} fotos de la papelera y ${n} archivos sin uso`);
-  return { fotos: r.cambios, archivos: n };
+  tx(() => {
+    for (const id of quitar) n += correr("DELETE FROM fotos WHERE id = ? AND origen = 'subida' AND borrada = 1", id).cambios;
+    registrar(adminId, 'liberar', 'foto', '', `Eliminó de forma definitiva ${n} fotos de la papelera y ${archivos.length} archivos sin uso`);
+  });
+  return { fotos: n, archivos: archivos.length };
 }
