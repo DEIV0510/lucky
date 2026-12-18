@@ -95,7 +95,10 @@ function cabeceras(h: Headers, admin: boolean) {
 }
 
 const texto = (status: number, t: string, extra: Record<string, string> = {}) =>
-  new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra } });
+  new Response(t, {
+    status,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'X-Robots-Tag': 'noindex, nofollow', ...extra },
+  });
 
 /** En el panel y la vista previa, las fotos sin publicar salen por /admin/media; los enlaces de la vista previa siguen en ella. */
 function ajustarHtml(html: string, vista: boolean) {
