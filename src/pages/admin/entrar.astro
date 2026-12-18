@@ -6,8 +6,9 @@ import { entrar, validar, token, COOKIE_SESION, COOKIE_PREVIA, opcionesCookie } 
 import { uno } from '../../server/db';
 import { ajuste } from '../../server/ajustes';
 import { src } from '../../lib/sitio';
+import { INICIO_PANEL, rutaEncendida } from '../../server/secciones';
 
-const destino = (v: string | null) => (v && /^\/admin\/[a-z0-9/_-]*$/.test(v) && !v.startsWith('/admin/entrar') ? v : '/admin/');
+const destino = (v: string | null) => (v && /^\/admin\/[a-z0-9/_-]*$/.test(v) && !v.startsWith('/admin/entrar') && rutaEncendida(v) ? v : INICIO_PANEL);
 const volverA = destino(Astro.url.searchParams.get('volver'));
 
 // con sesión abierta no tiene sentido entrar otra vez

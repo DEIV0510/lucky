@@ -25,6 +25,7 @@ import {
   type VistaFoto,
 } from '../../../server/productos';
 import { controlarStock } from '../../../server/pedidos';
+import { activa } from '../../../server/secciones';
 import { subir } from '../../../server/fotos';
 import { fotoDeFila, faltantes } from '../../../server/sitio';
 import { precio, src } from '../../../lib/sitio';
@@ -74,6 +75,7 @@ if (Astro.request.method === 'POST') {
         guardarCategorias(id, d.todos('cats').map(Number).filter(Number.isInteger), admin.id);
         return volver(Astro, ancla('categorias'), 'ok', 'Categorías guardadas.');
       case 'stock':
+        if (!activa('inventario')) throw new Error('El inventario no está activo.');
         controlarStock(id, d.si('activo'), admin.id);
         return volver(Astro, ancla('inventario'), 'ok', d.si('activo') ? 'Control de inventario activado: las tallas en cero se muestran agotadas.' : 'Control de inventario desactivado.');
       case 'duplicar': {
@@ -312,7 +314,7 @@ const swatchCss = variantes
       </form>
     </section>
 
-    <section class="caja" id="inventario">
+    {activa('inventario') && (<section class="caja" id="inventario">
       <h2>Inventario</h2>
       <p class="caja__nota">
         {p.tipo === 'pedido' ? 'Si lo activas, las tallas sin unidades se muestran agotadas y no se pueden pedir.' : 'Solo aplica a productos que se piden desde la web.'}
@@ -335,7 +337,7 @@ const swatchCss = variantes
           </form>
         ) : null
       }
-    </section>
+    </section>)}
   </div>
 
   {
@@ -474,7 +476,7 @@ const swatchCss = variantes
               <div>
                 <p class="campo">
                   <span>Foto sin fondo (portada)</span>
-                  <small>PNG con fondo transparente. Se usa en la portada si eliges este jean en «Página principal».</small>
+                  <small>PNG con fondo transparente. Se usa en la portada {activa('inicio') ? 'si eliges este jean en «Página principal»' : 'cuando este jean es uno de los de la portada'}.</small>
                 </p>
                 {v.sinfondoFoto && (
                   <div class="logo-previa logo-previa--claro">

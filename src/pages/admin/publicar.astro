@@ -4,14 +4,15 @@ import Admin from '../../layouts/Admin.astro';
 import { todos } from '../../server/db';
 import { publicar, hayCambios, ultimaPublicacion, borrador, publicado } from '../../server/sitio';
 import { Datos, volver, mensajeError, fechaHora } from '../../server/panel';
+import { INICIO_PANEL } from '../../server/secciones';
 
 const admin = Astro.locals.admin!;
 if (Astro.request.method === 'POST') {
   const d = await Datos.de(Astro.request);
-  if (!hayCambios()) return volver(Astro, '/admin/', 'ok', 'No había cambios por publicar.');
+  if (!hayCambios()) return volver(Astro, INICIO_PANEL, 'ok', 'No había cambios por publicar.');
   try {
     const id = publicar(admin.id, d.linea('nota', 200));
-    return volver(Astro, '/admin/', 'ok', `Publicado. La tienda ya muestra los cambios (publicación #${id}).`);
+    return volver(Astro, INICIO_PANEL, 'ok', `Publicado. La tienda ya muestra los cambios (publicación #${id}).`);
   } catch (e) {
     return volver(Astro, '/admin/publicar/', 'error', mensajeError(e));
   }
@@ -91,7 +92,7 @@ const comparar = [
             <label class="campo">
               <span>Nota (opcional)</span>
               <input type="text" name="nota" maxlength="200" placeholder="Ej.: precios de diciembre, nuevos jeans" />
-              <small>Te sirve para reconocer esta versión en el historial.</small>
+              <small>Te sirve para reconocer esta versión más adelante.</small>
             </label>
             <button class="btn btn--lima" type="submit">
               Publicar ahora

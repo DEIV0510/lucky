@@ -15,6 +15,7 @@ import { ORIGENES, HTTPS, PRODUCCION } from './server/entorno';
 import { enRestauracion } from './server/respaldos';
 import { hoyColombia } from './lib/banners';
 import { servirMedia } from './server/media';
+import { rutaEncendida, INICIO_PANEL } from './server/secciones';
 
 const COOKIE_AVISO = 'lucky_aviso';
 
@@ -179,6 +180,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
         return ctx.redirect(`/admin/entrar/${volver}`, 303);
       }
       if (sesion) ctx.locals.admin = sesion;
+      // secciones apagadas: ni se ven ni se pueden usar, aunque se escriba la URL
+      if (sesion && !publica && !rutaEncendida(ruta)) {
+        if (metodo === 'POST') return new Response('Esta sección no está disponible.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        return ctx.redirect(INICIO_PANEL, 303);
+      }
       if (metodo === 'POST' && sesion && !publica) {
         let token = '';
         try {

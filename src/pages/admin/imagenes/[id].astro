@@ -4,6 +4,7 @@ import { uno, correr, tocar } from '../../../server/db';
 import { registrar } from '../../../server/auditoria';
 import { Datos, volver, mensajeError, tamano, fechaHora } from '../../../server/panel';
 import { reemplazar, usos, borrar, recuperar } from '../../../server/fotos';
+import { rutaEncendida } from '../../../server/secciones';
 import { fotoDeFila } from '../../../server/sitio';
 import { src, srcset } from '../../../lib/sitio';
 
@@ -71,7 +72,7 @@ const u = usos(id);
             <ul class="lista-simple chico">
               {u.map((x) => (
                 <li>
-                  <a href={x.href}>{x.texto}</a>
+                  {rutaEncendida(x.href) ? <a href={x.href}>{x.texto}</a> : x.texto}
                 </li>
               ))}
             </ul>

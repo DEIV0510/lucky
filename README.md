@@ -85,6 +85,14 @@ Configuración) y se cierra sola tras 2 horas sin usar el panel. «Salir» arrib
 
 ## El panel
 
+> **Por ahora solo están encendidas Productos e Imágenes** (pedido del dueño, 18-dic-2026), más
+> publicar, vista previa y «Contraseña». Las demás secciones están hechas pero apagadas: no salen
+> en el menú y su URL lleva a Productos (los envíos a ellas dan 404 en el servidor). Para
+> encender una: `activa: true` en `src/server/secciones.ts`. Las copias automáticas diarias
+> siguen corriendo aunque la sección esté apagada.
+
+Todas las secciones disponibles:
+
 | Sección | Qué hace |
 |---|---|
 | Resumen | Pedidos nuevos, tallas agotadas, productos que no salen y por qué, accesos fallidos, actividad |
