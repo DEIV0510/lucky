@@ -9,9 +9,9 @@ al pedido, más prendas por consulta) y **Mujer** (prendas que se consultan por 
 > demás va sin precio.
 
 > **Ramas:**
-> - `main`: lo que está en vivo en Vercel (https://luckystore-zarzal.vercel.app). Cada push a
->   `main` publica la tienda.
-> - `vercel`: esta versión, con el panel en `luckystore-zarzal.vercel.app/admin/` (falta pasarla a `main`).
+> - `main`: lo que está en vivo en Vercel (https://luckystore-zarzal.vercel.app), con el panel en
+>   `/admin/`. Cada push a `main` (y cada «Publicar» del panel) publica la tienda.
+> - `vercel`: la rama donde se armó esta versión (ya está en `main`).
 > - `datos`: el borrador del panel (`borrador.json` y `fotos/`). La escribe el panel; Vercel no la publica.
 > - `admin`: versión anterior con base de datos en disco, para un hosting con Node.js (Hostinger).
 
