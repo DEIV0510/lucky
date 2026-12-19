@@ -71,8 +71,8 @@ La base de datos ya está conectada al proyecto en Vercel. Falta tu acceso:
 npm run admin:vercel
 ```
 
-El asistente pide usuario y contraseña (oculta), guarda en Vercel, solo para producción,
-`ADMIN_USUARIO`, `ADMIN_CLAVE_HASH` (hash scrypt, nunca la contraseña) y `SESION_SECRETO` (al
+El usuario del panel es fijo: **`lucky`**. El asistente pide solo la contraseña (oculta), guarda
+en Vercel, solo para producción, `ADMIN_USUARIO`, `ADMIN_CLAVE_HASH` (hash scrypt, nunca la contraseña) y `SESION_SECRETO` (al
 azar), vuelve a publicar la tienda y comprueba que el panel abra. Nada queda en archivos. Si la
 terminal no tiene la CLI de Vercel, la usa por `npx` y te pide entrar a Vercel una vez.
 

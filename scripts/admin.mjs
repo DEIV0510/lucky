@@ -1,6 +1,6 @@
 // Consola de administración (se corre en TU equipo, nunca desde la web):
-//   npm run admin:vercel  → deja el panel funcionando en Vercel, de principio a fin: pide usuario y
-//                           contraseña (guarda solo su hash scrypt), crea la clave de las sesiones,
+//   npm run admin:vercel  → deja el panel funcionando en Vercel, de principio a fin: el usuario es fijo
+//                           («lucky»), pide solo la contraseña (guarda solo su hash scrypt), crea la clave de las sesiones,
 //                           vuelve a publicar la tienda y prueba que el panel abra. La base de datos
 //                           (Turso) ya está conectada al proyecto: no hace falta ningún token.
 //   npm run admin:hash    → solo genera ADMIN_CLAVE_HASH (por ejemplo, para otro servidor)
@@ -12,6 +12,7 @@ import readline from 'node:readline';
 import { cifrarClave, claveDebil, usuarioValido } from '../src/server/clave.mjs';
 
 const SITIO = (process.env.SITE_URL || 'https://luckystore-zarzal.vercel.app').replace(/\/+$/, '');
+const USUARIO = (process.env.PANEL_USUARIO || 'lucky').trim();
 const orden = process.argv[2];
 
 // ─── preguntas (lo oculto no se muestra al escribir) ───
@@ -188,14 +189,13 @@ async function vercel() {
     process.exit(1);
   }
 
-  console.log('Paso 1 · Tu acceso al panel.');
-  let usuario = '';
-  for (let i = 0; i < 3 && !usuario; i++) {
-    const u = (await pregunta('Usuario (letras, números, punto o guion; 3 a 40): ')).trim();
-    if (usuarioValido(u)) usuario = u;
-    else console.log('  ✗ Usuario no válido.');
+  // un solo usuario, fijo (el dueño pidió no tener que elegirlo); la contraseña la pone él
+  const usuario = USUARIO;
+  if (!usuarioValido(usuario)) {
+    console.error('El usuario fijo no es válido. Revisa PANEL_USUARIO.');
+    process.exit(1);
   }
-  if (!usuario) process.exit(1);
+  console.log(`Paso 1 · Tu contraseña. El usuario del panel es «${usuario}».`);
   const clave = await pideClave(usuario);
 
   console.log('\nPaso 2 · Guardando en Vercel (producción)…');
