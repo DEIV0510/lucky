@@ -1,12 +1,13 @@
-// Fotos subidas, vistas desde el panel y la vista previa: /admin/media/<nombre> (solo con sesión).
-// Salen de la copia temporal de esta instancia o del borrador guardado. La tienda publicada no usa esto:
-// sus fotos están en public/media (archivos estáticos).
+// Fotos subidas desde el panel, guardadas en la base de datos.
+//  · /admin/media/?f=<nombre>: panel y vista previa (solo con sesión), cualquier foto del borrador.
+//  · /media/<nombre>: la tienda, solo fotos que usa lo publicado. Quedan guardadas en la red de Vercel.
 // Solo nombres generados por el servidor (sin rutas, sin «..») y con el tipo correcto.
 import fs from 'node:fs';
 import path from 'node:path';
 import { RUTAS } from './entorno';
 import { ARCHIVO_MEDIA } from './nombres';
 import { almacen } from './almacen';
+import { cargarPublicado, fotoPublicada } from './publicado';
 
 const TIPOS: Record<string, string> = { avif: 'image/avif', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 const NO = () => new Response('No encontrado', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -43,6 +44,34 @@ export async function servirMedia(nombre: string, metodo: string) {
       'Content-Security-Policy': "default-src 'none'; sandbox",
       'X-Content-Type-Options': 'nosniff',
       'X-Robots-Tag': 'noindex',
+    },
+  });
+}
+
+/** Foto de la tienda publicada: /media/<nombre>. */
+export async function servirPublica(nombre: string, metodo: string) {
+  const m = ARCHIVO_MEDIA.exec(nombre);
+  if (!m) return NO();
+  let datos: Buffer | null = null;
+  try {
+    await cargarPublicado();
+    if (!fotoPublicada(`${m[1]}-v${m[2]}`)) return NO();
+    datos = await leer(nombre);
+  } catch (e) {
+    console.error('[lucky] foto publicada:', e instanceof Error ? e.message : e);
+    return new Response('No disponible', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '30' } });
+  }
+  if (!datos) return NO();
+  return new Response(metodo === 'HEAD' ? null : new Uint8Array(datos), {
+    headers: {
+      'Content-Type': TIPOS[nombre.split('.').pop()!],
+      'Content-Length': String(datos.length),
+      // el nombre lleva versión: no cambia nunca. Vercel la guarda en su red y no vuelve a preguntar
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'CDN-Cache-Control': 'public, max-age=31536000, immutable',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }

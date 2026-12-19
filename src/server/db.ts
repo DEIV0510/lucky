@@ -1,6 +1,6 @@
 // Base SQLite EN MEMORIA (node:sqlite) armada con el borrador guardado (borrador.json).
 // Cada petición del panel trabaja sobre ella con SQL normal; al terminar un envío, src/server/borrador.ts
-// la vuelve a volcar a JSON y la guarda (GitHub o carpeta). Consultas SIEMPRE con parámetros (?).
+// la vuelve a volcar a JSON y la guarda (base de datos o carpeta). Consultas SIEMPRE con parámetros (?).
 import { DatabaseSync } from 'node:sqlite';
 import { preparar } from './esquema.mjs';
 

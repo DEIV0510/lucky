@@ -13,15 +13,14 @@ export const ORIGENES = new Set(
 
 export const PRODUCCION = import.meta.env.PROD;
 
-// ─── dónde se guarda el borrador del panel ───
-// «github»: rama `datos` del repositorio (así funciona en Vercel). «carpeta»: carpeta local (pruebas en el equipo).
-export const GITHUB = {
-  token: process.env.GITHUB_TOKEN?.trim() || '',
-  repo: process.env.GITHUB_REPO?.trim() || 'DEIV0510/lucky',
-  ramaDatos: process.env.GITHUB_RAMA_DATOS?.trim() || 'datos',
-  ramaSitio: process.env.GITHUB_RAMA_SITIO?.trim() || 'main',
+// ─── dónde se guardan el borrador, lo publicado y las fotos del panel ───
+// «turso»: base de datos Turso conectada al proyecto en Vercel (TURSO_DATABASE_URL y TURSO_AUTH_TOKEN los
+// pone Vercel solo). «carpeta»: carpeta local (pruebas en el equipo).
+export const TURSO = {
+  url: process.env.TURSO_DATABASE_URL?.trim() || '',
+  token: process.env.TURSO_AUTH_TOKEN?.trim() || '',
 };
-export const ALMACEN: 'github' | 'carpeta' = process.env.ALMACEN === 'carpeta' || (!GITHUB.token && !EN_VERCEL) ? 'carpeta' : 'github';
+export const ALMACEN: 'turso' | 'carpeta' = process.env.ALMACEN === 'carpeta' || (!TURSO.url && !EN_VERCEL) ? 'carpeta' : 'turso';
 
 /** Carpeta local del borrador (solo modo «carpeta»). NUNCA dentro de public/ ni dist/. */
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || 'datos');
@@ -48,6 +47,6 @@ export function faltaConfigurar() {
   const f: string[] = [];
   if (!ADMIN.usuario || !ADMIN.hash) f.push('ADMIN_USUARIO y ADMIN_CLAVE_HASH');
   if (SECRETO.length < 32) f.push('SESION_SECRETO (32 caracteres o más)');
-  if (ALMACEN === 'github' && !GITHUB.token) f.push('GITHUB_TOKEN');
+  if (ALMACEN === 'turso' && !TURSO.url) f.push('TURSO_DATABASE_URL (la base de datos de Vercel)');
   return f;
 }

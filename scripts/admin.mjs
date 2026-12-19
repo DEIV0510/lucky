@@ -1,19 +1,17 @@
 // Consola de administración (se corre en TU equipo, nunca desde la web):
-//   npm run admin:vercel  → deja el panel funcionando en Vercel, de principio a fin:
-//                           usuario y contraseña (solo su hash scrypt), token de GitHub (se prueba
-//                           que lee y escribe), claves en Vercel, nueva publicación y prueba final.
+//   npm run admin:vercel  → deja el panel funcionando en Vercel, de principio a fin: pide usuario y
+//                           contraseña (guarda solo su hash scrypt), crea la clave de las sesiones,
+//                           vuelve a publicar la tienda y prueba que el panel abra. La base de datos
+//                           (Turso) ya está conectada al proyecto: no hace falta ningún token.
 //   npm run admin:hash    → solo genera ADMIN_CLAVE_HASH (por ejemplo, para otro servidor)
-// La contraseña y el token nunca se guardan en archivos ni se muestran: se escriben ocultos.
-import { spawn, spawnSync } from 'node:child_process';
+// La contraseña nunca se guarda en archivos ni se muestra: se escribe oculta.
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import readline from 'node:readline';
 import { cifrarClave, claveDebil, usuarioValido } from '../src/server/clave.mjs';
 
-const REPO = process.env.GITHUB_REPO || 'DEIV0510/lucky';
-const RAMA_DATOS = process.env.GITHUB_RAMA_DATOS || 'datos';
 const SITIO = (process.env.SITE_URL || 'https://luckystore-zarzal.vercel.app').replace(/\/+$/, '');
-const [DUENO, NOMBRE_REPO] = REPO.split('/');
 const orden = process.argv[2];
 
 // ─── preguntas (lo oculto no se muestra al escribir) ───
@@ -123,74 +121,6 @@ function ponerEnVercel(nombre, valor) {
   return true;
 }
 
-// ─── GitHub ───
-const gh = (ruta, init = {}) =>
-  fetch(`https://api.github.com/repos/${REPO}${ruta}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${init.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'lucky-panel-config', ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
-    signal: AbortSignal.timeout(20000),
-  });
-
-/** Prueba el token de verdad: que lea la rama del borrador y que pueda escribir. Devuelve '' si sirve. */
-async function probarToken(token) {
-  try {
-    const r = await gh(`/git/ref/heads/${RAMA_DATOS}`, { token });
-    if (r.status === 401) return 'GitHub no reconoce ese token. Cópialo completo (empieza por github_pat_).';
-    if (r.status === 404 || r.status === 403)
-      return `El token no tiene acceso al repositorio «${NOMBRE_REPO}». En «Repository access» elige «Only select repositories» y marca «${NOMBRE_REPO}».`;
-    if (!r.ok) return `GitHub respondió ${r.status} al leer el repositorio. Intenta de nuevo en un momento.`;
-    // escritura: un objeto suelto (no cambia ninguna rama ni dispara despliegues)
-    const w = await gh('/git/blobs', { token, method: 'POST', body: JSON.stringify({ content: 'prueba del panel', encoding: 'utf-8' }) });
-    if (w.status === 403 || w.status === 404) return 'El token solo puede leer. En «Permissions» → «Contents» elige «Read and write».';
-    if (!w.ok) return `GitHub respondió ${w.status} al probar la escritura. Intenta de nuevo en un momento.`;
-    return '';
-  } catch (e) {
-    return `No se pudo hablar con GitHub (${e?.name === 'TimeoutError' ? 'tardó demasiado' : 'sin conexión'}). Revisa tu internet.`;
-  }
-}
-
-function abrirNavegador(url) {
-  try {
-    const [cmd, args] = process.platform === 'win32' ? ['explorer.exe', [url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
-    spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref();
-  } catch {
-    /* sin navegador: el enlace queda impreso */
-  }
-}
-
-async function pideToken(yaHay) {
-  const url =
-    'https://github.com/settings/personal-access-tokens/new?' +
-    new URLSearchParams({ name: 'Panel LUCKY STORE', description: `Panel /admin de ${SITIO.replace(/^https?:\/\//, '')}: guarda el borrador y publica.`, target_name: DUENO, expires_in: 'none', contents: 'write' });
-  console.log('\nPaso 2 · Token de GitHub (permite que el panel guarde y publique).');
-  if (yaHay) {
-    const r = (await pregunta('Ya hay un token guardado en Vercel. Enter para dejarlo, o escribe «nuevo» para cambiarlo: ')).trim().toLowerCase();
-    if (r !== 'nuevo') return '';
-  }
-  console.log('Se abre GitHub en el navegador, ya rellenado. Ahí:');
-  console.log(`  1. En «Repository access» elige «Only select repositories» y marca «${NOMBRE_REPO}».`);
-  console.log('  2. «Permissions» ya trae «Contents: Read and write». No toques nada más.');
-  console.log('  3. Abajo, «Generate token». Copia el token (empieza por github_pat_).');
-  console.log(`Si no se abre solo, entra aquí:\n  ${url}\n`);
-  abrirNavegador(url);
-  for (let i = 0; i < 3; i++) {
-    const t = (await pregunta('Pega el token y presiona Enter (no se ve al pegar): ', true)).trim();
-    if (!/^(github_pat_|gh[pousr]_)[A-Za-z0-9_]{20,}$/.test(t)) {
-      console.log('  ✗ Eso no parece un token de GitHub. Cópialo completo, sin espacios.');
-      continue;
-    }
-    process.stdout.write('  Probando el token en GitHub… ');
-    const error = await probarToken(t);
-    if (!error) {
-      console.log('✓ lee y escribe en el repositorio.');
-      return t;
-    }
-    console.log(`\n  ✗ ${error}`);
-  }
-  console.error('\nDemasiados intentos. No se cambió nada en Vercel.');
-  process.exit(1);
-}
-
 /** Vuelve a publicar la última versión de producción para que tome las claves nuevas. */
 function redesplegar() {
   const l = vc(['list', '--environment', 'production', '--format', 'json']);
@@ -251,6 +181,13 @@ async function vercel() {
     console.log('');
   }
 
+  // la base de datos (Turso) la conecta Vercel al proyecto; sin ella el panel no tiene dónde guardar
+  const lista = vc(['env', 'ls', 'production']);
+  if (lista.status === 0 && !/\bTURSO_DATABASE_URL\b/.test(lista.stdout)) {
+    console.error('Falta la base de datos de la tienda en Vercel (Turso conectada al proyecto). No se cambió nada.');
+    process.exit(1);
+  }
+
   console.log('Paso 1 · Tu acceso al panel.');
   let usuario = '';
   for (let i = 0; i < 3 && !usuario; i++) {
@@ -260,29 +197,26 @@ async function vercel() {
   }
   if (!usuario) process.exit(1);
   const clave = await pideClave(usuario);
-  const lista = vc(['env', 'ls', 'production']);
-  const token = await pideToken(lista.status === 0 && /\bGITHUB_TOKEN\b/.test(lista.stdout));
 
-  console.log('\nPaso 3 · Guardando en Vercel (producción)…');
+  console.log('\nPaso 2 · Guardando en Vercel (producción)…');
   const ok = [
     ponerEnVercel('ADMIN_USUARIO', usuario),
     ponerEnVercel('ADMIN_CLAVE_HASH', await cifrarClave(clave)),
     // clave nueva: cierra cualquier sesión anterior
     ponerEnVercel('SESION_SECRETO', randomBytes(48).toString('base64url')),
-    ...(token ? [ponerEnVercel('GITHUB_TOKEN', token)] : []),
   ].every(Boolean);
   if (!ok) {
     console.error('\nAlgo no se guardó. Revisa tu sesión en Vercel (vercel login) y corre esto otra vez.');
     process.exit(1);
   }
 
-  console.log('\nPaso 4 · Publicando la tienda otra vez para que tome las claves (1 a 2 minutos)…');
+  console.log('\nPaso 3 · Publicando la tienda otra vez para que tome las claves (1 a 2 minutos)…');
   if (!redesplegar()) {
     console.error('\nLas claves quedaron guardadas, pero falta volver a publicar: Vercel → Deployments → el último → Redeploy.');
     process.exit(1);
   }
 
-  process.stdout.write('\nPaso 5 · Probando el panel… ');
+  process.stdout.write('\nPaso 4 · Probando el panel… ');
   if (await panelResponde()) {
     console.log('✓\n');
     console.log(`Listo. Entra a ${SITIO}/admin/ con el usuario «${usuario}» y tu contraseña.`);

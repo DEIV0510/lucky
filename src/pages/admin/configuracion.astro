@@ -5,7 +5,7 @@ import { uno } from '../../server/db';
 import { ajuste, ponAjuste } from '../../server/ajustes';
 import { registrar } from '../../server/auditoria';
 import { Datos, volver, mensajeError } from '../../server/panel';
-import { HTTPS, SITE_URL, ALMACEN, GITHUB } from '../../server/entorno';
+import { HTTPS, SITE_URL, ALMACEN } from '../../server/entorno';
 
 const admin = Astro.locals.admin!;
 const aqui = '/admin/configuracion/';
@@ -40,7 +40,7 @@ const cuenta = (t: string) => Number(uno(`SELECT COUNT(*) AS n FROM ${t}`)!.n);
     <h2>Sistema</h2>
     <ul class="lista-simple chico">
       <li>Dirección pública: <b>{SITE_URL || Astro.url.origin}</b> {HTTPS ? '(HTTPS)' : '(sin HTTPS: solo para pruebas)'}</li>
-      <li>Borrador guardado en: {ALMACEN === 'github' ? `GitHub (${GITHUB.repo}, rama ${GITHUB.ramaDatos})` : 'una carpeta de este equipo'}</li>
+      <li>Borrador guardado en: {ALMACEN === 'turso' ? 'la base de datos de la tienda (Turso, en Vercel)' : 'una carpeta de este equipo'}</li>
       <li>{cuenta('productos')} productos, {cuenta('fotos')} fotos, {cuenta('auditoria')} registros de historial</li>
       <li>Node {process.versions.node}</li>
     </ul>

@@ -1,0 +1,13 @@
+---
+// Todas las páginas de la tienda. Se arman con lo publicado (base de datos); en Vercel quedan guardadas
+// (ISR) y se renuevan al publicar. El contenido de cada una está en src/vistas/.
+import Ruta from '../vistas/Ruta.astro';
+import { resolverRuta } from '../lib/rutas';
+
+export const prerender = false;
+
+const { vista, arg } = resolverRuta(Astro.locals.sitio, Astro.params.ruta ?? '');
+if (!vista) Astro.response.status = 404;
+---
+
+<Ruta vista={vista} arg={arg} />

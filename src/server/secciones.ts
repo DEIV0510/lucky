@@ -1,6 +1,6 @@
 // Secciones del panel y cuáles están encendidas.
 // Por ahora el dueño solo quiere productos e imágenes (18-dic-2026). Pedidos, inventario, historial y
-// copias no están en esta versión (en Vercel no hay disco: el historial y las copias son los commits de GitHub). Las demás siguen en el código:
+// copias no están en esta versión. Las demás siguen en el código:
 // para encender una, pon `activa: true` y aparece en el menú y se abre su ruta. Apagada, su ruta
 // redirige a Productos (y sus envíos se rechazan en el servidor), aunque alguien escriba la URL.
 

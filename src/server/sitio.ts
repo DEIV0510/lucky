@@ -1,11 +1,12 @@
 // Arma los datos de la tienda desde el borrador y los publica.
-// Lo publicado vive en contenido/sitio.json (rama main): la tienda se arma con eso al compilar.
+// Lo publicado vive en la base de datos: la tienda lo muestra al momento (ver publicado.ts y revalidar.ts).
 import { uno, todos, tx, cambios, ahora, meta, ponMeta } from './db';
 import { ajuste } from './ajustes';
 import { registrar } from './auditoria';
 import { almacen } from './almacen';
-import { ARCHIVO_MEDIA } from './nombres';
-import { publicado } from '../lib/publicado';
+import { ARCHIVO_MEDIA, basesUsadas } from './nombres';
+import { publicado, cargarPublicado } from './publicado';
+import { revalidar, rutasDe } from './revalidar';
 import type { Sitio, Foto, Producto, Prenda, Variante, Vista, Banner, EnlaceMenu, Categoria, Pagina } from '../lib/tipos';
 
 const OG_DEFECTO = '/img/og-lucky-store.jpg';
@@ -204,18 +205,16 @@ export function ultimaPublicacion() {
 }
 export const hayCambios = () => cambios() > Number(meta('pub_cambios') ?? -1);
 
-/** Fotos subidas que usa un sitio armado (nombres base u…-vN). */
-export function basesUsadas(texto: string) {
-  return new Set([...texto.matchAll(/\/media\/(u[0-9a-f]{20}-v\d+)/g)].map((m) => m[1]));
-}
+export { basesUsadas };
 
 /**
- * Publica el borrador: commit en la rama de la tienda con contenido/sitio.json y las fotos que usa.
- * Vercel vuelve a armar la tienda con eso (tarda uno o dos minutos).
+ * Publica el borrador: lo deja en la base como lo publicado y renueva al momento las páginas de la tienda.
  */
 export async function publicar(adminId: number | null, nota = '') {
+  const antes = await cargarPublicado().catch(() => publicado());
   const n = Number(meta('pub_n') || 0) + 1;
-  const texto = JSON.stringify(conStock(armar(n)), null, 1) + '\n';
+  const nuevo = conStock(armar(n));
+  const texto = JSON.stringify(nuevo, null, 1) + '\n';
   const usadas = basesUsadas(texto);
   const archivos = [...(await almacen().listarFotos()).keys()].filter((f) => {
     const m = ARCHIVO_MEDIA.exec(f);
@@ -233,5 +232,8 @@ export async function publicar(adminId: number | null, nota = '') {
     ponMeta('pub_nota', nota.slice(0, 200));
     registrar(adminId, 'publicar', 'sitio', String(n), nota ? `Publicó: ${nota}` : 'Publicó los cambios');
   });
-  return n;
+  await cargarPublicado().catch(() => {});
+  // también las direcciones que dejaron de existir, para que muestren «no encontrada»
+  const r = await revalidar([...rutasDe(nuevo), ...rutasDe(antes)]);
+  return { id: n, ...r };
 }

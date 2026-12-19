@@ -1,5 +1,5 @@
 // Datos de la petición en curso disponibles en todo el servidor sin pasarlos a mano:
-// IP, fotos generadas o borradas (para guardarlas en el borrador) y lo que se hizo (mensaje del commit).
+// IP, fotos generadas o borradas (para guardarlas en el borrador) y lo que se hizo (resumen del cambio).
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export interface Contexto {

@@ -1,14 +1,19 @@
-// Dónde vive el borrador del panel.
-//  · github  → rama `datos` del repositorio: borrador.json (productos, fotos, textos) + fotos/ (archivos ya
-//              procesados). «Publicar» hace un commit en `main` con contenido/sitio.json y public/media/,
-//              y Vercel vuelve a armar la tienda. Cada cambio queda en el historial de Git.
-//  · carpeta → lo mismo en una carpeta del equipo (para probar sin tocar GitHub).
-// Escrituras con control de concurrencia: si la rama cambió desde que se leyó, se rechaza (no se pisa nada).
+// Dónde viven el borrador del panel, lo publicado y las fotos subidas.
+//  · turso   → base de datos Turso conectada al proyecto en Vercel (las credenciales las pone Vercel solo).
+//              Tabla `panel`: el borrador (todas las tablas del panel en un JSON) y lo publicado (los datos
+//              que muestra la tienda). Tabla `archivos`: las fotos ya procesadas. «Publicar» deja lo
+//              publicado ahí y la tienda lo muestra al momento. GitHub queda solo como repositorio del código.
+//  · carpeta → lo mismo en una carpeta del equipo (para probar sin tocar la base real).
+// Escrituras con control de concurrencia: si el borrador cambió desde que se leyó, se rechaza (no se pisa nada).
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
-import { ALMACEN, GITHUB, DATA_DIR, SITIO_DIR } from './entorno';
+import { createHash, randomBytes } from 'node:crypto';
+import type { Client, InStatement } from '@libsql/client';
+import { ALMACEN, TURSO, DATA_DIR, SITIO_DIR } from './entorno';
 import { mensajeError } from './panel';
+import { ARCHIVO_MEDIA } from './nombres';
+// la primera vez, el borrador sale de aquí (lo que había en el panel al pasar a la base de datos)
+import semilla from '../../contenido/borrador.json?raw';
 
 export class Conflicto extends Error {
   constructor() {
@@ -16,200 +21,191 @@ export class Conflicto extends Error {
   }
 }
 
+/** La base no respondió (red, credenciales o el servicio caído). */
+export class ErrorBase extends Error {}
+
 export interface ArchivoNuevo {
   nombre: string;
   datos: Buffer;
 }
 
+export interface Publicado {
+  version: string;
+  texto: string;
+}
+
 export interface Almacen {
-  /** Versión actual del borrador ('' si todavía no hay). */
+  /** Versión actual del borrador. */
   version(): Promise<string>;
-  /** Texto de borrador.json en esa versión. */
+  /** Texto del borrador en esa versión (Conflicto si ya no es la última). */
   leer(version: string): Promise<string>;
-  /** Un archivo de fotos/ (lo más reciente). */
+  /** Un archivo de fotos. */
   foto(nombre: string): Promise<Buffer | null>;
-  /** Archivos de fotos/ con su tamaño. */
+  /** Archivos de fotos con su tamaño. */
   listarFotos(): Promise<Map<string, number>>;
   /** Guarda un borrador nuevo encima de `base`. Devuelve la versión nueva. */
   guardar(base: string, borrador: string, nuevas: ArchivoNuevo[], borradas: string[], mensaje: string): Promise<string>;
-  /** Publica: deja el sitio y sus fotos en la rama de la tienda. Devuelve el commit. */
+  /** Publica: la tienda pasa a mostrar `sitio`. Devuelve la versión publicada. */
   publicar(sitio: string, fotos: string[], mensaje: string): Promise<string>;
+  /** Lo publicado (null si todavía no se publicó nada desde el panel). */
+  publicado(): Promise<Publicado | null>;
 }
 
-// ─────────────────────────── GitHub ───────────────────────────
-const API = 'https://api.github.com';
+const nuevaVersion = () => `${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`;
+const ahora = () => new Date().toISOString();
+const huella = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 40);
+/** Cómo aparece un archivo en lo publicado: «/media/u…-vN"» (base de la foto) o «/media/u…-vN-» (un tamaño). */
+const usoEnTienda = (nombre: string): [string, string] => {
+  const m = ARCHIVO_MEDIA.exec(nombre);
+  const b = m ? `/media/${m[1]}-v${m[2]}` : `/media/${nombre}`;
+  return [`${b}"`, `${b}-`];
+};
+const usaLaTienda = (pub: string, nombre: string) => usoEnTienda(nombre).some((t) => pub.includes(t));
 
-class ErrorGitHub extends Error {
-  constructor(
-    public estado: number,
-    detalle: string,
-  ) {
-    super(`GitHub respondió ${estado}: ${detalle}`);
-  }
-}
-
-async function gh(ruta: string, init: RequestInit & { crudo?: boolean } = {}) {
-  const { crudo, ...resto } = init;
-  const r = await fetch(`${API}/repos/${GITHUB.repo}${ruta}`, {
-    ...resto,
-    headers: {
-      Authorization: `Bearer ${GITHUB.token}`,
-      Accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'lucky-store-panel',
-      ...(resto.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(resto.headers as Record<string, string>),
-    },
-    signal: AbortSignal.timeout(25000),
-  });
-  return r;
-}
-async function ghJson<T = any>(ruta: string, init: RequestInit = {}): Promise<T> {
-  const r = await gh(ruta, init);
-  if (!r.ok) throw new ErrorGitHub(r.status, (await r.text()).slice(0, 300));
-  return (await r.json()) as T;
-}
-const cuerpo = (o: unknown) => JSON.stringify(o);
-
-/** Varias tareas a la vez, como mucho `n` en paralelo. */
-async function enTandas<T, R>(lista: T[], n: number, f: (x: T) => Promise<R>) {
-  const out: R[] = new Array(lista.length);
-  let i = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(n, lista.length) }, async () => {
-      while (i < lista.length) {
-        const k = i++;
-        out[k] = await f(lista[k]);
-      }
-    }),
-  );
-  return out;
-}
-
-class AlmacenGitHub implements Almacen {
-  private etag = '';
-  private ultima = '';
+// ─────────────────────────── Turso ───────────────────────────
+class AlmacenTurso implements Almacen {
+  private db: Promise<Client> | null = null;
+  private listo: Promise<void> | null = null;
   private textos = new Map<string, string>();
+  private pub: Publicado | null = null;
+
+  /** En Vercel, el cliente por HTTP (solo JavaScript); un archivo local (pruebas) usa el cliente completo. */
+  private cliente() {
+    return (this.db ??= (async () => {
+      const { createClient } = TURSO.url.startsWith('file:') ? await import('@libsql/client') : await import('@libsql/client/web');
+      return createClient({ url: TURSO.url, authToken: TURSO.token || undefined });
+    })());
+  }
+
+  /** Consultas con un error propio si la base no responde. */
+  private async q(sql: InStatement) {
+    try {
+      return await (await this.cliente()).execute(sql);
+    } catch (e) {
+      throw new ErrorBase(e instanceof Error ? e.message : String(e));
+    }
+  }
+  private async lote(sqls: InStatement[]) {
+    try {
+      return await (await this.cliente()).batch(sqls, 'write');
+    } catch (e) {
+      throw new ErrorBase(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** Crea las tablas la primera vez y, si no hay borrador, pone el inicial. */
+  private preparar() {
+    return (this.listo ??= (async () => {
+      await this.lote([
+        'CREATE TABLE IF NOT EXISTS panel (clave TEXT PRIMARY KEY, version TEXT NOT NULL, valor TEXT NOT NULL, fecha TEXT NOT NULL)',
+        'CREATE TABLE IF NOT EXISTS archivos (nombre TEXT PRIMARY KEY, datos BLOB NOT NULL, bytes INTEGER NOT NULL, fecha TEXT NOT NULL)',
+      ]);
+      const hay = await this.q("SELECT 1 FROM panel WHERE clave = 'borrador'");
+      if (!hay.rows.length)
+        await this.q({ sql: "INSERT INTO panel (clave, version, valor, fecha) VALUES ('borrador', ?, ?, ?) ON CONFLICT(clave) DO NOTHING", args: [nuevaVersion(), semilla, ahora()] });
+    })().catch((e) => {
+      this.listo = null;
+      throw e;
+    }));
+  }
 
   async version() {
-    const r = await gh(`/git/ref/heads/${GITHUB.ramaDatos}`, { headers: this.etag ? { 'If-None-Match': this.etag } : {} });
-    if (r.status === 304) return this.ultima;
-    if (r.status === 404) return '';
-    if (!r.ok) throw new ErrorGitHub(r.status, (await r.text()).slice(0, 300));
-    const j = (await r.json()) as { object: { sha: string } };
-    this.etag = r.headers.get('etag') || '';
-    this.ultima = j.object.sha;
-    return this.ultima;
+    await this.preparar();
+    const r = await this.q("SELECT version FROM panel WHERE clave = 'borrador'");
+    return String(r.rows[0]?.version ?? '');
   }
 
   async leer(version: string) {
     const guardado = this.textos.get(version);
     if (guardado) return guardado;
-    const r = await gh(`/contents/borrador.json?ref=${version}`, { crudo: true });
-    if (!r.ok) throw new ErrorGitHub(r.status, (await r.text()).slice(0, 300));
-    const t = await r.text();
+    const r = await this.q({ sql: "SELECT valor FROM panel WHERE clave = 'borrador' AND version = ?", args: [version] });
+    if (!r.rows.length) throw new Conflicto();
+    const t = String(r.rows[0].valor);
     this.textos.clear();
     this.textos.set(version, t);
     return t;
   }
 
   async foto(nombre: string) {
-    const r = await gh(`/contents/fotos/${encodeURIComponent(nombre)}?ref=${GITHUB.ramaDatos}`, { crudo: true });
-    if (r.status === 404) return null;
-    if (!r.ok) throw new ErrorGitHub(r.status, (await r.text()).slice(0, 300));
-    return Buffer.from(await r.arrayBuffer());
-  }
-
-  /** Árbol de fotos/ de una rama: nombre → sha del archivo y tamaño. */
-  private async arbolFotos(rama: string) {
-    const c = await ghJson(`/git/commits/${await this.cabeza(rama)}`);
-    const raiz = await ghJson<{ tree: { path: string; sha: string; type: string }[] }>(`/git/trees/${c.tree.sha}`);
-    const dir = raiz.tree.find((e) => e.path === 'fotos' && e.type === 'tree');
-    const m = new Map<string, { sha: string; bytes: number }>();
-    if (!dir) return m;
-    const t = await ghJson<{ tree: { path: string; sha: string; size?: number; type: string }[]; truncated: boolean }>(`/git/trees/${dir.sha}`);
-    if (t.truncated) throw new Error('La carpeta de fotos es demasiado grande para leerla de una vez.');
-    for (const e of t.tree) if (e.type === 'blob') m.set(e.path, { sha: e.sha, bytes: e.size ?? 0 });
-    return m;
+    await this.preparar();
+    const r = await this.q({ sql: 'SELECT datos FROM archivos WHERE nombre = ?', args: [nombre] });
+    const d = r.rows[0]?.datos;
+    if (!d) return null;
+    return Buffer.from(d as ArrayBuffer);
   }
 
   async listarFotos() {
-    const m = await this.arbolFotos(GITHUB.ramaDatos);
-    return new Map([...m].map(([k, v]) => [k, v.bytes]));
+    await this.preparar();
+    const r = await this.q('SELECT nombre, bytes FROM archivos');
+    return new Map(r.rows.map((f) => [String(f.nombre), Number(f.bytes)]));
   }
 
-  private async cabeza(rama: string) {
-    const j = await ghJson<{ object: { sha: string } }>(`/git/ref/heads/${rama}`);
-    return j.object.sha;
-  }
-
-  private async blob(datos: Buffer | string) {
-    const j = await ghJson<{ sha: string }>('/git/blobs', {
-      method: 'POST',
-      body: typeof datos === 'string' ? cuerpo({ content: datos, encoding: 'utf-8' }) : cuerpo({ content: datos.toString('base64'), encoding: 'base64' }),
-    });
-    return j.sha;
-  }
-
-  /** Commit encima de `padre` y mueve la rama (sin forzar: si alguien escribió antes, Conflicto). */
-  private async commit(rama: string, padre: string, entradas: Record<string, unknown>[], mensaje: string) {
-    const c = await ghJson(`/git/commits/${padre}`);
-    const arbol = await ghJson<{ sha: string }>('/git/trees', { method: 'POST', body: cuerpo({ base_tree: c.tree.sha, tree: entradas }) });
-    const nuevo = await ghJson<{ sha: string }>('/git/commits', { method: 'POST', body: cuerpo({ message: mensaje, tree: arbol.sha, parents: [padre] }) });
-    const r = await gh(`/git/refs/heads/${rama}`, { method: 'PATCH', body: cuerpo({ sha: nuevo.sha, force: false }) });
-    if (r.status === 422 || r.status === 409) throw new Conflicto();
-    if (!r.ok) throw new ErrorGitHub(r.status, (await r.text()).slice(0, 300));
-    return nuevo.sha;
-  }
-
-  async guardar(base: string, borrador: string, nuevas: ArchivoNuevo[], borradas: string[], mensaje: string) {
-    if (!base) throw new Error('Falta la rama de datos del panel en GitHub.');
-    const shas = await enTandas(nuevas, 4, (a) => this.blob(a.datos));
-    const entradas: Record<string, unknown>[] = [
-      { path: 'borrador.json', mode: '100644', type: 'blob', sha: await this.blob(borrador) },
-      ...nuevas.map((a, i) => ({ path: `fotos/${a.nombre}`, mode: '100644', type: 'blob', sha: shas[i] })),
-      ...borradas.map((n) => ({ path: `fotos/${n}`, mode: '100644', type: 'blob', sha: null })),
+  async guardar(base: string, borrador: string, nuevas: ArchivoNuevo[], borradas: string[]) {
+    await this.preparar();
+    const v = nuevaVersion();
+    const f = ahora();
+    // todo o nada: cada sentencia solo actúa si el borrador quedó en la versión nueva
+    const siEsLaNueva = "EXISTS (SELECT 1 FROM panel WHERE clave = 'borrador' AND version = ?)";
+    const sqls: InStatement[] = [
+      { sql: "UPDATE panel SET valor = ?, version = ?, fecha = ? WHERE clave = 'borrador' AND version = ?", args: [borrador, v, f, base] },
+      ...nuevas.map((a) => ({
+        sql: `INSERT INTO archivos (nombre, datos, bytes, fecha) SELECT ?, ?, ?, ? WHERE ${siEsLaNueva} ON CONFLICT(nombre) DO UPDATE SET datos = excluded.datos, bytes = excluded.bytes, fecha = excluded.fecha`,
+        args: [a.nombre, a.datos, a.datos.length, f, v],
+      })),
+      // una foto que la tienda todavía muestra no se borra
+      ...borradas.map((n) => ({
+        sql: `DELETE FROM archivos WHERE nombre = ? AND ${siEsLaNueva} AND instr(coalesce((SELECT valor FROM panel WHERE clave = 'sitio'), ''), ?) = 0 AND instr(coalesce((SELECT valor FROM panel WHERE clave = 'sitio'), ''), ?) = 0`,
+        args: [n, v, ...usoEnTienda(n)],
+      })),
     ];
-    const sha = await this.commit(GITHUB.ramaDatos, base, entradas, mensaje);
-    this.ultima = sha;
-    this.etag = '';
+    const res = await this.lote(sqls);
+    if (!res[0].rowsAffected) throw new Conflicto();
     this.textos.clear();
-    this.textos.set(sha, borrador);
-    return sha;
+    this.textos.set(v, borrador);
+    return v;
   }
 
-  async publicar(sitio: string, fotos: string[], mensaje: string) {
-    const disponibles = await this.arbolFotos(GITHUB.ramaDatos);
-    const falta = fotos.filter((n) => !disponibles.has(n));
+  async publicar(sitio: string, fotos: string[]) {
+    await this.preparar();
+    const hay = await this.listarFotos();
+    const falta = fotos.filter((n) => !hay.has(n));
     if (falta.length) throw new Error(`Faltan ${falta.length} archivos de fotos en el borrador. No se publicó nada.`);
-    const blobSitio = await this.blob(sitio);
-    const entradas = [
-      { path: 'contenido/sitio.json', mode: '100644', type: 'blob', sha: blobSitio },
-      ...fotos.map((n) => ({ path: `public/media/${n}`, mode: '100644', type: 'blob', sha: disponibles.get(n)!.sha })),
-    ];
-    // la rama de la tienda puede moverse (cambios de código): se reintenta sobre la última versión
-    for (let i = 0; ; i++) {
-      try {
-        return await this.commit(GITHUB.ramaSitio, await this.cabeza(GITHUB.ramaSitio), entradas, mensaje);
-      } catch (e) {
-        if (!(e instanceof Conflicto) || i >= 2) throw e;
-      }
-    }
+    const v = nuevaVersion();
+    await this.q({
+      sql: "INSERT INTO panel (clave, version, valor, fecha) VALUES ('sitio', ?, ?, ?) ON CONFLICT(clave) DO UPDATE SET version = excluded.version, valor = excluded.valor, fecha = excluded.fecha",
+      args: [v, sitio, ahora()],
+    });
+    this.pub = { version: v, texto: sitio };
+    return v;
+  }
+
+  async publicado() {
+    await this.preparar();
+    const r = await this.q("SELECT version FROM panel WHERE clave = 'sitio'");
+    const v = r.rows[0]?.version;
+    if (!v) return null;
+    if (this.pub?.version === v) return this.pub;
+    const t = await this.q({ sql: "SELECT valor FROM panel WHERE clave = 'sitio' AND version = ?", args: [String(v)] });
+    if (!t.rows.length) return this.pub;
+    this.pub = { version: String(v), texto: String(t.rows[0].valor) };
+    return this.pub;
   }
 }
 
 // ─────────────────────────── carpeta local ───────────────────────────
-const huella = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 40);
-
 class AlmacenCarpeta implements Almacen {
   private archivo = path.join(DATA_DIR, 'borrador.json');
   private fotos = path.join(DATA_DIR, 'fotos');
+  private sitio = path.join(SITIO_DIR, 'contenido', 'sitio.json');
 
   async version() {
     try {
       return huella(await fs.promises.readFile(this.archivo, 'utf8'));
     } catch {
-      return '';
+      // primera vez: el borrador inicial
+      await fs.promises.mkdir(DATA_DIR, { recursive: true, mode: 0o700 });
+      await fs.promises.writeFile(this.archivo, semilla, { encoding: 'utf8', flag: 'wx' }).catch(() => {});
+      return huella(await fs.promises.readFile(this.archivo, 'utf8'));
     }
   }
   async leer(version: string) {
@@ -233,36 +229,42 @@ class AlmacenCarpeta implements Almacen {
     if ((await this.version()) !== base) throw new Conflicto();
     await fs.promises.mkdir(this.fotos, { recursive: true, mode: 0o700 });
     for (const a of nuevas) await fs.promises.writeFile(path.join(this.fotos, a.nombre), a.datos);
-    for (const n of borradas) await fs.promises.rm(path.join(this.fotos, n), { force: true });
+    const pub = (await this.publicado())?.texto ?? '';
+    for (const n of borradas) if (!usaLaTienda(pub, n)) await fs.promises.rm(path.join(this.fotos, n), { force: true });
     const tmp = `${this.archivo}.${process.pid}.tmp`;
     await fs.promises.writeFile(tmp, borrador, 'utf8');
     await fs.promises.rename(tmp, this.archivo);
     return huella(borrador);
   }
   async publicar(sitio: string, fotos: string[]) {
-    const media = path.join(SITIO_DIR, 'public', 'media');
-    await fs.promises.mkdir(media, { recursive: true });
-    for (const n of fotos) {
-      const destino = path.join(media, n);
-      if (!fs.existsSync(destino)) await fs.promises.copyFile(path.join(this.fotos, n), destino);
-    }
-    await fs.promises.mkdir(path.join(SITIO_DIR, 'contenido'), { recursive: true });
-    await fs.promises.writeFile(path.join(SITIO_DIR, 'contenido', 'sitio.json'), sitio, 'utf8');
+    const hay = await this.listarFotos();
+    const falta = fotos.filter((n) => !hay.has(n));
+    if (falta.length) throw new Error(`Faltan ${falta.length} archivos de fotos en el borrador. No se publicó nada.`);
+    await fs.promises.mkdir(path.dirname(this.sitio), { recursive: true });
+    const tmp = `${this.sitio}.${process.pid}.tmp`;
+    await fs.promises.writeFile(tmp, sitio, 'utf8');
+    await fs.promises.rename(tmp, this.sitio);
     return 'local-' + huella(sitio);
+  }
+  async publicado() {
+    try {
+      const texto = await fs.promises.readFile(this.sitio, 'utf8');
+      return { version: huella(texto), texto };
+    } catch {
+      return null;
+    }
   }
 }
 
 const G = globalThis as unknown as { __luckyAlmacen?: Almacen };
-export const almacen = (): Almacen => (G.__luckyAlmacen ??= ALMACEN === 'github' ? new AlmacenGitHub() : new AlmacenCarpeta());
+export const almacen = (): Almacen => (G.__luckyAlmacen ??= ALMACEN === 'turso' ? new AlmacenTurso() : new AlmacenCarpeta());
 
-/** Mensaje para el panel cuando falla GitHub (sin datos internos). */
+/** Mensaje para el panel cuando falla la base de datos (sin datos internos). */
 export function errorAlmacen(e: unknown) {
   if (e instanceof Conflicto) return e.message;
-  if (e instanceof ErrorGitHub) {
-    console.error('[lucky]', e.message);
-    if (e.estado === 401 || e.estado === 403) return 'GitHub rechazó el acceso del panel (revisa el token). No se guardó nada.';
-    return 'GitHub no respondió bien. No se guardó nada; intenta de nuevo en un momento.';
+  if (e instanceof ErrorBase) {
+    console.error('[lucky] base de datos:', e.message);
+    return 'La base de datos no respondió. No se guardó nada; intenta de nuevo en un momento.';
   }
-  if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')) return 'GitHub tardó demasiado en responder. No se guardó nada; intenta de nuevo.';
   return mensajeError(e);
 }

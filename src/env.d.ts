@@ -1,5 +1,8 @@
 /// <reference types="astro/client" />
 
+/** Clave para renovar al momento las páginas guardadas de la tienda (se crea al compilar; solo servidor). */
+declare const __LUCKY_ISR__: string;
+
 declare namespace App {
   interface Locals {
     /** datos de la tienda: lo publicado, o el borrador en vista previa */

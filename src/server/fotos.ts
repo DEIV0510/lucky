@@ -1,8 +1,8 @@
 // Fotos subidas desde el panel. Se valida el CONTENIDO real (no la extensión ni el tipo que manda
 // el navegador), se vuelve a codificar con sharp (eso descarta metadatos y cualquier carga escondida)
 // y se guardan con nombre aleatorio. Solo JPEG, PNG, WebP y AVIF: nunca SVG ni HTML.
-// Los archivos se generan en una carpeta temporal y se guardan en el borrador (rama `datos`) al terminar
-// la petición; al publicar pasan a public/media de la tienda.
+// Los archivos se generan en una carpeta temporal y se guardan en la base de datos al terminar la
+// petición; la tienda los muestra por /media/ cuando están publicados.
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, createHash } from 'node:crypto';
@@ -13,7 +13,8 @@ import { registrar } from './auditoria';
 import { contexto } from './contexto';
 import { almacen } from './almacen';
 import { ARCHIVO_MEDIA } from './nombres';
-import { publicado, basesUsadas } from './sitio';
+import { basesUsadas } from './sitio';
+import { cargarPublicado } from './publicado';
 
 export { ARCHIVO_MEDIA };
 
@@ -237,10 +238,11 @@ export function recuperar(id: string, adminId: number) {
 
 /**
  * Lo que se puede eliminar de verdad: fotos en la papelera que no usa el borrador ni la tienda publicada,
- * y archivos de versiones viejas. Lo publicado sigue en la tienda (public/media) aunque se borre aquí.
+ * y archivos de versiones viejas. Lo que la tienda publicada usa no se borra.
  */
 async function sobrantes() {
-  const publicadas = basesUsadas(JSON.stringify(publicado()));
+  // siempre lo último publicado (otra instancia pudo publicar): lo que la tienda usa no se borra
+  const publicadas = basesUsadas(JSON.stringify(await cargarPublicado()));
   const filas = todos("SELECT id, version, borrada FROM fotos WHERE origen = 'subida'");
   const vivas = new Set<string>();
   for (const f of filas) if (!f.borrada || publicadas.has(`${f.id}-v${f.version}`)) vivas.add(`${f.id}-v${f.version}`);

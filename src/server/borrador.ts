@@ -38,9 +38,16 @@ export async function asegurar(vigencia = 0) {
   const v = await a.version();
   E.revisado = Date.now();
   if (!v) throw new Error('Todavía no hay borrador guardado del panel.');
-  // `viejas`: versiones ya superadas por un guardado de esta misma instancia (GitHub puede tardar en mostrar la nueva)
+  // `viejas`: versiones ya superadas por un guardado de esta misma instancia
   if (baseCargada() && (v === E.version || E.viejas.has(v))) return;
-  const texto = await a.leer(v);
+  let texto: string;
+  try {
+    texto = await a.leer(v);
+  } catch (e) {
+    // otro equipo guardó justo entre las dos lecturas: se toma la más nueva
+    if (!(e instanceof Conflicto)) throw e;
+    return asegurar(0);
+  }
   cargarBase(texto, ADMIN);
   olvidarBorrador();
   if (E.version && E.version !== v) E.viejas.add(E.version);

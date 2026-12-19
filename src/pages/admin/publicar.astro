@@ -1,6 +1,6 @@
 ---
-// Publicar: la tienda pasa a mostrar el borrador. Queda un commit en main con lo publicado (historial
-// en GitHub) y Vercel vuelve a armar la tienda en uno o dos minutos.
+// Publicar: la tienda pasa a mostrar el borrador. Lo publicado queda en la base de datos y las páginas
+// de la tienda se renuevan al momento.
 import Admin from '../../layouts/Admin.astro';
 import { todos } from '../../server/db';
 import { publicar, hayCambios, ultimaPublicacion, borrador, publicado } from '../../server/sitio';
@@ -13,8 +13,9 @@ if (Astro.request.method === 'POST') {
   const d = await Datos.de(Astro.request);
   if (!hayCambios()) return volver(Astro, INICIO_PANEL, 'ok', 'No había cambios por publicar.');
   try {
-    const id = await publicar(admin.id, d.linea('nota', 200));
-    return volver(Astro, INICIO_PANEL, 'ok', `Publicado (#${id}). La tienda muestra los cambios en uno o dos minutos.`);
+    const r = await publicar(admin.id, d.linea('nota', 200));
+    const listo = !r.aplica || r.listas >= r.total;
+    return volver(Astro, INICIO_PANEL, 'ok', listo ? `Publicado (#${r.id}). La tienda ya muestra los cambios.` : `Publicado (#${r.id}). La tienda ya muestra los cambios; algunas páginas se actualizan en los próximos minutos.`);
   } catch (e) {
     return volver(Astro, '/admin/publicar/', 'error', errorAlmacen(e));
   }
@@ -85,7 +86,7 @@ const comparar = [
             <a class="btn btn--sec" href="/admin/vista-previa/" target="_blank">Abrir vista previa ↗</a>
           </div>
           <hr class="separa" />
-          <form method="post" data-confirmar="¿Publicar ahora? Tus clientes verán los cambios en uno o dos minutos.">
+          <form method="post" data-confirmar="¿Publicar ahora? Tus clientes verán los cambios al momento.">
             <input type="hidden" name="_csrf" value={admin.csrf} />
             <label class="campo">
               <span>Nota (opcional)</span>

@@ -1,0 +1,27 @@
+---
+// Pinta la página que corresponde (ver src/lib/rutas.ts). La usan la tienda y la vista previa.
+import Inicio from './Inicio.astro';
+import Hombre from './Hombre.astro';
+import Mujer from './Mujer.astro';
+import Categoria from './Categoria.astro';
+import Prenda from './Prenda.astro';
+import Coleccion from './Coleccion.astro';
+import Pagina from './Pagina.astro';
+import NoEncontrada from './NoEncontrada.astro';
+import type { Vista } from '../lib/rutas';
+
+interface Props {
+  vista: Vista;
+  arg: string;
+}
+const { vista, arg } = Astro.props;
+---
+
+{vista === 'inicio' && <Inicio />}
+{vista === 'hombre' && <Hombre />}
+{vista === 'mujer' && <Mujer />}
+{vista === 'categoria' && <Categoria categoria={arg} />}
+{vista === 'prenda' && <Prenda slug={arg} />}
+{vista === 'coleccion' && <Coleccion slug={arg} />}
+{vista === 'pagina' && <Pagina pagina={arg} />}
+{!vista && <NoEncontrada />}

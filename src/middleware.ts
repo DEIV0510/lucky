@@ -1,5 +1,6 @@
-// Todas las peticiones al servidor pasan por aquí (la tienda es estática: en el servidor solo está el panel).
-//  · Al compilar: las páginas de la tienda se arman con lo publicado (contenido/sitio.json).
+// Todas las peticiones al servidor pasan por aquí.
+//  · Tienda: las páginas se arman con lo publicado (base de datos) y Vercel las guarda (ISR); al publicar
+//    se renuevan al momento. Las fotos subidas salen por /media/ (solo las publicadas).
 //  · /admin: exige sesión válida (si no, al inicio de sesión) y token CSRF en cada envío.
 //  · Cada petición del panel trabaja sobre el borrador; si un envío lo cambia, se guarda al terminar.
 //  · /admin/vista-previa/…: la tienda armada con el borrador, para revisar antes de publicar.
@@ -9,9 +10,10 @@ import { defineMiddleware } from 'astro:middleware';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { contexto, nuevoContexto, type Contexto } from './server/contexto';
 import { publicado, borrador } from './server/sitio';
+import { cargarPublicado, hayCopiaLeida } from './server/publicado';
 import { validar, firmaValida, COOKIE_SESION, opcionesCookie } from './server/sesion';
 import { ORIGENES, HTTPS, PRODUCCION, faltaConfigurar } from './server/entorno';
-import { servirMedia } from './server/media';
+import { servirMedia, servirPublica } from './server/media';
 import { rutaEncendida, INICIO_PANEL } from './server/secciones';
 import { asegurar, guardar, enFila, descartar } from './server/borrador';
 import { errorAlmacen } from './server/almacen';
@@ -113,7 +115,8 @@ async function terminar(res: Response, admin: boolean, vista: boolean) {
   const h = new Headers(res.headers);
   cabeceras(h, admin);
   if (!tipo.startsWith('text/html')) return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
-  const html = ajustarHtml(await res.text(), vista);
+  // solo en el panel las fotos van por /admin/media; la tienda usa /media (solo lo publicado)
+  const html = admin ? ajustarHtml(await res.text(), vista) : await res.text();
   if (PRODUCCION) h.set('Content-Security-Policy', csp(html, admin));
   h.delete('Content-Length');
   return new Response(html, { status: res.status, headers: h });
@@ -139,7 +142,7 @@ function fallaGuardado(ctx: APIContext, res: Response, mensaje: string) {
 const LIMITE_CUERPO = (ruta: string) => (ruta.startsWith('/admin/') ? 20 * 1024 * 1024 : 32 * 1024);
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
-  // páginas de la tienda (se arman al compilar, con lo publicado)
+  // páginas armadas al compilar (con lo que trae el código)
   if (ctx.isPrerendered) {
     ctx.locals.sitio = publicado();
     ctx.locals.vistaPrevia = false;
@@ -174,8 +177,19 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   if (!esAdmin) {
     // la tienda no usa imágenes generadas al vuelo ni islas de servidor
     if (ruta.startsWith('/_image') || ruta.startsWith('/_server-islands')) return texto(404, 'No encontrado');
-    // fuera del panel no hay nada dinámico (por ejemplo, una dirección que no existe)
-    ctx.locals.sitio = publicado();
+    if (ruta.startsWith('/media/')) {
+      if (metodo === 'POST') return texto(405, 'Método no permitido.', { Allow: 'GET, HEAD' });
+      return servirPublica(ruta.slice('/media/'.length), metodo);
+    }
+    if (metodo === 'POST') return texto(405, 'Método no permitido.', { Allow: 'GET, HEAD' });
+    try {
+      ctx.locals.sitio = await cargarPublicado();
+    } catch (e) {
+      console.error('[lucky] no se pudo leer lo publicado:', e instanceof Error ? e.message : e);
+      // si esta instancia ya lo había leído, sigue con esa copia; si no, mejor un aviso que datos viejos
+      if (!hayCopiaLeida()) return texto(503, 'La tienda no está disponible en este momento. Intenta de nuevo en un minuto.', { 'Retry-After': '60' });
+      ctx.locals.sitio = publicado();
+    }
     ctx.locals.vistaPrevia = false;
     return terminar(await next(), false, false);
   }
@@ -244,7 +258,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
       const vista = !!sesion && (ruta === VISTA || ruta.startsWith(VISTA));
       ctx.locals.vistaPrevia = vista;
-      ctx.locals.sitio = vista ? borrador() : publicado();
+      ctx.locals.sitio = vista ? borrador() : await cargarPublicado().catch(() => publicado());
 
       let res: Response;
       try {
