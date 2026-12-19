@@ -69,13 +69,33 @@ async function hash() {
 }
 
 // ─── Vercel (CLI) ───
+const OP = { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 };
+// en Windows los comandos de npm son .cmd: se corren con cmd.exe (los argumentos son fijos, sin datos del usuario)
+const cmd = (linea, entrada) => spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${linea}"`], { ...OP, input: entrada ?? '', windowsVerbatimArguments: true });
+
+/** Dónde está la CLI de Vercel: en el PATH o, si esta terminal no lo tiene, en la carpeta global de npm. */
+let binVercel = null;
+function rutaVercel() {
+  if (binVercel !== null) return binVercel;
+  const prueba = (b) => (process.platform === 'win32' ? cmd(`${b} --version`) : spawnSync(b, ['--version'], OP)).status === 0;
+  const candidatos = ['vercel'];
+  if (process.platform === 'win32') {
+    const npmGlobal = cmd('npm prefix -g').stdout?.trim();
+    for (const dir of [npmGlobal, process.env.APPDATA && `${process.env.APPDATA}\\npm`].filter(Boolean)) {
+      const f = `${dir}\\vercel.cmd`;
+      if (fs.existsSync(f)) candidatos.push(`"${f}"`);
+    }
+  }
+  binVercel = candidatos.find(prueba) || '';
+  return binVercel;
+}
+
 /** Corre la CLI de Vercel. El valor secreto va por la entrada estándar, nunca en la línea de comandos. */
 function vc(args, entrada) {
-  const op = { input: entrada ?? '', encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 };
-  // en Windows «vercel» es un .cmd: se corre con cmd.exe (los argumentos son fijos, sin datos del usuario)
-  if (process.platform === 'win32')
-    return spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${['vercel', ...args].join(' ')}"`], { ...op, windowsVerbatimArguments: true });
-  return spawnSync('vercel', args, op);
+  const b = rutaVercel();
+  if (!b) return { status: 1, stdout: '', stderr: 'No encontré la CLI de Vercel. Instálala con:  npm i -g vercel' };
+  if (process.platform === 'win32') return cmd([b, ...args].join(' '), entrada);
+  return spawnSync(b, args, { ...OP, input: entrada ?? '' });
 }
 const ultimaLinea = (r) => (r.stderr || r.stdout || r.error?.message || '').trim().split('\n').filter(Boolean).pop() || 'sin detalle';
 
@@ -201,7 +221,7 @@ async function vercel() {
   }
   const quien = vc(['whoami']);
   if (quien.status !== 0) {
-    console.error('No hay sesión en Vercel. Corre primero:  vercel login');
+    console.error(rutaVercel() ? 'No hay sesión en Vercel. Corre primero:  vercel login' : 'No encontré la CLI de Vercel. Instálala con:  npm i -g vercel');
     process.exit(1);
   }
 
