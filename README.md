@@ -54,17 +54,16 @@ contenido/sitio.json  ← lo publicado (lo escribe «Publicar»)
 
 ## Poner el panel en marcha (una sola vez)
 
-1. **Token de GitHub** (fine-grained): GitHub → Settings → Developer settings → Fine-grained
-   tokens → *Generate new token*. Repositorio: solo `DEIV0510/lucky`. Permiso: **Contents: Read
-   and write**. Vencimiento: el que quieras (al vencer, el panel avisa y se pone uno nuevo).
+1. Ten a mano tu sesión de GitHub (la cuenta dueña de `DEIV0510/lucky`).
 2. En esta carpeta, con sesión en Vercel (`vercel login`):
    ```bash
    npm run admin:vercel
    ```
-   Pide usuario, contraseña (oculta) y el token (oculto). Guarda en Vercel, solo para
-   producción: `ADMIN_USUARIO`, `ADMIN_CLAVE_HASH` (hash scrypt, nunca la contraseña),
-   `SESION_SECRETO` (al azar) y `GITHUB_TOKEN`. Nada queda en archivos.
-3. Volver a publicar en Vercel (o el próximo push a `main`).
+   El asistente hace todo: pide usuario y contraseña (oculta), abre GitHub con el token ya
+   rellenado (tú eliges el repositorio y lo generas), **prueba que el token lea y escriba**,
+   guarda en Vercel solo para producción `ADMIN_USUARIO`, `ADMIN_CLAVE_HASH` (hash scrypt, nunca
+   la contraseña), `SESION_SECRETO` (al azar) y `GITHUB_TOKEN`, vuelve a publicar la tienda y
+   comprueba que el panel abra. Nada queda en archivos.
 
 Entrar: `https://luckystore-zarzal.vercel.app/admin/`. La sesión dura 8 horas y se cierra sola
 tras 2 horas sin usar el panel.
