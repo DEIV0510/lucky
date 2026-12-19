@@ -17,15 +17,22 @@ const [DUENO, NOMBRE_REPO] = REPO.split('/');
 const orden = process.argv[2];
 
 // ─── preguntas (lo oculto no se muestra al escribir) ───
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
+// (se crea en la primera pregunta: antes, «vercel login» puede necesitar la terminal para él solo)
+let rl = null;
 let oculto = false;
-const escribir = rl._writeToOutput?.bind(rl);
-if (escribir) rl._writeToOutput = (s) => (oculto && !s.startsWith('\r\n') && !s.startsWith('\n') ? undefined : escribir(s));
 const lineas = [];
 let esperando = null;
-rl.on('line', (l) => (esperando ? (esperando(l), (esperando = null)) : lineas.push(l)));
-rl.on('close', () => esperando?.(null));
+function lector() {
+  if (rl) return rl;
+  rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
+  const escribir = rl._writeToOutput?.bind(rl);
+  if (escribir) rl._writeToOutput = (s) => (oculto && !s.startsWith('\r\n') && !s.startsWith('\n') ? undefined : escribir(s));
+  rl.on('line', (l) => (esperando ? (esperando(l), (esperando = null)) : lineas.push(l)));
+  rl.on('close', () => esperando?.(null));
+  return rl;
+}
 function pregunta(texto, ocultar = false) {
+  lector();
   process.stdout.write(texto);
   oculto = ocultar && process.stdin.isTTY;
   return new Promise((ok) => {
@@ -87,6 +94,13 @@ function rutaVercel() {
     }
   }
   binVercel = candidatos.find(prueba) || '';
+  if (!binVercel) {
+    // esta terminal no tiene la CLI: se usa por npx, en la versión con la que se probó este asistente
+    console.log('Preparando la herramienta de Vercel (la primera vez tarda un poco)…');
+    const npx = `${process.platform === 'win32' ? 'npx.cmd' : 'npx'} --yes vercel@54.5.1`;
+    const ok = process.platform === 'win32' ? cmd(`${npx} --version`).status === 0 : spawnSync('sh', ['-c', `${npx} --version`], OP).status === 0;
+    if (ok) binVercel = npx;
+  }
   return binVercel;
 }
 
@@ -95,7 +109,7 @@ function vc(args, entrada) {
   const b = rutaVercel();
   if (!b) return { status: 1, stdout: '', stderr: 'No encontré la CLI de Vercel. Instálala con:  npm i -g vercel' };
   if (process.platform === 'win32') return cmd([b, ...args].join(' '), entrada);
-  return spawnSync(b, args, { ...OP, input: entrada ?? '' });
+  return spawnSync('sh', ['-c', [b, ...args].join(' ')], { ...OP, input: entrada ?? '' });
 }
 const ultimaLinea = (r) => (r.stderr || r.stdout || r.error?.message || '').trim().split('\n').filter(Boolean).pop() || 'sin detalle';
 
@@ -219,10 +233,22 @@ async function vercel() {
     console.error('Esta carpeta no está enlazada con Vercel. Corre primero:  vercel link');
     process.exit(1);
   }
-  const quien = vc(['whoami']);
-  if (quien.status !== 0) {
-    console.error(rutaVercel() ? 'No hay sesión en Vercel. Corre primero:  vercel login' : 'No encontré la CLI de Vercel. Instálala con:  npm i -g vercel');
+  if (!rutaVercel()) {
+    console.error('No pude preparar la herramienta de Vercel. Revisa tu internet e intenta otra vez.');
     process.exit(1);
+  }
+  if (vc(['whoami']).status !== 0) {
+    console.log('Primero hay que entrar a tu cuenta de Vercel (solo esta vez). Sigue lo que aparece abajo:\n');
+    const b = rutaVercel();
+    const l =
+      process.platform === 'win32'
+        ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${b} login"`], { stdio: 'inherit', windowsVerbatimArguments: true })
+        : spawnSync('sh', ['-c', `${b} login`], { stdio: 'inherit' });
+    if (l.status !== 0 || vc(['whoami']).status !== 0) {
+      console.error('\nNo se pudo entrar a Vercel. Corre esto otra vez cuando quieras.');
+      process.exit(1);
+    }
+    console.log('');
   }
 
   console.log('Paso 1 · Tu acceso al panel.');
@@ -273,4 +299,4 @@ if (!ordenes[orden]) {
   process.exit(1);
 }
 await ordenes[orden]();
-rl.close();
+rl?.close();
