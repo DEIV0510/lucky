@@ -1,7 +1,7 @@
 // Panel «Tu pedido»: lista, cantidades, total, nombre y salida a WhatsApp.
 // Todo se escribe con textContent / atributos: ningún dato del usuario entra como HTML.
 import { precio, urlProducto, src, fotoPrincipal } from '../lib/sitio';
-import { pedido, mensaje, urlWhatsApp, limpiaNombre, nombreValido, nombreGuardado, guardaNombre, MAX_Q, nuevoCodigo } from './pedido';
+import { pedido, mensaje, urlWhatsApp, limpiaNombre, nombreValido, nombreGuardado, guardaNombre, MAX_Q } from './pedido';
 import { $, $$, abrir, preparaDialogo, quieto } from './util';
 
 export function iniciaPedido() {
@@ -106,10 +106,9 @@ export function iniciaPedido() {
       return;
     }
     guardaNombre(n);
-    const codigo = nuevoCodigo();
     // enlace real con target _blank: abre WhatsApp en otra pestaña sin perder la tienda
     const a = document.createElement('a');
-    a.href = urlWhatsApp(mensaje(n, codigo));
+    a.href = urlWhatsApp(mensaje(n));
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     document.body.append(a);

@@ -87,7 +87,7 @@ export const DEFECTOS = {
       lead: 'referencias de jean con precio y tallas: agrégalas al pedido y lo confirmas por WhatsApp. Abajo, más prendas que te cotizamos por chat.',
       jeans: 'Jeans',
       masTitulo: 'Más prendas',
-      masNota: 'Camisetas, camisas, buzos y chaquetas. Pregunta precio y tallas por WhatsApp o pásate por la tienda.',
+      masNota: 'Camisetas, camisas, buzos y chaquetas. Pregunta precio y tallas por WhatsApp o pásate por la Calle 9 #10-79.',
     },
     mujerPagina: { titulo: 'Mujer', lead: '' },
     ficha: {

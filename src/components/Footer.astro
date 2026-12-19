@@ -11,6 +11,11 @@ const logo = s.marca.logo;
 const anio = new Date().getFullYear();
 const categorias = s.categorias.filter((c) => deCategoria(s, c.id).length > 0);
 const legales = s.paginas.filter((p) => p.enPie);
+// en el pie va el nombre corto: «Política de privacidad» → «Privacidad»
+const corto = (t: string) => {
+  const c = t.replace(/^política de\s+/i, '');
+  return c.charAt(0).toUpperCase() + c.slice(1);
+};
 ---
 
 <footer class="pie oscuro" id="contacto">
@@ -98,7 +103,7 @@ const legales = s.paginas.filter((p) => p.enPie);
     <div class="pie__base">
       <p class="etiqueta">© {anio} {T.nombre}{d.ciudad && <> · {[d.ciudad, d.departamento].filter(Boolean).join(', ')}</>}</p>
       <ul class="pie__legal">
-        {legales.map((p) => <li><a class="etiqueta" href={`/${p.slug}/`}>{p.titulo}</a></li>)}
+        {legales.map((p) => <li><a class="etiqueta" href={`/${p.slug}/`}>{corto(p.titulo)}</a></li>)}
       </ul>
     </div>
   </div>

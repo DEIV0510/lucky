@@ -134,19 +134,11 @@ export const guardaNombre = (s: string) => {
   }
 };
 
-// ─── código del pedido (va en el mensaje y en el panel) ───
-const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export function nuevoCodigo() {
-  const r = new Uint8Array(6);
-  crypto.getRandomValues(r);
-  return [...r].map((n) => LETRAS[n % LETRAS.length]).join('');
-}
-
 // ─── mensaje de WhatsApp ───
-export function mensaje(nombre: string, codigo: string) {
+export function mensaje(nombre: string) {
   const d = datos();
   const saludo = plantilla(d.plantillas.pedidoSaludo || 'Hola {tienda}, quiero hacer este pedido:', { tienda: d.tienda.nombre, cliente: nombre });
-  const L: string[] = [saludo, '', `Pedido: ${codigo}`, `Cliente: ${nombre}`, ''];
+  const L: string[] = [saludo, '', `Cliente: ${nombre}`, ''];
   pedido.detalle().forEach((x, i) => {
     L.push(`${i + 1}. ${x.p.nombre}`);
     L.push(`   Referencia: ${x.p.ref}`);
