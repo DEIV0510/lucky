@@ -3,9 +3,11 @@
 //                           («lucky»), pide solo la contraseña (guarda solo su hash scrypt), crea la clave de las sesiones,
 //                           vuelve a publicar la tienda y prueba que el panel abra. La base de datos
 //                           (Turso) ya está conectada al proyecto: no hace falta ningún token.
+//   npm run admin:web     → lo mismo, pero la contraseña se escribe en una página del navegador
+//                           (http://127.0.0.1:5799, solo en este equipo) en vez de la terminal.
 //   npm run admin:hash    → solo genera ADMIN_CLAVE_HASH (por ejemplo, para otro servidor)
 // La contraseña nunca se guarda en archivos ni se muestra: se escribe oculta.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import readline from 'node:readline';
@@ -160,6 +162,20 @@ async function panelResponde() {
 async function vercel() {
   console.log('Configurar el panel de LUCKY STORE en Vercel.');
   console.log('Lo que escribas oculto no se muestra ni se guarda en ningún archivo.\n');
+  await revisarVercel(true);
+  // un solo usuario, fijo (el dueño pidió no tener que elegirlo); la contraseña la pone él
+  const usuario = USUARIO;
+  console.log(`Paso 1 · Tu contraseña. El usuario del panel es «${usuario}».`);
+  const clave = await pideClave(usuario);
+  await guardarYPublicar(usuario, await cifrarClave(clave));
+}
+
+/** Que la carpeta esté enlazada, la CLI lista y con sesión, y la base conectada. */
+async function revisarVercel(puedeEntrar) {
+  if (!usuarioValido(USUARIO)) {
+    console.error('El usuario fijo no es válido. Revisa PANEL_USUARIO.');
+    process.exit(1);
+  }
   if (!fs.existsSync('.vercel/project.json')) {
     console.error('Esta carpeta no está enlazada con Vercel. Corre primero:  vercel link');
     process.exit(1);
@@ -169,6 +185,10 @@ async function vercel() {
     process.exit(1);
   }
   if (vc(['whoami']).status !== 0) {
+    if (!puedeEntrar) {
+      console.error('Primero entra a tu cuenta de Vercel:  vercel login');
+      process.exit(1);
+    }
     console.log('Primero hay que entrar a tu cuenta de Vercel (solo esta vez). Sigue lo que aparece abajo:\n');
     const b = rutaVercel();
     const l =
@@ -188,20 +208,14 @@ async function vercel() {
     console.error('Falta la base de datos de la tienda en Vercel (Turso conectada al proyecto). No se cambió nada.');
     process.exit(1);
   }
+}
 
-  // un solo usuario, fijo (el dueño pidió no tener que elegirlo); la contraseña la pone él
-  const usuario = USUARIO;
-  if (!usuarioValido(usuario)) {
-    console.error('El usuario fijo no es válido. Revisa PANEL_USUARIO.');
-    process.exit(1);
-  }
-  console.log(`Paso 1 · Tu contraseña. El usuario del panel es «${usuario}».`);
-  const clave = await pideClave(usuario);
-
+/** Pasos 2 a 4: guarda las claves en Vercel (producción), vuelve a publicar y prueba el panel. */
+async function guardarYPublicar(usuario, hashClave) {
   console.log('\nPaso 2 · Guardando en Vercel (producción)…');
   const ok = [
     ponerEnVercel('ADMIN_USUARIO', usuario),
-    ponerEnVercel('ADMIN_CLAVE_HASH', await cifrarClave(clave)),
+    ponerEnVercel('ADMIN_CLAVE_HASH', hashClave),
     // clave nueva: cierra cualquier sesión anterior
     ponerEnVercel('SESION_SECRETO', randomBytes(48).toString('base64url')),
   ].every(Boolean);
@@ -227,9 +241,149 @@ async function vercel() {
   }
 }
 
-const ordenes = { hash, vercel };
+/** Para la página: recibe el usuario y el hash (nunca la contraseña) por la entrada estándar. */
+async function aplicar() {
+  let d = {};
+  try {
+    d = JSON.parse(fs.readFileSync(0, 'utf8'));
+  } catch {
+    /* abajo se rechaza */
+  }
+  if (!usuarioValido(d.usuario) || !/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(d.hash || '')) {
+    console.error('Datos no válidos. No se cambió nada.');
+    process.exit(1);
+  }
+  await revisarVercel(false);
+  await guardarYPublicar(d.usuario, d.hash);
+}
+
+/** Página en este equipo (127.0.0.1) para escribir la contraseña en el navegador en vez de la terminal. */
+async function web() {
+  console.log('Revisando Vercel…');
+  await revisarVercel(false);
+  const http = await import('node:http');
+  const { timingSafeEqual } = await import('node:crypto');
+  const { fileURLToPath } = await import('node:url');
+  const PUERTO = Number(process.env.PANEL_PUERTO || 5799);
+  const HOSTS = new Set([`127.0.0.1:${PUERTO}`, `localhost:${PUERTO}`]);
+  const ficha = randomBytes(32).toString('hex');
+  let estado = 'formulario';
+  let error = '';
+  const salida = [];
+
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const pagina = (res, codigo, cuerpo, refrescar = false) => {
+    const n = randomBytes(16).toString('base64');
+    res.writeHead(codigo, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${n}'; script-src 'nonce-${n}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      // same-origin: con no-referrer el navegador manda Origin: null en el formulario
+      'Referrer-Policy': 'same-origin',
+    });
+    res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refrescar ? '<meta http-equiv="refresh" content="3">' : ''}<title>Panel LUCKY STORE</title><style nonce="${n}">
+*{box-sizing:border-box;margin:0}body{font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:#f4f4f1;color:#111;min-height:100vh;display:grid;place-items:center;padding:24px}
+main{background:#fff;border:1px solid #ddd;width:100%;max-width:440px;padding:32px}
+h1{font-size:13px;letter-spacing:.18em;font-weight:600}h2{font-size:24px;font-weight:600;margin:6px 0 20px}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}input[type=password],input[type=text]{width:100%;font:inherit;padding:12px;border:1px solid #999;border-radius:0}
+input[readonly]{background:#f4f4f1;border-color:#ddd}.ver{display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px}
+p.ayuda{font-size:13px;color:#555;margin-top:6px}button{width:100%;margin-top:24px;padding:14px;font:inherit;font-weight:600;background:#111;color:#fff;border:0;border-radius:0;cursor:pointer}
+.error{background:#fdecea;border-left:3px solid #b3261e;padding:10px 12px;font-size:14px;margin-bottom:8px}.ok{background:#edf6ea;border-left:3px solid #2e7d32;padding:10px 12px}
+ul{list-style:none;padding:0;margin:16px 0;font-size:14px}li{padding:4px 0;border-bottom:1px solid #eee}a{color:#111}
+</style></head><body><main><h1>LUCKY STORE</h1>${cuerpo.split('__N__').join(n)}</main></body></html>`);
+  };
+  const formulario = (res, codigo = 200) =>
+    pagina(
+      res,
+      codigo,
+      `<h2>Contraseña del panel</h2>${error ? `<p class="error">${esc(error)}</p>` : ''}
+<form method="post" action="/guardar" autocomplete="on">
+<input type="hidden" name="ficha" value="${ficha}">
+<label for="u">Usuario</label><input id="u" type="text" name="usuario" value="${esc(USUARIO)}" readonly autocomplete="username">
+<label for="c">Contraseña</label><input id="c" type="password" name="clave" required minlength="12" maxlength="200" autocomplete="new-password" autofocus>
+<p class="ayuda">Mínimo 12 caracteres. Mezcla letras con números o símbolos. No puede llevar «${esc(USUARIO)}».</p>
+<label for="r">Repítela</label><input id="r" type="password" name="repetida" required minlength="12" maxlength="200" autocomplete="new-password">
+<label class="ver"><input type="checkbox" id="ver"> Mostrar lo que escribo</label>
+<button type="submit">Guardar y activar el panel</button>
+<p class="ayuda">Se guarda solo cifrada en Vercel. No queda escrita en ningún archivo.</p>
+</form><script nonce="__N__">document.getElementById('ver').addEventListener('change',function(e){for(const i of document.querySelectorAll('#c,#r'))i.type=e.target.checked?'text':'password'})</script>`,
+    );
+  const ver = (res) => {
+    const lineas = salida.map((l) => `<li>${esc(l)}</li>`).join('');
+    if (estado === 'trabajando') return pagina(res, 200, `<h2>Activando el panel…</h2><p>Esto tarda 1 a 2 minutos. No cierres esta página.</p><ul>${lineas}</ul>`, true);
+    if (estado === 'listo')
+      return pagina(res, 200, `<h2>Listo</h2><p class="ok">El panel ya está activo.</p><ul>${lineas}</ul><p>Entra a <a href="${esc(SITIO)}/admin/">${esc(SITIO.replace(/^https?:\/\//, ''))}/admin/</a> con el usuario <b>${esc(USUARIO)}</b> y tu contraseña. Ya puedes cerrar esta página.</p>`);
+    return pagina(res, 200, `<h2>No se pudo terminar</h2><ul>${lineas}</ul><form method="post" action="/otra-vez"><input type="hidden" name="ficha" value="${ficha}"><button type="submit">Intentar de nuevo</button></form>`);
+  };
+  const leerCuerpo = (req) =>
+    new Promise((ok, mal) => {
+      let t = '';
+      req.setEncoding('utf8');
+      req.on('data', (c) => {
+        t += c;
+        if (t.length > 4096) {
+          mal(new Error('grande'));
+          req.destroy();
+        }
+      });
+      req.on('end', () => ok(new URLSearchParams(t)));
+      req.on('error', mal);
+    });
+  const mismaFicha = (v) => typeof v === 'string' && v.length === ficha.length && timingSafeEqual(Buffer.from(v), Buffer.from(ficha));
+
+  const servidor = http.createServer(async (req, res) => {
+    try {
+      const host = req.headers.host || '';
+      // solo este equipo, con su propio nombre (evita que otra página use esta)
+      if (!HOSTS.has(host)) return res.writeHead(400).end();
+      const ruta = new URL(req.url || '/', 'http://x').pathname;
+      if (req.method === 'GET' && ruta === '/') return estado === 'formulario' ? formulario(res) : (res.writeHead(303, { Location: '/estado' }), res.end());
+      if (req.method === 'GET' && ruta === '/estado') return estado === 'formulario' ? (res.writeHead(303, { Location: '/' }), res.end()) : ver(res);
+      if (req.method !== 'POST') return res.writeHead(404).end();
+      const origen = req.headers.origin;
+      if ((origen && origen !== `http://${host}`) || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) return res.writeHead(403).end();
+      const b = await leerCuerpo(req);
+      if (!mismaFicha(b.get('ficha'))) return res.writeHead(403).end();
+      if (ruta === '/otra-vez' && estado === 'error') {
+        estado = 'formulario';
+        error = '';
+        salida.length = 0;
+        return res.writeHead(303, { Location: '/' }).end();
+      }
+      if (ruta !== '/guardar' || estado !== 'formulario') return res.writeHead(303, { Location: '/estado' }).end();
+      const clave = b.get('clave') || '';
+      error = claveDebil(clave, USUARIO) || (clave !== (b.get('repetida') || '') ? 'Las dos contraseñas no coinciden.' : '');
+      if (error) return formulario(res, 400);
+      estado = 'trabajando';
+      const hashClave = await cifrarClave(clave);
+      const hijo = spawn(process.execPath, [fileURLToPath(import.meta.url), 'aplicar'], { stdio: ['pipe', 'pipe', 'pipe'] });
+      const anotar = (d) => {
+        for (const l of String(d).replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/)) if (l.trim()) salida.push(l.trim());
+      };
+      hijo.stdout.on('data', anotar);
+      hijo.stderr.on('data', anotar);
+      hijo.on('close', (codigo) => {
+        estado = codigo === 0 ? 'listo' : 'error';
+        console.log(codigo === 0 ? 'Listo: el panel quedó activo.' : 'No se pudo terminar (ver la página).');
+        if (codigo === 0) setTimeout(() => process.exit(0), 10 * 60 * 1000);
+      });
+      hijo.stdin.end(JSON.stringify({ usuario: USUARIO, hash: hashClave }));
+      console.log('Contraseña recibida: guardando en Vercel…');
+      res.writeHead(303, { Location: '/estado' }).end();
+    } catch {
+      if (!res.headersSent) res.writeHead(400).end();
+    }
+  });
+  servidor.listen(PUERTO, '127.0.0.1', () => console.log(`Abre en el navegador:  http://127.0.0.1:${PUERTO}/`));
+  // si nadie la usa en una hora, se cierra sola
+  setTimeout(() => estado === 'formulario' && process.exit(0), 60 * 60 * 1000).unref();
+}
+
+const ordenes = { hash, vercel, web, aplicar };
 if (!ordenes[orden]) {
-  console.log('Uso: node scripts/admin.mjs vercel | hash');
+  console.log('Uso: node scripts/admin.mjs vercel | web | hash');
   process.exit(1);
 }
 await ordenes[orden]();

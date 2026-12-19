@@ -14,7 +14,8 @@
     "video": "node scripts/video.mjs",
     "fonts": "node scripts/fuentes.mjs",
     "check": "astro check && npm run build",
-    "admin:vercel": "node scripts/admin.mjs vercel"
+    "admin:vercel": "node scripts/admin.mjs vercel",
+    "admin:web": "node scripts/admin.mjs web"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.1",
